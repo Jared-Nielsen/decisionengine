@@ -1,5 +1,13 @@
 export type TagPriority = 'must_have' | 'nice_to_have' | 'optional';
 
+export interface McoreInfrastructureCosts {
+  networkRun: number;          // fiber/copper run to nearest network switch
+  powerSupply: number;         // 24 VDC supply, conduit, and wiring
+  panelWork: number;           // panel entry, cable glands, terminal blocks
+  wirelessGateway: number;     // prorated share of site wireless gateway/AP
+  networkCommissioning: number; // IP assignment, DCS tag wiring, network config
+}
+
 export type InstrumentType =
   | 'pressure_transmitter'
   | 'temperature_rtd'
@@ -72,6 +80,7 @@ export interface McoreGroup {
   mcoreCost: CostEstimate;
   individualCost: number;
   savings: number;
+  infraCost: number;
 }
 
 export interface Compressor {
@@ -98,4 +107,5 @@ export interface Site {
   location: string;
   dcsType: DcsType;
   compressors: Compressor[];
+  mcoreInfra?: McoreInfrastructureCosts;  // if undefined, uses MCORE_INFRA_DEFAULTS
 }

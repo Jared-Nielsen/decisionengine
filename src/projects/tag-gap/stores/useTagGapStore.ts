@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Site, Compressor, SiteTag } from '../types';
+import type { Site, Compressor, SiteTag, McoreInfrastructureCosts } from '../types';
 import { DEMO_SITES } from '../data/demoData';
 import { analyzeCompressor } from '../lib/gapAnalyzer';
 
@@ -24,6 +24,7 @@ interface State {
   importTagList: (siteId: string, compressorId: string, tags: SiteTag[]) => void;
   runAnalysis: (siteId: string, compressorId: string) => void;
   runAllAnalyses: () => void;
+  updateMcoreInfra: (siteId: string, infra: McoreInfrastructureCosts) => void;
 }
 
 export const useTagGapStore = create<State>((set, get) => ({
@@ -40,7 +41,7 @@ export const useTagGapStore = create<State>((set, get) => ({
     // Run analysis on demo data immediately so the UI opens with results
     const analyzed = DEMO_SITES.map((site) => ({
       ...site,
-      compressors: site.compressors.map((c) => analyzeCompressor(c)),
+      compressors: site.compressors.map((c) => analyzeCompressor(c, site.mcoreInfra)),
     }));
     set({ sites: analyzed });
   },
@@ -124,7 +125,7 @@ export const useTagGapStore = create<State>((set, get) => ({
     const comp = site?.compressors.find((c) => c.id === compressorId);
     if (!comp) return;
 
-    const updated = analyzeCompressor(comp);
+    const updated = analyzeCompressor(comp, site?.mcoreInfra);
     set((s) => ({
       sites: s.sites.map((site) =>
         site.id !== siteId
@@ -144,9 +145,26 @@ export const useTagGapStore = create<State>((set, get) => ({
       sites: s.sites.map((site) => ({
         ...site,
         compressors: site.compressors.map((c) =>
-          c.siteTagList.length > 0 ? analyzeCompressor(c) : c,
+          c.siteTagList.length > 0 ? analyzeCompressor(c, site.mcoreInfra) : c,
         ),
       })),
+    }));
+  },
+
+  updateMcoreInfra(siteId, infra) {
+    set((s) => ({
+      sites: s.sites.map((site) => {
+        if (site.id !== siteId) return site;
+        // Re-run analysis for all compressors at this site with new infra costs
+        const updatedSite: Site = {
+          ...site,
+          mcoreInfra: infra,
+          compressors: site.compressors.map((c) =>
+            c.siteTagList.length > 0 ? analyzeCompressor(c, infra) : c,
+          ),
+        };
+        return updatedSite;
+      }),
     }));
   },
 }));

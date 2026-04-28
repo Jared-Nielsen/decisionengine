@@ -1,4 +1,19 @@
-import type { CostEstimate, InstrumentType } from '../types';
+import type { CostEstimate, InstrumentType, McoreInfrastructureCosts } from '../types';
+
+export type { McoreInfrastructureCosts };
+
+export const MCORE_INFRA_DEFAULTS: McoreInfrastructureCosts = {
+  networkRun: 2500,
+  powerSupply: 1800,
+  panelWork: 1200,
+  wirelessGateway: 1500,
+  networkCommissioning: 1500,
+};
+
+export function infraTotal(infra: McoreInfrastructureCosts): number {
+  return infra.networkRun + infra.powerSupply + infra.panelWork +
+         infra.wirelessGateway + infra.networkCommissioning;
+}
 
 interface InstrumentCostBase {
   equipment: number;
@@ -46,14 +61,18 @@ export function instrumentCost(type: InstrumentType): CostEstimate {
   };
 }
 
-export function mcoreGroupCost(tagCount: number): { unitSize: 'unit_8ch' | 'unit_16ch'; cost: CostEstimate } {
+export function mcoreGroupCost(
+  tagCount: number,
+  infra: McoreInfrastructureCosts = MCORE_INFRA_DEFAULTS,
+): { unitSize: 'unit_8ch' | 'unit_16ch'; cost: CostEstimate; infraCost: number } {
   const unitSize = tagCount <= 8 ? 'unit_8ch' : 'unit_16ch';
   const spec = MCORE_UNITS[unitSize];
+  const infraAmt = infraTotal(infra);
   const cost: CostEstimate = {
     equipment: spec.equipment,
     installation: spec.installation,
-    engineering: spec.engineering + spec.dcsIntegration,
-    total: spec.equipment + spec.installation + spec.engineering + spec.dcsIntegration,
+    engineering: spec.engineering + spec.dcsIntegration + infraAmt,
+    total: spec.equipment + spec.installation + spec.engineering + spec.dcsIntegration + infraAmt,
   };
-  return { unitSize, cost };
+  return { unitSize, cost, infraCost: infraAmt };
 }

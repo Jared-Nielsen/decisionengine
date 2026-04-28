@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTagGapStore } from '../stores/useTagGapStore';
+import { MCORE_INFRA_DEFAULTS } from '../data/costModel';
 
 function fmt(n: number): string {
   return n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${n}`;
@@ -39,7 +42,7 @@ export function CostAnalysisPage() {
       <div className="grid grid-cols-3 gap-4">
         <CostCard label="Total Fleet Remediation (Recommended)" value={fmt(totalRemediation)} highlight />
         <CostCard label="All-Instrumentation Option" value={fmt(allCompressors.reduce((s, { compressor: c }) => s + c.totalInstrumentationCost, 0))} />
-        <CostCard label="All-mcore Option" value={fmt(allCompressors.reduce((s, { compressor: c }) => s + c.totalMcoreApproachCost, 0))} />
+        <CostCard label="All-mcore (incl. infrastructure)" value={fmt(allCompressors.reduce((s, { compressor: c }) => s + c.totalMcoreApproachCost, 0))} />
       </div>
 
       {/* Per-compressor bars */}
@@ -73,18 +76,12 @@ export function CostAnalysisPage() {
                 />
               </div>
 
-              {/* Category breakdown */}
+              {/* mcore groups with infra breakdown */}
               {c.mcoreGroups.length > 0 && (
-                <div className="mt-3 space-y-1">
+                <div className="mt-3 space-y-2">
                   <p className="text-[10px] uppercase tracking-wider text-slate-500">mcore groups</p>
                   {c.mcoreGroups.map((g) => (
-                    <div key={g.id} className="flex items-center justify-between text-xs">
-                      <span className="text-slate-300">{g.area} ({g.tagIds.length} tags · {g.unitSize})</span>
-                      <span className="text-warn">
-                        {fmt(g.mcoreCost.total)}
-                        <span className="ml-2 text-ok">saves {fmt(g.savings)}</span>
-                      </span>
-                    </div>
+                    <McoreGroupRow key={g.id} group={g} infra={site.mcoreInfra} />
                   ))}
                 </div>
               )}
@@ -105,6 +102,71 @@ export function CostAnalysisPage() {
         hazardous area classification, DCS I/O availability, and local labor rates.
         Safety-critical tags (lube oil pressure, speed, ESD) always require hardwired instrumentation.
       </p>
+    </div>
+  );
+}
+
+function McoreGroupRow({
+  group: g,
+  infra,
+}: {
+  group: import('../types').McoreGroup;
+  infra?: import('../types').McoreInfrastructureCosts;
+}) {
+  const [open, setOpen] = useState(false);
+  const resolvedInfra = infra ?? MCORE_INFRA_DEFAULTS;
+  const unitHardware = g.mcoreCost.total - g.infraCost;
+
+  return (
+    <div className="rounded border border-ink-700 bg-ink-800/30 text-xs">
+      <button
+        className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-ink-700/40"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="flex items-center gap-1 text-slate-300">
+          {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          {g.area} ({g.tagIds.length} tags · {g.unitSize})
+        </span>
+        <span className="text-warn">
+          {fmt(g.mcoreCost.total)}
+          <span className="ml-2 text-ok">saves {fmt(g.savings)}</span>
+        </span>
+      </button>
+
+      {open && (
+        <div className="px-4 pb-2 pt-1 space-y-0.5 border-t border-ink-700">
+          <InfraLine label="mcore unit hardware + install" value={unitHardware} />
+          <InfraLine label="Network infrastructure" value={g.infraCost} bold />
+          <InfraLine label="  Network run (fiber/copper)" value={resolvedInfra.networkRun} indent />
+          <InfraLine label="  Power supply & conduit" value={resolvedInfra.powerSupply} indent />
+          <InfraLine label="  Panel work" value={resolvedInfra.panelWork} indent />
+          <InfraLine label="  Wireless gateway (prorated)" value={resolvedInfra.wirelessGateway} indent />
+          <InfraLine label="  Network commissioning" value={resolvedInfra.networkCommissioning} indent />
+          <div className="mt-1 pt-1 border-t border-ink-700 flex justify-between font-medium">
+            <span className="text-slate-300">Total mcore group cost</span>
+            <span className="text-white">{fmt(g.mcoreCost.total)}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InfraLine({
+  label,
+  value,
+  bold = false,
+  indent = false,
+}: {
+  label: string;
+  value: number;
+  bold?: boolean;
+  indent?: boolean;
+}) {
+  return (
+    <div className={`flex justify-between ${indent ? 'text-slate-500' : 'text-slate-400'} ${bold ? 'font-medium text-slate-300' : ''}`}>
+      <span>{label}</span>
+      <span className="font-mono">{fmt(value)}</span>
     </div>
   );
 }

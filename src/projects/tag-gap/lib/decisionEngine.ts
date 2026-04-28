@@ -1,4 +1,4 @@
-import type { EchoTag, TagGapResult, MatchStatus, Recommendation, McoreGroup, CostEstimate } from '../types';
+import type { EchoTag, TagGapResult, MatchStatus, Recommendation, McoreGroup, CostEstimate, McoreInfrastructureCosts } from '../types';
 import { instrumentCost, mcoreGroupCost, MCORE_TRIGGER_COUNT } from '../data/costModel';
 import { statusFromScore } from './tagMatcher';
 
@@ -86,7 +86,7 @@ export function buildGapResults(
 
 // Groups missing, mcore-eligible must-have tags by category.
 // When a group reaches MCORE_TRIGGER_COUNT, compares cost and may switch to mcore.
-export function groupMcore(results: TagGapResult[]): {
+export function groupMcore(results: TagGapResult[], infra?: McoreInfrastructureCosts): {
   updated: TagGapResult[];
   groups: McoreGroup[];
 } {
@@ -116,7 +116,7 @@ export function groupMcore(results: TagGapResult[]): {
       (sum, r) => sum + (r.instrumentationCost?.total ?? 0),
       0,
     );
-    const { unitSize, cost: mCoreCost } = mcoreGroupCost(areaResults.length);
+    const { unitSize, cost: mCoreCost, infraCost } = mcoreGroupCost(areaResults.length, infra);
 
     if (mCoreCost.total < totalIndividual * 0.9) {
       // mcore is meaningfully cheaper — recommend it for the whole group
@@ -128,6 +128,7 @@ export function groupMcore(results: TagGapResult[]): {
         mcoreCost: mCoreCost,
         individualCost: totalIndividual,
         savings: totalIndividual - mCoreCost.total,
+        infraCost,
       };
       groups.push(group);
 

@@ -1,13 +1,13 @@
-import type { Compressor, SiteTag } from '../types';
+import type { Compressor, SiteTag, McoreInfrastructureCosts } from '../types';
 import { getTagsForCompressor } from '../data/echoTags';
 import { matchEchoTagsToSite } from './tagMatcher';
 import { buildGapResults, groupMcore, summarize } from './decisionEngine';
 
-export function analyzeCompressor(compressor: Compressor): Compressor {
+export function analyzeCompressor(compressor: Compressor, mcoreInfra?: McoreInfrastructureCosts): Compressor {
   const echoTags = getTagsForCompressor(compressor.stages);
   const matchMap = matchEchoTagsToSite(echoTags, compressor.siteTagList);
   const rawResults = buildGapResults(echoTags, matchMap);
-  const { updated: gapResults, groups: mcoreGroups } = groupMcore(rawResults);
+  const { updated: gapResults, groups: mcoreGroups } = groupMcore(rawResults, mcoreInfra);
 
   const {
     mustHaveTotal,

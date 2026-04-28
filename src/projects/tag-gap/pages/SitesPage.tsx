@@ -1,11 +1,12 @@
 import { useState, useRef } from 'react';
-import { Plus, Trash2, Upload, Play, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Upload, Play, ChevronDown, ChevronRight, Settings2 } from 'lucide-react';
 import { useTagGapStore } from '../stores/useTagGapStore';
-import type { DcsType, CompressorType, Compressor } from '../types';
+import type { DcsType, CompressorType, Compressor, McoreInfrastructureCosts, Site } from '../types';
 import { tagUploadFromText } from '../lib/gapAnalyzer';
+import { MCORE_INFRA_DEFAULTS } from '../data/costModel';
 
 export function SitesPage() {
-  const { sites, addSite, removeSite, addCompressor, removeCompressor, importTagList, runAnalysis } =
+  const { sites, addSite, removeSite, addCompressor, removeCompressor, importTagList, runAnalysis, updateMcoreInfra } =
     useTagGapStore();
   const [expandedSites, setExpandedSites] = useState<Set<string>>(new Set(sites.map((s) => s.id)));
   const [showAddSite, setShowAddSite] = useState(false);
@@ -181,6 +182,11 @@ export function SitesPage() {
                     <Plus className="h-3.5 w-3.5" /> Add compressor
                   </button>
                 )}
+
+                <InfraSection
+                  site={site}
+                  onSave={(infra) => updateMcoreInfra(site.id, infra)}
+                />
               </div>
             )}
           </div>
@@ -196,6 +202,94 @@ export function SitesPage() {
         <p className="mt-1">Example: <code>K101_S1_SUCT_PT,Stage 1 Suction Pressure,psig</code></p>
         <p className="mt-1">For the full 344-tag ECHO library, use <strong>Settings → Import ECHO Library</strong> (xlsx import — coming in v2).</p>
       </div>
+    </div>
+  );
+}
+
+const INFRA_FIELDS: { key: keyof McoreInfrastructureCosts; label: string; tooltip: string }[] = [
+  { key: 'networkRun',          label: 'Network run (fiber/copper)',  tooltip: 'Cost of running fiber or copper cable from the mcore unit to the nearest network switch' },
+  { key: 'powerSupply',         label: 'Power supply & conduit',      tooltip: '24 VDC power supply, conduit runs, and associated wiring to the mcore unit' },
+  { key: 'panelWork',           label: 'Panel work',                  tooltip: 'Panel entry, cable glands, and terminal block installation' },
+  { key: 'wirelessGateway',     label: 'Wireless gateway (prorated)', tooltip: 'Prorated share of site-level wireless gateway / access point cost' },
+  { key: 'networkCommissioning',label: 'Network commissioning',       tooltip: 'IP address assignment, DCS tag wiring, and network configuration' },
+];
+
+function InfraSection({ site, onSave }: { site: Site; onSave: (infra: McoreInfrastructureCosts) => void }) {
+  const [open, setOpen] = useState(false);
+  const defaults = site.mcoreInfra ?? MCORE_INFRA_DEFAULTS;
+  const [draft, setDraft] = useState<McoreInfrastructureCosts>(defaults);
+
+  function handleOpen() {
+    setDraft(site.mcoreInfra ?? MCORE_INFRA_DEFAULTS);
+    setOpen(true);
+  }
+
+  function handleSave() {
+    onSave(draft);
+    setOpen(false);
+  }
+
+  function handleCancel() {
+    setDraft(site.mcoreInfra ?? MCORE_INFRA_DEFAULTS);
+    setOpen(false);
+  }
+
+  return (
+    <div className="rounded-md border border-ink-700 bg-ink-800/20 text-xs">
+      <button
+        className="w-full flex items-center gap-2 px-3 py-2 hover:bg-ink-700/30 text-left"
+        onClick={open ? handleCancel : handleOpen}
+      >
+        <Settings2 className="h-3.5 w-3.5 text-slate-400" />
+        <span className="text-slate-300 font-medium">Infrastructure Cost Defaults</span>
+        <span className="ml-1 text-slate-500">(mcore deployment)</span>
+        <span className="ml-auto text-slate-500">
+          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        </span>
+      </button>
+
+      {open && (
+        <div className="border-t border-ink-700 px-3 pb-3 pt-2 space-y-2">
+          <p className="text-slate-500 text-[11px]">
+            These values are added to every mcore group cost at this site. Overrides apply site-wide
+            and trigger re-analysis for all compressors.
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {INFRA_FIELDS.map(({ key, label, tooltip }) => (
+              <div key={key}>
+                <label className="block text-slate-400 mb-0.5" title={tooltip}>
+                  {label}
+                  <span className="ml-1 text-slate-600 cursor-help" title={tooltip}>(?)</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500">$</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={100}
+                    className="input-field w-full pl-5"
+                    value={draft[key]}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, [key]: Math.max(0, Number(e.target.value)) }))
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-slate-500">
+              Total infrastructure: <span className="text-slate-300 font-medium">
+                ${Object.values(draft).reduce((s, v) => s + v, 0).toLocaleString()}
+              </span>
+            </span>
+            <div className="flex gap-2">
+              <button onClick={handleCancel} className="btn-ghost text-xs">Cancel</button>
+              <button onClick={handleSave} className="btn-primary text-xs">Save &amp; Re-run Analysis</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
