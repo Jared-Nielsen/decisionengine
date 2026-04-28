@@ -112,3 +112,6 @@ $RECYCLE.BIN/
 report.*.json
 
 # ─── Keep these patterns at the bottom so they aren't accidentally re-listed ──
+
+# Claude Code local config / memory
+.claude/
