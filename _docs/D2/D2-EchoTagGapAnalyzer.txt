@@ -1,0 +1,301 @@
+System Requirements Document (SRD)
+ECHO Tag Gap Analyzer — Compressor Instrumentation Coverage & Acquisition Decision Engine  Version: 1.0
+Date: April 28, 2026
+Prepared by: Claude (on behalf of MPC Hackathon Team 10)
+Project Name: ECHO Tag Gap Analyzer (internal codename: "Tag Gap")
+
+1. Introduction
+
+1.1 Purpose
+This SRD defines the functional and non-functional requirements for a web-based Tag Gap Analyzer
+sub-project within the Midstream Portal. The application enables reliability and instrumentation
+engineers to compare site-specific DCS/SCADA tag exports against the ECHO Data Points Library
+(88 primary tags per compressor), identify coverage gaps, and receive an automated
+instrumentation-vs-wireless-acquisition recommendation with full cost estimates.
+
+The system is a client-side React module integrated into the existing Midstream Portal shell,
+sharing the same design system, routing architecture, and state management patterns established
+by D1 (Compressor PdM Decision Engine).
+
+1.2 Scope
+
+In Scope:
+- Multi-site, multi-compressor tag gap analysis from user-supplied DCS/SCADA tag exports (CSV).
+- Fuzzy keyword matching of site tags against the ECHO library with scored confidence output.
+- Per-tag decision engine: matched / fuzzy / missing classification.
+- Acquisition path recommendation per missing tag: traditional instrumentation vs. mcore wireless.
+- Area-based mcore grouping logic with infrastructure cost model.
+- Full cost estimation: 12 instrument types, 8ch/16ch mcore units, plant network infrastructure.
+- Per-site configurable infrastructure costs (network run, power supply, panel work, wireless
+  gateway, network commissioning).
+- Fleet-level cost summary: all-instrumentation scenario vs. recommended mixed approach.
+- CSV export of full gap analysis report.
+- Reference section documenting data flow, formulas, test cases, validation criteria, glossary,
+  and industry standards.
+
+Out of Scope (Phase 1):
+- Live DCS/SCADA API integration (tag import is file-based CSV only).
+- Automated procurement or work order generation.
+- Integration with asset management systems (SAP, Maximo).
+- Mobile-native deployment.
+- User authentication / multi-tenant data isolation.
+
+1.3 Definitions, Acronyms, and References
+
+DCS:    Distributed Control System (e.g., Emerson DeltaV)
+SCADA:  Supervisory Control and Data Acquisition (e.g., AVEVA System Platform)
+ECHO:   Internal Data Points Library — 88 primary tags per compressor covering performance,
+        health, and diagnostic measurements required for optimal compressor operation.
+mcore:  Yokogawa wireless multi-channel acquisition unit (8ch or 16ch variants) used to capture
+        process signals without running new wiring to the DCS.
+Gap:    An ECHO-required tag not found (matched or fuzzy) in the site DCS/SCADA export.
+Match Confidence: Fuzzy keyword score (0–100) between a DCS tag name and an ECHO tag name.
+Decision Confidence: Engine certainty (0–100) in the instrumentation-vs-mcore recommendation.
+
+References:
+- ECHO Data Points Library v1.0 (88-tag scrubbed list, April 2026)
+- Yokogawa mcore product specifications (8ch / 16ch unit pricing)
+- ISA-5.1 Instrumentation Symbols and Identification
+- API 670 Machinery Protection Systems
+- API 618 Reciprocating Compressors
+
+2. System Overview
+
+The Tag Gap Analyzer is a pluggable sub-project registered in the Midstream Portal shell via a
+ProjectManifest. It mounts at /p/tag-gap/ and exposes five primary pages plus a Reference section.
+
+Core Capabilities:
+- Site & Compressor Management: Configure multiple sites (DCS type, location) each containing
+  one or more compressors with stage counts and area assignments.
+- Tag Import: Upload a CSV of DCS/SCADA tag names for each compressor; engine runs gap analysis
+  automatically on upload.
+- Gap Analysis: Fuzzy match each ECHO tag against the site tag list; classify as matched, fuzzy,
+  or missing; score match confidence 0–100.
+- Decision Engine: For each missing tag, recommend instrumentation or mcore acquisition based on
+  tag priority, area grouping, and comparative cost.
+- Cost Analysis: Display itemized cost estimates for recommended approach vs. all-instrumentation
+  baseline; support per-site infrastructure cost overrides.
+- Reporting: Exportable CSV report with all tag classifications, decisions, and cost line items.
+
+High-Level Architecture (client-only):
+- State:         Zustand store (useTagGapStore) persisted to IndexedDB via idb-keyval.
+- Routing:       React Router v6, mounted under /p/tag-gap/ via ProjectManifest.
+- UI:            Tailwind CSS design tokens shared with D1 (ink-*, accent, warn, danger, ok).
+- Analysis:      Pure TypeScript — gapAnalyzer.ts, decisionEngine.ts, costModel.ts.
+- Export:        reportExporter.ts generates CSV blobs client-side.
+- Reference:     ReferenceManifest wired into the shell's Reference dropdown.
+
+3. Functional Requirements
+
+3.1 User Roles
+Instrumentation Engineer: Upload tag exports, review gap analysis, adjust infrastructure costs,
+  export reports.
+Reliability Engineer: Review recommendations, evaluate mcore grouping decisions, compare cost
+  scenarios.
+Project Manager: Review fleet-level cost summary and all-instrumentation vs. recommended totals.
+
+3.2 Core Features
+
+FR-01: Site & Compressor Configuration
+- Create/edit/delete sites with name, location, and DCS type
+  (AVEVA System Platform, Emerson DeltaV, Other).
+- Add compressors to each site with name, type (reciprocating/centrifugal), stage count, and
+  plant area (for mcore grouping).
+- Per-site configurable mcore infrastructure costs with five line items:
+    Network run, Power supply, Panel work, Wireless gateway, Network commissioning.
+- Default infrastructure total: $8,500 per site.
+
+FR-02: Tag Export Import
+- Accept CSV file upload (single-column tag name list or multi-column with tag name in first
+  column).
+- Parse and store raw DCS tag list per compressor.
+- Trigger gap analysis automatically on upload.
+- Display tag count and upload timestamp.
+
+FR-03: ECHO Tag Library
+- Static library of 88 primary ECHO tags organized into 12 categories:
+    Stage Performance – Pressure, Stage Performance – Temperature, Bearing Temperatures,
+    Cylinder, Overall Performance, Lubrication, Vibration, Process, Screw-Specific,
+    Status/Alarms, Motor/Driver.
+- Tags filtered by compressor stage count (stage-specific tags excluded when stage count < N).
+- Each tag carries: id, name, category, priority (must-have / important / optional), unit,
+  mcore eligibility flag, instrument type.
+
+FR-04: Fuzzy Tag Matching
+- Word-boundary keyword extraction from both DCS tag name and ECHO tag name.
+- Score = (matched keywords / total unique keywords) × 100.
+- Classification thresholds:
+    matched  ≥ 60  — tag confirmed present in DCS/SCADA.
+    fuzzy    35–59 — likely present; site engineer confirmation recommended.
+    missing  < 35  — tag not found; acquisition decision required.
+- Match confidence displayed as percentage; fuzzy tags flagged for review.
+
+FR-05: Acquisition Decision Engine
+Per-tag recommendation logic (in priority order):
+1. matched / fuzzy → skip (already in DCS or needs verification only).
+2. optional priority → skip (not required for optimal operation).
+3. mcore-eligible + area group has ≥ 3 must-have missing tags + mcore group cost < 90% of
+   individual instrumentation total → recommend mcore.
+4. Otherwise → recommend instrumentation.
+
+Decision confidence levels:
+- skip (confirmed):     95%
+- fuzzy (verify):       65%
+- skip (optional):      92%
+- instrumentation:      80–98% depending on priority and instrument type.
+- mcore group:          88%.
+
+FR-06: Cost Model — Instrumentation
+12 instrument types with per-unit equipment, installation, and engineering costs:
+- Pressure Transmitter, Temperature Transmitter, Flow Transmitter, Level Transmitter,
+  Vibration Sensor, Thermocouple, RTD, Pressure Gauge, Control Valve, Analyzer,
+  Speed Sensor, Wireless Transmitter.
+Total per tag = equipment + installation + engineering.
+
+FR-07: Cost Model — mcore Wireless Acquisition
+- Unit selection: 8ch ($4,200 hardware) or 16ch ($6,800 hardware) based on tag count per area.
+- Per-tag wiring cost: $180 per tag.
+- Engineering cost: $950 per unit.
+- Infrastructure costs (configurable per site, defaults):
+    Network run:           $2,500
+    Power supply:          $1,800
+    Panel work:            $1,200
+    Wireless gateway:      $1,500
+    Network commissioning: $1,500
+    Total default:         $8,500
+- Infrastructure cost spread across mcore tags for per-tag display; exact integer arithmetic
+  guaranteed (floor division with remainder on first tag).
+- mcore trigger: group cost (hardware + wiring + engineering + infra) < 90% of equivalent
+  individual instrumentation cost.
+
+FR-08: Cost Summary
+- All-Instrumentation Option: sum of instrumentation costs for every missing non-skip tag,
+  regardless of final decision (baseline scenario).
+- Recommended Approach Cost: sum of instrumentation costs for tags assigned to instrumentation
+  + total mcore group costs (hardware + infra) for tags assigned to mcore.
+- Recommended total always ≤ All-Instrumentation total.
+- Fleet-level rollup across all compressors and sites.
+- Savings displayed as dollar amount and percentage.
+
+FR-09: Gap Analysis Page
+- Table of all ECHO tags for selected compressor with columns:
+    ECHO Tag, Category, Priority, Unit, Instrument Type, Status (matched/fuzzy/missing),
+    Conf. (match confidence %), DCS Match, Decision, Decision Confidence %, Est. Cost.
+- Filter by status and category.
+- Sort by any column.
+- Inline expand for fuzzy matches showing matched DCS tag name.
+
+FR-10: Recommendations Page
+- Separate tabs: Missing Tags, Fuzzy Matches, mcore Groups.
+- Missing Tags: actionable list with decision, reason, and cost per tag.
+- Fuzzy Matches: tags requiring engineer verification before procurement.
+- mcore Groups: expandable accordion per group showing hardware, wiring, engineering, and
+  five infrastructure line items with site-level override controls.
+
+FR-11: Cost Analysis Page
+- Per-compressor cost breakdown cards.
+- Instrumentation line items grouped by category.
+- mcore group accordion: hardware vs. infrastructure split.
+- Fleet summary card: all-instrumentation total, recommended total, savings.
+
+FR-12: Dashboard Page
+- Fleet health overview: site cards with compressor count, tag coverage %, gap count.
+- Quick-action links to Sites & Upload and Gap Analysis.
+- Empty state guidance for new users.
+
+FR-13: CSV Export
+- Export full gap analysis for selected compressor as CSV.
+- Columns: ECHO Tag, Category, Priority, Unit, Instrument Type, Status, Match Confidence %,
+  DCS Match Tag, Final Decision, Decision Reason, Decision Confidence %, Est. Cost ($).
+
+FR-14: Reference Section
+- Integrated into shell Reference dropdown under Tag Gap Analyzer heading.
+- Pages: Data Sources (flow graph), Formulas (7 documented), Test Cases (6 scenarios),
+  Validation Criteria (4 auditor checks), Glossary, Standards.
+
+4. Non-Functional Requirements
+
+Performance:
+- Gap analysis for 88 tags completes < 200ms client-side.
+- CSV export < 1s for single compressor.
+- UI renders without jank on standard desktop hardware.
+
+Usability:
+- Consistent with D1 design system (ink-* tokens, accent cyan, warn amber).
+- All cost figures formatted as USD with comma separators.
+- Confidence scores shown as integers with % suffix.
+- Empty states and loading indicators for all async operations.
+
+Reliability & Offline:
+- Full functionality offline; all state persisted to IndexedDB.
+- Analysis re-runs automatically when infrastructure costs are updated.
+
+Maintainability:
+- TypeScript strict mode; no unused locals or parameters.
+- Pure functions in lib/ with no side effects (testable without DOM).
+- Cost arithmetic uses integer math to avoid floating-point drift.
+
+Scalability:
+- Supports unlimited sites and compressors (client-side IndexedDB limits apply).
+- mcore grouping algorithm O(n) in tag count.
+
+5. Technical Stack
+
+Layer               Technology
+Framework           React 18 + Vite (shared portal shell)
+Language            TypeScript (strict)
+State               Zustand + idb-keyval (IndexedDB)
+Routing             React Router v6 (ProjectManifest pattern)
+Styling             Tailwind CSS (shared ink-*/accent/warn/danger/ok tokens)
+Icons               Lucide React
+CSV Export          Client-side Blob + URL.createObjectURL
+Testing             Vitest (unit), Playwright (E2E)
+
+6. Data Requirements
+
+Site schema:       id, name, location, dcsType, compressors[], mcoreInfra?
+Compressor schema: id, name, type, stages, area, rawTags[], analysisResults[]
+Tag result schema: echoTagId, echoTagName, category, priority, unit, instrumentType,
+                   status, matchConfidence, dcsMatchTag, finalDecision, decisionReason,
+                   decisionConfidence, instrumentationCost, mcoreCost, infraCost
+Summary schema:    totalEchoTags, matchedCount, fuzzyCount, missingCount, skipCount,
+                   instrumentationCount, mcoreCount, totalInstrumentationCost,
+                   recommendedApproachCost, savings, mcoreGroups[]
+
+7. Interface Requirements
+
+- Five-page sidebar navigation: Dashboard, Sites & Upload, Gap Analysis, Recommendations,
+  Cost Analysis.
+- Top-bar integration via Midstream Portal ProjectDropdown.
+- Reference section wired into shell ReferenceDropdown.
+- Consistent panel/card layout using shared .panel CSS utility.
+- Expandable accordion rows for mcore group detail and infrastructure cost editors.
+
+8. Assumptions & Constraints
+
+- Phase 1 is client-only; no backend API or cloud tag ingestion.
+- ECHO library is static (88 tags); library updates require a code change.
+- Tag matching is keyword-based; semantic/ML matching is out of scope for v1.
+- Infrastructure costs are flat per site (not per mcore unit); sites with multiple mcore
+  units in different plant areas may require manual adjustment.
+- mcore eligibility is pre-coded per ECHO tag; field conditions may override.
+
+9. Testing & Quality
+
+- Unit tests (Vitest): fuzzy matching thresholds, cost arithmetic, mcore trigger logic,
+  summary totals (all-instr ≥ recommended).
+- Integration: full analyzeCompressor() pipeline with fixture tag lists.
+- E2E (Playwright): upload flow, gap analysis render, cost export.
+- Manual validation: all-instrumentation total must always be ≥ recommended total;
+  mcore group cost must be < 90% of equivalent instrumentation cost when mcore is selected.
+
+10. Risks & Mitigation
+
+Keyword mismatch for non-standard tag naming → expose fuzzy tab for engineer review before
+  procurement decisions are finalized.
+Infrastructure cost underestimate → per-site override UI allows field engineers to input
+  actual plant-specific costs.
+mcore eligibility assumptions → eligibility flag per ECHO tag can be updated in echoTags.ts
+  as product applicability is confirmed with Yokogawa.
+Client-side storage limits → IndexedDB supports hundreds of sites/compressors well within
+  browser quota; warn user if quota is approached.
