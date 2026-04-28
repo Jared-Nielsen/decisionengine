@@ -2,6 +2,7 @@ import type { ProjectManifest } from './types';
 import { compressorPdmProject } from './compressor-pdm';
 import { ipWatcherProject } from './ip-watcher';
 import { tagGapProject }        from './tag-gap';
+import { dldaProject }          from './dlda';
 
 /**
  * Add new sub-projects here. Each project provides its own layout, routes,
@@ -11,6 +12,7 @@ export const projects: ProjectManifest[] = [
   compressorPdmProject,
   ipWatcherProject,
   tagGapProject,
+  dldaProject,
 ];
 
 export const projectsById: Record<string, ProjectManifest> = Object.fromEntries(
