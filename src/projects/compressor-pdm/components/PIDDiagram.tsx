@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import ReactFlow, {
   Background,
   Controls,
   MarkerType,
   type Edge,
+  type EdgeMouseHandler,
   type Node,
+  type NodeMouseHandler,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import { useCompressorStore } from '../stores/useCompressorStore';
@@ -12,6 +14,11 @@ import { compressorHealth, sensorStats } from '../lib/analytics';
 import type { Compressor, Station } from '../types';
 import { PID_NODE_TYPES } from './pid/nodes';
 import { COMPRESSOR_TEMPLATES } from '../data/compressorTemplates';
+import { PidTelemetryPanel, type PidSelection } from './pid/Telemetry';
+import {
+  pidEdgeToRelationshipExternalId,
+  pidNodeToAssetExternalId,
+} from './pid/mapping';
 
 function processEdge(id: string, source: string, target: string, label?: string, dashed = false): Edge {
   return {
@@ -222,26 +229,60 @@ export function PIDDiagram() {
   const stations = useCompressorStore((s) => s.stations);
   const compressors = useCompressorStore((s) => s.compressors);
 
+  const station = useMemo(
+    () => stations.find((s) => s.id === stationId),
+    [stations, stationId],
+  );
+
   const { nodes, edges } = useMemo(() => {
-    const station = stations.find((s) => s.id === stationId);
     if (!station) return { nodes: [], edges: [] };
     return buildTrain(station, compressors);
-  }, [stations, compressors, stationId]);
+  }, [station, compressors]);
+
+  const [selection, setSelection] = useState<PidSelection | null>(null);
+
+  const handleNodeClick = useCallback<NodeMouseHandler>(
+    (_, node) => {
+      if (!station) return;
+      const xid = pidNodeToAssetExternalId(node.id, station);
+      if (!xid) return;
+      setSelection({ kind: 'node', assetExternalId: xid });
+    },
+    [station],
+  );
+
+  const handleEdgeClick = useCallback<EdgeMouseHandler>(
+    (_, edge) => {
+      setSelection({
+        kind: 'edge',
+        relationshipExternalId: pidEdgeToRelationshipExternalId(edge.id),
+      });
+    },
+    [],
+  );
+
+  const handlePaneClick = useCallback(() => setSelection(null), []);
 
   return (
-    <div className="panel h-[700px]">
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={PID_NODE_TYPES}
-        fitView
-        proOptions={{ hideAttribution: true }}
-        nodesDraggable
-        nodesConnectable={false}
-      >
-        <Background color="#1a2542" gap={20} />
-        <Controls className="!bg-ink-900 !border-ink-700" />
-      </ReactFlow>
+    <div className="flex h-[700px] gap-0">
+      <div className="panel relative min-h-0 flex-1 overflow-hidden">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={PID_NODE_TYPES}
+          onNodeClick={handleNodeClick}
+          onEdgeClick={handleEdgeClick}
+          onPaneClick={handlePaneClick}
+          fitView
+          proOptions={{ hideAttribution: true }}
+          nodesDraggable
+          nodesConnectable={false}
+        >
+          <Background color="#1a2542" gap={20} />
+          <Controls className="!bg-ink-900 !border-ink-700" />
+        </ReactFlow>
+      </div>
+      <PidTelemetryPanel selection={selection} onClose={() => setSelection(null)} />
     </div>
   );
 }
