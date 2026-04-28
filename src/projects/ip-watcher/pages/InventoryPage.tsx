@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, TrendingUp } from 'lucide-react';
 import { useIpWatcherStore } from '../stores/useIpWatcherStore';
-import type { RiskCategory, ScoredIP } from '../types';
+import type { RiskCategory, RouterRole, ScoredIP } from '../types';
 
 const CATEGORIES: Array<{ key: RiskCategory | 'all'; label: string }> = [
   { key: 'all',      label: 'All' },
@@ -23,6 +23,11 @@ const SCORE_BAR: Record<string, string> = {
   high:     'bg-warn',
   medium:   'bg-yellow-400',
   low:      'bg-ok',
+};
+
+const ROLE_PILL: Record<RouterRole, string> = {
+  primary:   'border-accent/40 bg-accent/10 text-accent',
+  secondary: 'border-ink-600 bg-ink-800 text-slate-400',
 };
 
 const DEVICE_LABEL: Record<string, string> = {
@@ -88,6 +93,7 @@ export function InventoryPage() {
               <th className="w-6 p-3" />
               <th className="p-3 font-medium">Address</th>
               <th className="p-3 font-medium">Hostname</th>
+              <th className="p-3 font-medium">Role</th>
               <th className="p-3 font-medium">Location</th>
               <th className="p-3 font-medium">Device</th>
               <th className="p-3 font-medium">Patch</th>
@@ -116,6 +122,11 @@ export function InventoryPage() {
                     </td>
                     <td className="p-3 font-mono text-slate-200">{ip.address}</td>
                     <td className="p-3 text-slate-400">{ip.hostname}</td>
+                    <td className="p-3">
+                      <span className={`pill border ${ROLE_PILL[ip.role]}`}>
+                        {ip.role === 'primary' ? 'Primary' : 'Secondary'}
+                      </span>
+                    </td>
                     <td className="p-3 text-slate-300">
                       <span>{ip.location}</span>
                       {ip.trendDelta > 20 && (
