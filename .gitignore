@@ -11,6 +11,7 @@ jspm_packages/
 bower_components/
 
 # ─── Build output ─────────────────────────────────────────────────────────────
+.claude/
 dist/
 dist-ssr/
 build/
