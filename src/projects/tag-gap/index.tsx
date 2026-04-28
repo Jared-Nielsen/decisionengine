@@ -6,6 +6,7 @@ import { SitesPage }          from './pages/SitesPage';
 import { GapAnalysisPage }    from './pages/GapAnalysisPage';
 import { CostAnalysisPage }   from './pages/CostAnalysisPage';
 import { RecommendationsPage } from './pages/RecommendationsPage';
+import { referenceManifest } from './reference';
 
 export const tagGapProject: ProjectManifest = {
   id: 'tag-gap',
@@ -25,4 +26,5 @@ export const tagGapProject: ProjectManifest = {
     { path: 'cost-analysis',   element: <CostAnalysisPage /> },
     { path: 'recommendations', element: <RecommendationsPage /> },
   ],
+  reference: referenceManifest,
 };
