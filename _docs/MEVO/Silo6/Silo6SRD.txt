@@ -1,0 +1,1635 @@
+================================================================================
+Software Requirements Document (SRD)
+EVO Silo 6 — User Interface, Dashboards & GenAI Decision Copilot
+================================================================================
+
+Document Version: 1.0
+Date:             April 28, 2026
+Project:          MPC Enterprise Value Optimizer (EVO)
+Silo:             6 — UI, Dashboards & GenAI Decision Copilot
+Author:           T10 Engineering
+Status:           Draft — Figma / Specification Phase
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+
+  1.  Introduction
+  2.  Business Objectives
+  3.  User Roles & Personas
+  4.  User Journey Maps
+  5.  Information Architecture & Navigation Map
+  6.  Dashboard & View Specifications (Wireframes)
+  7.  GenAI Decision Copilot Specification
+  8.  Design System & Visual Standards
+  9.  Data Contracts (Inputs from Silos 1-5)
+ 10.  Non-Functional Requirements
+ 11.  Accessibility, Mobile & Offline
+ 12.  Export & Reporting
+ 13.  Assumptions & Dependencies
+ 14.  Risks & Mitigations
+ 15.  Success Metrics
+ 16.  Appendix A — Figma Prototype Page Map
+ 17.  Appendix B — GenAI Prompt Library
+ 18.  Appendix C — Voice Output (ElevenLabs) Spec
+
+================================================================================
+1. INTRODUCTION
+================================================================================
+
+1.1 Purpose
+-----------
+This SRD defines the complete specification for Silo 6 of the MPC Enterprise
+Value Optimizer (EVO) platform. Silo 6 is the unified front-end experience
+and natural-language GenAI layer that surfaces outputs from all other silos
+(business requirements, data foundation, optimization engine, margin capture,
+and turnaround scheduling) to end users via dashboards, interactive
+visualizations, and a conversational AI copilot.
+
+This document provides sufficient detail to produce:
+  - Interactive Figma prototype (clickable, role-based flows)
+  - User journey maps for each persona
+  - Wireframes for every major view
+  - GenAI copilot interaction specification
+
+1.2 Scope
+---------
+IN SCOPE:
+  - Unified dashboard design (9 primary views)
+  - GenAI Decision Copilot chat panel with voice output (ElevenLabs)
+  - Role-based access and navigation
+  - User journey maps for 6 personas
+  - Data visualization standards (D3.js custom)
+  - Design tokens aligned with existing DecisionEngine palette
+  - Wireframe specifications for Figma prototype construction
+  - Export/reporting capabilities
+
+OUT OF SCOPE:
+  - Backend API implementation (covered by Silos 2-5)
+  - Model training or optimization engine internals (Silo 3)
+  - Real-time data pipeline implementation (Silo 2)
+  - Code implementation (Figma/spec phase only)
+  - User authentication infrastructure (enterprise SSO assumed)
+
+1.3 Definitions & Acronyms
+---------------------------
+  EVO     — Enterprise Value Optimizer
+  LP      — Linear Programming
+  MILP    — Mixed Integer Linear Programming
+  MINLP   — Mixed Integer Nonlinear Programming
+  GenAI   — Generative Artificial Intelligence
+  LLM     — Large Language Model (Azure OpenAI GPT-4o)
+  TTS     — Text-to-Speech (ElevenLabs)
+  KPI     — Key Performance Indicator
+  RUL     — Remaining Useful Life
+  TA      — Turnaround (scheduled plant shutdown for maintenance)
+  CAPEX   — Capital Expenditure
+  OPEX    — Operational Expenditure
+  PI      — OSIsoft PI System (historian)
+  Seeq    — Advanced analytics platform
+  DRA     — Dynamic Risk Analyzer
+  SAP     — Enterprise resource planning system
+  MPLX    — Marathon Petroleum Logistics (midstream)
+
+1.4 References
+--------------
+  - MEVO.md — EVO 6-Silo Project Structure
+  - Silo 1 SRD — Business Requirements & Success Metrics
+  - Silo 2 SRD — Data Foundation & Integration
+  - Silo 3 SRD — Core Stochastic Optimization Engine
+  - Silo 4 SRD — Real-Time Margin Capture & Prescriptive Layer
+  - Silo 5 SRD — Multi-Site Turnaround & Capex Scheduler
+  - DecisionEngine Design System (tailwind.config.ts)
+
+================================================================================
+2. BUSINESS OBJECTIVES
+================================================================================
+
+  BO-01  Provide a single pane of glass for all EVO capabilities across
+         MPC's 13 refineries and midstream/logistics network.
+
+  BO-02  Enable role-appropriate experiences — executives see KPIs and
+         approvals; planners run scenarios; operators monitor live margins.
+
+  BO-03  Reduce time-to-insight by embedding GenAI copilot for natural-
+         language queries, narrative summaries, and voice-delivered briefings.
+
+  BO-04  Drive adoption through intuitive design, minimal training
+         requirements, and progressive disclosure of complexity.
+
+  BO-05  Support auditability — every recommendation, scenario run, and
+         user action is logged and traceable.
+
+  BO-06  Accelerate decision velocity — surface prescriptive actions within
+         seconds of anomaly detection, not hours.
+
+================================================================================
+3. USER ROLES & PERSONAS
+================================================================================
+
+Six primary personas will interact with EVO. Each has distinct workflows,
+data needs, and decision authorities.
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ROLE              │ ARCHETYPE        │ PRIMARY GOAL                        │
+├───────────────────┼──────────────────┼─────────────────────────────────────┤
+│ R1: Planner       │ "Strategic Sam"  │ Run LP/scheduling scenarios, compare│
+│                   │                  │ outcomes, submit plans for approval  │
+├───────────────────┼──────────────────┼─────────────────────────────────────┤
+│ R2: Operator      │ "Vigilant Val"   │ Monitor live margins, respond to    │
+│                   │                  │ alerts, execute shift-level actions  │
+├───────────────────┼──────────────────┼─────────────────────────────────────┤
+│ R3: Executive/VP  │ "Decisive Dana"  │ Review enterprise KPIs, approve     │
+│                   │                  │ high-impact decisions, track ROI     │
+├───────────────────┼──────────────────┼─────────────────────────────────────┤
+│ R4: Reliability / │ "Thorough Terry" │ Schedule turnarounds, assess risk/   │
+│     TA Engineer   │                  │ opportunity cost, coordinate sites   │
+├───────────────────┼──────────────────┼─────────────────────────────────────┤
+│ R5: Finance /     │ "Analytical Alex"│ Validate margin attribution, model  │
+│     Economics     │                  │ cost scenarios, budget planning      │
+├───────────────────┼──────────────────┼─────────────────────────────────────┤
+│ R6: Data          │ "Methodical Mo"  │ Tune models, validate predictions,  │
+│     Scientist     │                  │ monitor data quality, experiment    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+3.1 Role-Based Access Matrix
+-----------------------------
+
+  Feature / View                R1   R2   R3   R4   R5   R6
+  ─────────────────────────── ──── ──── ──── ──── ──── ────
+  Enterprise KPI Scorecard      V    -    V+   V    V    V
+  Multi-Site Comparison         V    V*   V    V    V    V
+  Margin Live                   V    V+   V    -    V    V
+  What-If Scenario              V+   -    V    V    V    V+
+  Scenario Comparison           V+   -    V    V    V+   V+
+  Alert Center                  V    V+   V    V    -    V
+  Turnaround Gantt              V    V*   V    V+   V    -
+  Data Quality Monitor          -    -    -    -    -    V+
+  GenAI Copilot                 V+   V+   V+   V+   V+   V+
+
+  V = View   V+ = View + Interact/Edit   V* = View (own site only)
+  - = Hidden
+
+================================================================================
+4. USER JOURNEY MAPS
+================================================================================
+
+Each journey below describes the end-to-end flow a persona follows for their
+most critical daily/weekly activity. These journeys directly inform the Figma
+prototype's clickable flows.
+
+────────────────────────────────────────────────────────────────────────────────
+4.1 Journey: Planner — "Morning Scenario Planning"
+────────────────────────────────────────────────────────────────────────────────
+
+  TRIGGER:   Planner arrives at start of day to build/update the weekly plan.
+
+  STEPS:
+  ┌───┬────────────────────────────────────────────────────────────────────────┐
+  │ 1 │ LOGIN → Land on Enterprise KPI Scorecard (homepage for R1)           │
+  │   │ Glance at overnight margin deltas, active alerts badge count.        │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 2 │ NAVIGATE → Multi-Site Comparison                                     │
+  │   │ Sort refineries by "margin gap vs. plan." Identify underperformers.  │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 3 │ DRILL DOWN → Click Garyville row → Site detail panel opens.          │
+  │   │ Review unit-level KPIs, recent prescriptive recommendations.         │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 4 │ ASK COPILOT → "What drove Garyville's margin drop yesterday?"        │
+  │   │ Copilot responds with attributed causes (crude assay shift, FCC      │
+  │   │ yield loss) and cites data sources. Offers to narrate via voice.     │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 5 │ OPEN WHAT-IF → "Create scenario: shift 5,000 bpd from Garyville     │
+  │   │ FCC to Galveston Bay coker"                                          │
+  │   │ System runs optimization (Silo 3 engine), returns projected margin   │
+  │   │ delta, constraint violations, and confidence interval.               │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 6 │ COMPARE → Open Scenario Comparison view. Place baseline vs. new      │
+  │   │ scenario side-by-side. Examine KPI deltas, cost impacts, risks.      │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 7 │ SAVE & SHARE → Tag scenario as "Recommended." Submit for VP review   │
+  │   │ via approval workflow. Copilot auto-generates executive summary.     │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 8 │ VOICE BRIEFING → Request voice summary of plan changes. ElevenLabs   │
+  │   │ TTS reads the executive summary aloud.                               │
+  └───┴────────────────────────────────────────────────────────────────────────┘
+
+  PAIN POINTS ADDRESSED:
+  - Manual spreadsheet scenario comparison (hours → minutes)
+  - Lack of attribution for margin gaps
+  - No audit trail for scenario decisions
+
+  SUCCESS OUTCOME: Optimized plan submitted with full justification in <30 min.
+
+────────────────────────────────────────────────────────────────────────────────
+4.2 Journey: Operator — "Shift Monitoring & Alert Response"
+────────────────────────────────────────────────────────────────────────────────
+
+  TRIGGER:   Operator begins 12-hour shift, monitors live margin and alerts.
+
+  STEPS:
+  ┌───┬────────────────────────────────────────────────────────────────────────┐
+  │ 1 │ LOGIN → Land on Margin Live (homepage for R2), filtered to           │
+  │   │ operator's assigned site. Real-time margin waterfall visible.        │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 2 │ MONITOR → Watch margin trend line. System shows live vs. plan        │
+  │   │ with color-coded deviation bands (green = on-plan, amber = drift,    │
+  │   │ red = breach). Auto-refreshes every 60 seconds.                      │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 3 │ ALERT FIRES → Toast notification + voice announcement: "Margin       │
+  │   │ deviation detected on FCC unit — yield down 2.1% vs. target."        │
+  │   │ (ElevenLabs TTS)                                                     │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 4 │ TRIAGE → Click alert → Copilot auto-explains probable cause and      │
+  │   │ shows top 3 prescriptive actions ranked by expected margin recovery.  │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 5 │ ACT → Select "Adjust FCC riser temperature +5°F" from recommendations│
+  │   │ Log action in system. Copilot confirms expected recovery timeline.   │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 6 │ VERIFY → After 30 min, margin trend shows recovery. Acknowledge      │
+  │   │ and close alert. System logs resolution with before/after.           │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 7 │ SHIFT HANDOFF → Ask Copilot: "Summarize my shift for handoff."       │
+  │   │ Copilot generates shift summary (alerts, actions, outcomes).         │
+  │   │ Option to play as voice briefing for incoming operator.              │
+  └───┴────────────────────────────────────────────────────────────────────────┘
+
+  PAIN POINTS ADDRESSED:
+  - Delayed awareness of margin loss (currently discovered in next-day reports)
+  - No structured shift handoff
+  - Prescriptive actions not available in real-time
+
+  SUCCESS OUTCOME: Margin deviation caught and corrected within 1 hour.
+
+────────────────────────────────────────────────────────────────────────────────
+4.3 Journey: Executive/VP — "Weekly Performance Review & Approval"
+────────────────────────────────────────────────────────────────────────────────
+
+  TRIGGER:   VP opens EVO for weekly enterprise review.
+
+  STEPS:
+  ┌───┬────────────────────────────────────────────────────────────────────────┐
+  │ 1 │ LOGIN → Land on Enterprise KPI Scorecard (homepage for R3).          │
+  │   │ High-level tiles: total enterprise margin, margin vs. plan %,        │
+  │   │ active alerts count, pending approvals badge.                        │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 2 │ REVIEW KPIs → Scan weekly trend sparklines. Identify sites above/    │
+  │   │ below target. Traffic-light indicators per refinery.                 │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 3 │ VOICE BRIEFING → Click "Brief Me" button. ElevenLabs TTS reads a    │
+  │   │ 90-second narrative: "Enterprise margin this week was $X.XM, up 3%  │
+  │   │ from last week. Garyville contributed $X.XM above plan due to..."    │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 4 │ DRILL INTO SITE → Click underperforming site → Site KPI detail.      │
+  │   │ See root-cause attribution and planner's recommended scenarios.      │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 5 │ REVIEW PENDING APPROVAL → Planner's submitted scenario appears in    │
+  │   │ approval queue. View scenario comparison with baseline.              │
+  │   │ See Copilot-generated risk assessment and confidence scores.         │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 6 │ APPROVE/REJECT → Approve scenario with optional comment.             │
+  │   │ System notifies planner and logs decision with timestamp.            │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 7 │ ASK COPILOT → "Compare this quarter's margin to last quarter by      │
+  │   │ site." Copilot generates comparison table + trend chart.             │
+  └───┴────────────────────────────────────────────────────────────────────────┘
+
+  PAIN POINTS ADDRESSED:
+  - Hours spent compiling review decks manually
+  - Approval decisions made without optimization context
+  - Lack of historical comparison at fingertips
+
+  SUCCESS OUTCOME: Enterprise review + approvals completed in <20 min.
+
+────────────────────────────────────────────────────────────────────────────────
+4.4 Journey: Reliability/TA Engineer — "Turnaround Planning & Coordination"
+────────────────────────────────────────────────────────────────────────────────
+
+  TRIGGER:   TA Engineer plans next quarter's turnaround schedule.
+
+  STEPS:
+  ┌───┬────────────────────────────────────────────────────────────────────────┐
+  │ 1 │ LOGIN → Land on Turnaround Gantt (homepage for R4).                  │
+  │   │ Multi-site Gantt chart shows all planned/active TAs with durations,  │
+  │   │ resource allocations, and risk scores.                               │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 2 │ ASSESS RISK → Click a planned TA → Side panel shows risk/opportunity │
+  │   │ cost score, constraint conflicts, weather impact probability,        │
+  │   │ market condition assessment.                                         │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 3 │ ASK COPILOT → "What happens if we delay Detroit TA by 2 weeks?"      │
+  │   │ Copilot triggers Silo 5 scheduler re-optimization. Returns new       │
+  │   │ Gantt, resource conflicts, and margin impact estimate.               │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 4 │ COMPARE SCHEDULES → Open Scenario Comparison with original vs.       │
+  │   │ delayed schedule. View resource utilization delta, cost delta,       │
+  │   │ and risk score changes.                                              │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 5 │ COORDINATE → Add notes, assign resources via drag-drop on Gantt.     │
+  │   │ Tag stakeholders for review.                                         │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 6 │ SUBMIT → Finalize schedule. Copilot generates TA brief with all      │
+  │   │ constraints, risk mitigations, and approval chain.                   │
+  └───┴────────────────────────────────────────────────────────────────────────┘
+
+  PAIN POINTS ADDRESSED:
+  - Manual multi-site coordination via spreadsheets and email
+  - No integrated risk/margin impact assessment for TA timing
+  - Resource conflict discovery happens late
+
+  SUCCESS OUTCOME: Optimized multi-site TA schedule in <2 hours vs. days.
+
+────────────────────────────────────────────────────────────────────────────────
+4.5 Journey: Finance/Economics — "Margin Attribution & Budget Modeling"
+────────────────────────────────────────────────────────────────────────────────
+
+  TRIGGER:   Finance analyst performs monthly margin reconciliation.
+
+  STEPS:
+  ┌───┬────────────────────────────────────────────────────────────────────────┐
+  │ 1 │ LOGIN → Land on Enterprise KPI Scorecard. Navigate to Multi-Site     │
+  │   │ Comparison, switch to "Economics" view mode.                         │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 2 │ ATTRIBUTION → Select site + time range. View margin waterfall chart  │
+  │   │ decomposing margin into: crude cost, yield, energy, logistics,       │
+  │   │ unplanned downtime, market movement.                                 │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 3 │ SCENARIO MODELING → Open What-If view. Model crude price change      │
+  │   │ ($±5/bbl) impact across all sites. View sensitivity tornado chart.   │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 4 │ COMPARE → Open Scenario Comparison. Stack 3 price scenarios. View    │
+  │   │ P&L impact, CAPEX implications, and TA budget adjustments.           │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 5 │ ASK COPILOT → "What was the top margin driver at Catlettsburg last   │
+  │   │ month?" Copilot returns attributed breakdown with data citations.    │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 6 │ EXPORT → Export margin attribution table + scenario comparison as    │
+  │   │ PDF report for leadership distribution.                              │
+  └───┴────────────────────────────────────────────────────────────────────────┘
+
+  PAIN POINTS ADDRESSED:
+  - Manual margin reconciliation across multiple systems
+  - No integrated scenario sensitivity analysis
+  - Report generation takes days
+
+  SUCCESS OUTCOME: Monthly reconciliation + scenario pack in <4 hours.
+
+────────────────────────────────────────────────────────────────────────────────
+4.6 Journey: Data Scientist — "Model Validation & Data Quality Review"
+────────────────────────────────────────────────────────────────────────────────
+
+  TRIGGER:   Data Scientist performs weekly model health check.
+
+  STEPS:
+  ┌───┬────────────────────────────────────────────────────────────────────────┐
+  │ 1 │ LOGIN → Land on Data Quality Monitor (homepage for R6).              │
+  │   │ Overview: data freshness by source, missing data %, anomaly counts,  │
+  │   │ model prediction accuracy trends.                                    │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 2 │ INSPECT → Click PI System data source. View time-series of data      │
+  │   │ completeness, latency, and tag health. Flag stale tags.              │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 3 │ MODEL HEALTH → Navigate to model performance panel. View prediction  │
+  │   │ vs. actual scatter plots, RMSE/MAE trends, drift indicators.         │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 4 │ EXPERIMENT → Run What-If scenario with modified model parameters.    │
+  │   │ Compare outputs to baseline model.                                   │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 5 │ ASK COPILOT → "Which tags have the highest impact on FCC yield       │
+  │   │ prediction accuracy?" Copilot runs feature importance analysis.      │
+  ├───┼────────────────────────────────────────────────────────────────────────┤
+  │ 6 │ DOCUMENT → Export data quality report. Log findings and              │
+  │   │ recommendations for model retraining.                                │
+  └───┴────────────────────────────────────────────────────────────────────────┘
+
+  PAIN POINTS ADDRESSED:
+  - No centralized data quality visibility
+  - Model drift discovered only when predictions fail
+  - Manual feature importance analysis
+
+  SUCCESS OUTCOME: Proactive model maintenance, data issues caught before impact.
+
+================================================================================
+5. INFORMATION ARCHITECTURE & NAVIGATION MAP
+================================================================================
+
+5.1 Global Layout
+-----------------
+
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │                         TOP BAR (fixed)                             │
+  │  [MPC EVO Logo]  [Site Selector ▼]  [Search]  [🔔 Alerts]  [User] │
+  ├──────────┬───────────────────────────────────────────────────────────┤
+  │          │                                                          │
+  │  SIDE    │              MAIN CONTENT AREA                           │
+  │  NAV     │                                                          │
+  │  (collap-│   ┌──────────────────────────────────────────────────┐   │
+  │   sible) │   │  Page Header + Breadcrumbs + Action Bar          │   │
+  │          │   ├──────────────────────────────────────────────────┤   │
+  │  ─────── │   │                                                  │   │
+  │  Home    │   │  Dashboard / View Content                        │   │
+  │  KPIs    │   │                                                  │   │
+  │  Sites   │   │  (Responsive grid of panels)                     │   │
+  │  Margin  │   │                                                  │   │
+  │  What-If │   │                                                  │   │
+  │  Compare │   │                                                  │   │
+  │  Schedule│   │                                                  │   │
+  │  Alerts  │   │                                                  │   │
+  │  Data QA │   │                                                  │   │
+  │  ─────── │   │                                                  │   │
+  │  Copilot │   │                                                  │   │
+  │          │   └──────────────────────────────────────────────────┘   │
+  │          │                                                          │
+  │          │   ┌──────────────────────────────────────────────────┐   │
+  │          │   │  COPILOT PANEL (slide-in from right, toggleable) │   │
+  │          │   └──────────────────────────────────────────────────┘   │
+  └──────────┴───────────────────────────────────────────────────────────┘
+
+  Navigation items are filtered by role (see §3.1 access matrix).
+  Side nav collapses to icon-only mode for more content space.
+  Copilot panel can be toggled from any page via keyboard shortcut (⌘K / Ctrl+K)
+  or the persistent side-nav icon.
+
+5.2 Primary Navigation Structure
+---------------------------------
+
+  /                          → Enterprise KPI Scorecard (home)
+  /sites                     → Multi-Site Comparison & Ranking
+  /sites/:siteId             → Site Detail (drill-down)
+  /margin                    → Margin Live (real-time)
+  /margin/:siteId            → Site-specific Margin View
+  /scenarios                 → What-If Scenario Builder
+  /scenarios/:id             → Scenario Detail
+  /compare                   → Scenario Comparison (side-by-side)
+  /alerts                    → Alert & Notification Center
+  /schedule                  → Turnaround Gantt / Timeline
+  /schedule/:taId            → TA Detail
+  /data-quality              → Data Quality Monitor
+  /settings                  → User Preferences & Admin
+
+5.3 Contextual Navigation
+--------------------------
+  - Breadcrumbs on every page
+  - "Related" links panel on detail views (e.g., site detail links to
+    that site's margin view, active TAs, and recent scenarios)
+  - Global search (⌘/ or Ctrl+/) searches across sites, scenarios,
+    alerts, and TA records
+  - Recent items dropdown in top bar
+
+================================================================================
+6. DASHBOARD & VIEW SPECIFICATIONS (WIREFRAMES)
+================================================================================
+
+Each view below provides wireframe-level detail sufficient for Figma
+construction. All views use the global layout from §5.1.
+
+────────────────────────────────────────────────────────────────────────────────
+6.1 VIEW: Enterprise KPI Scorecard  [Route: /]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Executive and planner landing page. At-a-glance enterprise health.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "Enterprise Overview"    [Date Range ▼] [Brief Me 🔊]│
+  ├──────────┬──────────┬──────────┬──────────┬──────────┬──────────────┤
+  │ KPI TILE │ KPI TILE │ KPI TILE │ KPI TILE │ KPI TILE │  KPI TILE   │
+  │ Total    │ Margin   │ Active   │ Pending  │ TA       │ Data        │
+  │ Margin   │ vs Plan %│ Alerts   │ Approvals│ In Prog  │ Health %    │
+  │ $XXX.XM  │ +X.X%    │ 12 ⚠    │ 3 📋     │ 2 🔧     │ 98.2%       │
+  │ ▲ +2.1%  │ sparkline│          │          │          │             │
+  ├──────────┴──────────┴──────────┴──────────┴──────────┴──────────────┤
+  │                                                                     │
+  │  ENTERPRISE MARGIN TREND (D3.js area chart)                         │
+  │  ┌─────────────────────────────────────────────────────────────┐    │
+  │  │  Actual ── Plan -- Forecast ···                             │    │
+  │  │  ░░░░░░░░░░░█████████████████████████░░░░░░░░░░░░░░░░░░░░   │    │
+  │  │  ░░░░░░░░░░░█████████████████████████░░░░░░░░░░░░░░░░░░░░   │    │
+  │  │  7d  14d  30d  90d                                          │    │
+  │  └─────────────────────────────────────────────────────────────┘    │
+  │                                                                     │
+  ├─────────────────────────────────┬───────────────────────────────────┤
+  │  SITE PERFORMANCE MAP           │  TOP ALERTS (last 24h)            │
+  │  (D3.js US map with refinery    │  ┌─────────────────────────────┐ │
+  │   markers, color = performance) │  │ 🔴 Garyville FCC yield...  │ │
+  │                                 │  │ 🟡 Detroit crude assay...   │ │
+  │  ● Garyville    ● Anacortes     │  │ 🟡 Galveston Bay margin... │ │
+  │  ● Detroit      ● Robinson      │  │ 🟢 Catlettsburg TA compl...│ │
+  │  ● Galveston Bay...              │  └─────────────────────────────┘ │
+  │                                 │                                   │
+  │  Click site → /sites/:siteId    │  RECENT SCENARIOS                 │
+  │                                 │  ┌─────────────────────────────┐ │
+  │                                 │  │ Scenario #142 — Submitted   │ │
+  │                                 │  │ Scenario #139 — Approved    │ │
+  │                                 │  └─────────────────────────────┘ │
+  └─────────────────────────────────┴───────────────────────────────────┘
+
+  INTERACTIONS:
+  - KPI tiles: click to drill into relevant view
+  - "Brief Me" button: triggers ElevenLabs TTS to read narrative summary
+  - Date range selector: 7d / 14d / 30d / 90d / custom
+  - Map: hover for tooltip, click to navigate to site detail
+  - Alerts: click to navigate to alert detail in Alert Center
+
+  DATA SOURCES (from Silos):
+  - Silo 4: Real-time margin data, deviation calculations
+  - Silo 3: Plan/forecast values
+  - Silo 5: Active TA count
+  - Silo 2: Data health metrics
+
+────────────────────────────────────────────────────────────────────────────────
+6.2 VIEW: Multi-Site Comparison & Ranking  [Route: /sites]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Compare all 13 refineries across key metrics. Identify outliers.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "Site Comparison"                                     │
+  │  [View: Table │ Cards │ Map]  [Sort By ▼]  [Filter ▼]  [Export]    │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  RANKING TABLE                                                      │
+  │  ┌────┬─────────────┬─────────┬────────┬────────┬───────┬────────┐ │
+  │  │ Rk │ Site         │ Margin  │ vs Plan│ Alerts │ TA    │ Health │ │
+  │  ├────┼─────────────┼─────────┼────────┼────────┼───────┼────────┤ │
+  │  │  1 │ Garyville    │ $42.1M  │ +3.2%  │ 2 🟡   │ None  │ 98%   │ │
+  │  │  2 │ Galveston Bay│ $38.7M  │ +1.1%  │ 1 🔴   │ Q3    │ 97%   │ │
+  │  │  3 │ Catlettsburg │ $28.4M  │ -0.8%  │ 3 🟡   │ Active│ 95%   │ │
+  │  │ ...│ ...          │ ...     │ ...    │ ...    │ ...   │ ...   │ │
+  │  └────┴─────────────┴─────────┴────────┴────────┴───────┴────────┘ │
+  │                                                                     │
+  │  Click row → /sites/:siteId                                         │
+  │                                                                     │
+  ├──────────────────────────────────┬──────────────────────────────────┤
+  │  COMPARATIVE BAR CHART           │  PERFORMANCE SCATTER             │
+  │  (D3.js grouped bars:            │  (D3.js: margin vs utilization   │
+  │   margin by site, color by       │   bubble size = throughput)      │
+  │   above/below plan)              │                                  │
+  └──────────────────────────────────┴──────────────────────────────────┘
+
+  VIEW MODES:
+  - Table: Sortable data table with sparklines in cells
+  - Cards: Site cards in a responsive grid (like DecisionEngine home page)
+  - Map: US map with color-coded markers and metric overlay
+
+  FILTER OPTIONS:
+  - Region, margin range, alert status, TA status
+  - "Economics" sub-view for Finance persona (shows cost breakdown columns)
+
+────────────────────────────────────────────────────────────────────────────────
+6.3 VIEW: Margin Live  [Route: /margin]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Real-time margin monitoring for operators and planners.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "Margin Live — [Site Name]"  [Site ▼]  [Auto-refresh]│
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  MARGIN WATERFALL (D3.js)                                           │
+  │  ┌─────────────────────────────────────────────────────────────┐    │
+  │  │  Gross │-Crude│-Energy│+Yield│-Logis│-Downtime│= Net Margin │    │
+  │  │  ████  │ ▓▓▓  │ ▓▓    │ ████ │ ▓     │ ▓▓      │ ████       │    │
+  │  └─────────────────────────────────────────────────────────────┘    │
+  │                                                                     │
+  │  LIVE MARGIN TREND LINE (D3.js, updating every 60s)                 │
+  │  ┌─────────────────────────────────────────────────────────────┐    │
+  │  │  ──── Actual    ---- Plan    ░░ Deviation Band              │    │
+  │  │  Color zones: Green (on plan) → Amber (drift) → Red (breach)│    │
+  │  └─────────────────────────────────────────────────────────────┘    │
+  │                                                                     │
+  ├─────────────────────────────────┬───────────────────────────────────┤
+  │  UNIT BREAKDOWN TABLE           │  PRESCRIPTIVE ACTIONS             │
+  │  ┌───────────┬────────┬───────┐ │  ┌─────────────────────────────┐ │
+  │  │ Unit      │ Margin │ Status│ │  │ 1. Adjust FCC riser +5°F   │ │
+  │  │ FCC       │ $12.1M │ 🟡    │ │  │    Est. recovery: +$0.3M/d │ │
+  │  │ Coker     │ $8.4M  │ 🟢    │ │  │    Confidence: 87%         │ │
+  │  │ Alkylation│ $5.2M  │ 🟢    │ │  │ 2. Shift crude blend...    │ │
+  │  │ Reformer  │ $3.8M  │ 🔴    │ │  │ 3. Optimize H2 routing...  │ │
+  │  └───────────┴────────┴───────┘ │  └─────────────────────────────┘ │
+  │                                 │  Powered by Silo 4 prescriptive  │
+  │  Click unit → unit detail panel │  engine + Silo 3 optimizer       │
+  └─────────────────────────────────┴───────────────────────────────────┘
+
+  KEY INTERACTIONS:
+  - Auto-refresh toggle (60s / 5min / manual)
+  - Waterfall chart segments are clickable (drill to attribution detail)
+  - Prescriptive actions: click to expand rationale, "Apply" button logs action
+  - Voice alert plays on deviation breach (ElevenLabs TTS)
+
+────────────────────────────────────────────────────────────────────────────────
+6.4 VIEW: What-If Scenario Builder  [Route: /scenarios]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Build, run, and save optimization scenarios.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "Scenario Builder"                [New Scenario +]    │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  SCENARIO LIST (left 30%)        │  SCENARIO WORKSPACE (right 70%)  │
+  │  ┌─────────────────────────┐     │  ┌──────────────────────────┐   │
+  │  │ 📋 #142 — FCC shift     │     │  │  SCENARIO NAME            │   │
+  │  │    Status: Draft         │     │  │  [_________________________]│   │
+  │  │ 📋 #141 — Crude swap    │     │  │                            │   │
+  │  │    Status: Submitted     │     │  │  PARAMETERS                │   │
+  │  │ 📋 #139 — TA delay      │     │  │  ┌──────────────────────┐ │   │
+  │  │    Status: Approved ✓    │     │  │  │ Variable    │ Value  │ │   │
+  │  │ ...                      │     │  │  │ Crude price │ $72/bbl│ │   │
+  │  └─────────────────────────┘     │  │  │ FCC feed    │ 55 kbpd│ │   │
+  │                                   │  │  │ Coker util  │ 92%    │ │   │
+  │  [Natural language input]:        │  │  │ + Add variable       │ │   │
+  │  "What if crude goes to $80?"     │  │  └──────────────────────┘ │   │
+  │  → Copilot parses → fills params  │  │                            │   │
+  │                                   │  │  [Run Optimization ▶]     │   │
+  │                                   │  │                            │   │
+  │                                   │  │  RESULTS (after run)       │   │
+  │                                   │  │  ┌──────────────────────┐ │   │
+  │                                   │  │  │ Margin Δ: +$2.1M/wk │ │   │
+  │                                   │  │  │ Confidence: 82%      │ │   │
+  │                                   │  │  │ Constraints: 2 warn  │ │   │
+  │                                   │  │  │ Solve time: 3.2s     │ │   │
+  │                                   │  │  └──────────────────────┘ │   │
+  │                                   │  │                            │   │
+  │                                   │  │  [Save] [Compare] [Share] │   │
+  │                                   │  └──────────────────────────┘   │
+  └───────────────────────────────────┴────────────────────────────────┘
+
+  INTERACTIONS:
+  - Natural language input at top of scenario list creates scenarios via Copilot
+  - Parameters auto-populated from current actuals, user adjusts
+  - Run Optimization sends to Silo 3 engine, returns in <10s
+  - Results show margin delta, confidence interval, constraint violations
+  - Compare button → opens Scenario Comparison view with this scenario selected
+  - Share → generates approval request for VP (R3)
+
+────────────────────────────────────────────────────────────────────────────────
+6.5 VIEW: Scenario Comparison  [Route: /compare]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Side-by-side comparison of 2-4 scenarios or baseline vs. proposed.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "Scenario Comparison"     [Add Scenario +]  [Export]  │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  COMPARISON GRID (up to 4 columns)                                  │
+  │  ┌────────────┬────────────┬────────────┬────────────┐              │
+  │  │  Baseline   │ Scenario A │ Scenario B │ Scenario C │              │
+  │  ├────────────┼────────────┼────────────┼────────────┤              │
+  │  │ Margin:    │ Margin:    │ Margin:    │ Margin:    │              │
+  │  │ $150.2M    │ $153.1M    │ $148.9M    │ $155.0M    │              │
+  │  │            │ ▲+$2.9M    │ ▼-$1.3M    │ ▲+$4.8M    │              │
+  │  ├────────────┼────────────┼────────────┼────────────┤              │
+  │  │ Risk: Low  │ Risk: Med  │ Risk: Low  │ Risk: High │              │
+  │  │ Confidence │ Confidence │ Confidence │ Confidence │              │
+  │  │ —          │ 87%        │ 91%        │ 72%        │              │
+  │  ├────────────┼────────────┼────────────┼────────────┤              │
+  │  │ FCC: 50kbpd│ FCC: 55kbpd│ FCC: 50kbpd│ FCC: 58kbpd│              │
+  │  │ Crude: $72 │ Crude: $72 │ Crude: $80 │ Crude: $72 │              │
+  │  │ ...        │ ...        │ ...        │ ...        │              │
+  │  └────────────┴────────────┴────────────┴────────────┘              │
+  │                                                                     │
+  │  DELTA VISUALIZATION (D3.js)                                        │
+  │  ┌─────────────────────────────────────────────────────────────┐    │
+  │  │  Tornado chart: parameter sensitivity ranked by impact      │    │
+  │  │  ████████████ Crude price                                   │    │
+  │  │  ██████████   FCC yield                                     │    │
+  │  │  ████████     Coker utilization                              │    │
+  │  │  ██████       H2 cost                                       │    │
+  │  └─────────────────────────────────────────────────────────────┘    │
+  │                                                                     │
+  │  COPILOT SUMMARY: "Scenario C offers the highest margin uplift      │
+  │  but carries elevated risk due to FCC throughput approaching         │
+  │  mechanical limits. Scenario A provides a balanced option."         │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  INTERACTIONS:
+  - Drag scenarios from list or search to add to comparison
+  - Highlight differences (cells that differ are color-coded)
+  - Tornado chart is interactive — click bar to see underlying data
+  - Copilot auto-generates comparison narrative
+  - Export: PDF side-by-side or CSV data table
+
+────────────────────────────────────────────────────────────────────────────────
+6.6 VIEW: Alert & Notification Center  [Route: /alerts]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Centralized alert management with triage and resolution tracking.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "Alert Center"  [Filter ▼]  [🔇 Mute] [Mark All Read]│
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  ALERT SUMMARY BAR                                                  │
+  │  ┌───────┬───────┬───────┬───────┐                                  │
+  │  │🔴 Crit│🟡 Warn│🔵 Info│✅ Resv│                                  │
+  │  │   3   │  12   │  24   │  156  │                                  │
+  │  └───────┴───────┴───────┴───────┘                                  │
+  │                                                                     │
+  │  ALERT LIST (filterable, sortable)                                  │
+  │  ┌─────┬──────────────────────────────────────┬───────┬──────────┐  │
+  │  │ Sev │ Alert                                 │ Site  │ Time     │  │
+  │  ├─────┼──────────────────────────────────────┼───────┼──────────┤  │
+  │  │ 🔴  │ FCC yield deviation >3% — immediate  │ Gary. │ 2m ago   │  │
+  │  │ 🟡  │ Crude assay shift detected — review   │ Det.  │ 14m ago  │  │
+  │  │ 🟡  │ Margin drift >$50K/hr — investigate   │ GBay  │ 45m ago  │  │
+  │  │ 🔵  │ Model retraining recommended — FCC    │ Catl. │ 2h ago   │  │
+  │  └─────┴──────────────────────────────────────┴───────┴──────────┘  │
+  │                                                                     │
+  │  Click alert → expands inline:                                      │
+  │  ┌────────────────────────────────────────────────────────────────┐ │
+  │  │ DETAIL: FCC yield deviation detected at 14:23 CST.            │ │
+  │  │ Current: 72.1% | Target: 75.0% | Deviation: -2.9%            │ │
+  │  │                                                                │ │
+  │  │ COPILOT ANALYSIS: "Feed quality change (heavier crude slate)  │ │
+  │  │ is the most likely cause. Similar pattern occurred on 3/15."  │ │
+  │  │                                                                │ │
+  │  │ RECOMMENDED ACTIONS:                                           │ │
+  │  │ 1. Adjust riser temperature (+5°F) — Est. +$0.3M/d           │ │
+  │  │ 2. Modify catalyst injection rate — Est. +$0.1M/d            │ │
+  │  │                                                                │ │
+  │  │ [Acknowledge] [Assign] [Snooze 1h] [🔊 Read Aloud]           │ │
+  │  └────────────────────────────────────────────────────────────────┘ │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  FEATURES:
+  - Filter by severity, site, category, time range, status
+  - Bulk actions (acknowledge, assign)
+  - Voice read-aloud for individual alerts (ElevenLabs)
+  - Integration with prescriptive actions from Silo 4
+  - Resolution tracking (open → acknowledged → in-progress → resolved)
+
+────────────────────────────────────────────────────────────────────────────────
+6.7 VIEW: Turnaround Gantt / Timeline  [Route: /schedule]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Multi-site turnaround and capex project scheduling.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "Turnaround Schedule"    [Time: Q │ Y │ 3Y]  [Export]│
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  GANTT CHART (D3.js interactive timeline)                           │
+  │  ┌─────────────┬────────────────────────────────────────────────┐   │
+  │  │              │  Q2'26    Q3'26    Q4'26    Q1'27    Q2'27   │   │
+  │  │ Garyville    │         ████████                              │   │
+  │  │   FCC TA     │         ████████  (42 days, $28M)             │   │
+  │  │ Detroit      │                   ▓▓▓▓▓▓▓▓                   │   │
+  │  │   Full TA    │                   ▓▓▓▓▓▓▓▓ (56 days, $45M)  │   │
+  │  │ Galveston Bay│  ░░░░                                        │   │
+  │  │   Coker Maint│  ░░░░  (14 days, $8M)                        │   │
+  │  │ Robinson     │                            ████████████       │   │
+  │  │   Full TA    │                            ████████████       │   │
+  │  └─────────────┴────────────────────────────────────────────────┘   │
+  │                                                                     │
+  │  Color coding: ████ On Schedule  ▓▓▓▓ At Risk  ░░░░ Planned       │
+  │                                                                     │
+  ├─────────────────────────────────┬───────────────────────────────────┤
+  │  RESOURCE UTILIZATION           │  TA DETAIL PANEL (on click)       │
+  │  (D3.js stacked area chart)     │  ┌─────────────────────────────┐ │
+  │  Shows crew allocation across   │  │ Garyville FCC TA            │ │
+  │  all sites over time. Highlights│  │ Duration: 42 days           │ │
+  │  conflicts in red.              │  │ Budget: $28M                │ │
+  │                                 │  │ Risk Score: 67 (Medium)     │ │
+  │                                 │  │ Opportunity Cost: $1.2M/day │ │
+  │                                 │  │ Constraints: 3 active       │ │
+  │                                 │  │ [Edit] [What-If] [History]  │ │
+  │                                 │  └─────────────────────────────┘ │
+  └─────────────────────────────────┴───────────────────────────────────┘
+
+  INTERACTIONS:
+  - Drag bars to adjust dates (triggers re-optimization via Silo 5)
+  - Click bar → TA detail panel with risk assessment
+  - "What-If" button on TA opens scenario builder pre-populated with TA params
+  - Resource utilization chart highlights over-allocation in red
+  - Zoom: Quarter / Year / 3-Year views
+  - Export: PDF Gantt + CSV schedule data
+
+────────────────────────────────────────────────────────────────────────────────
+6.8 VIEW: Data Quality Monitor  [Route: /data-quality]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Data Scientist view for monitoring data pipeline and model health.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "Data Quality Monitor"        [Refresh] [Date Range]  │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  HEALTH TILES                                                       │
+  │  ┌───────────┬───────────┬───────────┬───────────┐                  │
+  │  │ PI System │ Seeq      │ SAP       │ DRA       │                  │
+  │  │ 🟢 99.1%  │ 🟢 98.7%  │ 🟡 94.2%  │ 🟢 99.5%  │                  │
+  │  │ Lag: 12s  │ Lag: 45s  │ Lag: 5min │ Lag: 30s  │                  │
+  │  └───────────┴───────────┴───────────┴───────────┘                  │
+  │                                                                     │
+  ├─────────────────────────────────┬───────────────────────────────────┤
+  │  DATA COMPLETENESS HEATMAP      │  MODEL PERFORMANCE               │
+  │  (D3.js: sources × time)        │  ┌─────────────────────────────┐ │
+  │  Cells colored by % complete.   │  │ Margin Model   RMSE: 2.1%  │ │
+  │  Red cells = gaps to investigate│  │ Trend: ── improving         │ │
+  │                                 │  │                             │ │
+  │                                 │  │ Yield Model    RMSE: 3.4%  │ │
+  │                                 │  │ Trend: ── stable            │ │
+  │                                 │  │                             │ │
+  │                                 │  │ RUL Model      RMSE: 5.2%  │ │
+  │                                 │  │ Trend: ▲ drifting ⚠        │ │
+  │                                 │  │ [Retrain] [Details]         │ │
+  │                                 │  └─────────────────────────────┘ │
+  ├─────────────────────────────────┴───────────────────────────────────┤
+  │  STALE TAG DETECTOR                                                 │
+  │  ┌──────────────────────────────────────────────────────────────┐   │
+  │  │ Tag                    │ Last Update │ Expected  │ Status    │   │
+  │  │ GARY.FCC.T101          │ 2h ago      │ 60s       │ 🔴 Stale  │   │
+  │  │ DET.COKER.P201         │ 5m ago      │ 5min      │ 🟢 OK     │   │
+  │  │ ANA.REF.CRUDE_FLOW     │ 45m ago     │ 60s       │ 🟡 Late   │   │
+  │  └──────────────────────────────────────────────────────────────┘   │
+  └──────────────────────────────────────────────────────────────────────┘
+
+  INTERACTIONS:
+  - Click source tile → drills into tag-level health
+  - Heatmap cells clickable → shows missing data detail
+  - Model performance: "Retrain" triggers model refresh workflow
+  - Stale tag list sortable, filterable, exportable
+
+────────────────────────────────────────────────────────────────────────────────
+6.9 VIEW: Site Detail  [Route: /sites/:siteId]
+────────────────────────────────────────────────────────────────────────────────
+
+  PURPOSE:  Single-site deep dive with all metrics, alerts, and actions.
+
+  LAYOUT:
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │  PAGE HEADER: "[Site Name] — Detail"    [Edit] [🔊 Brief Me]       │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  KPI ROW (site-specific versions of enterprise tiles)               │
+  │  [Margin] [vs Plan] [Utilization] [Throughput] [Active Alerts]      │
+  │                                                                     │
+  ├──────────────────────────────────────────────────────────────────────┤
+  │                                                                     │
+  │  TABS: [Overview] [Units] [Margin] [Alerts] [TAs] [History]         │
+  │                                                                     │
+  │  OVERVIEW TAB:                                                      │
+  │  ┌──────────────────────────┬───────────────────────────────────┐   │
+  │  │  Margin Trend (30d)      │  Unit Health Summary              │   │
+  │  │  (D3.js line chart)      │  FCC ........ 🟡 87%              │   │
+  │  │                          │  Coker ....... 🟢 95%              │   │
+  │  │                          │  Alkylation .. 🟢 98%              │   │
+  │  │                          │  Reformer .... 🔴 62%              │   │
+  │  │                          │  Crude Unit .. 🟢 91%              │   │
+  │  ├──────────────────────────┤                                   │   │
+  │  │  Recent Prescriptive     │  Recent Scenarios                 │   │
+  │  │  Actions (from Silo 4)   │  #142 — FCC shift (Draft)         │   │
+  │  │  1. Adjust FCC temp      │  #139 — Crude swap (Approved)     │   │
+  │  │  2. Optimize H2 routing  │                                   │   │
+  │  └──────────────────────────┴───────────────────────────────────┘   │
+  └──────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+7. GENAI DECISION COPILOT SPECIFICATION
+================================================================================
+
+7.1 Architecture Overview
+--------------------------
+
+  ┌─────────────────────────────────────────────────────────────┐
+  │                      USER INTERFACE                         │
+  │  ┌─────────────────────────────────────────────────────┐   │
+  │  │  COPILOT PANEL (right slide-in, 400px wide)         │   │
+  │  │  ┌─────────────────────────────────────────────┐    │   │
+  │  │  │  Chat history (scrollable)                   │    │   │
+  │  │  │  ┌─────────────────────────────────────┐    │    │   │
+  │  │  │  │ User: What caused margin drop at     │    │    │   │
+  │  │  │  │       Garyville yesterday?            │    │    │   │
+  │  │  │  ├─────────────────────────────────────┤    │    │   │
+  │  │  │  │ EVO: Based on margin attribution     │    │    │   │
+  │  │  │  │ data, the primary driver was a crude │    │    │   │
+  │  │  │  │ assay shift (API gravity ↓2.1°)...   │    │    │   │
+  │  │  │  │ [📊 View Chart] [🔊 Read Aloud]     │    │    │   │
+  │  │  │  │ Sources: PI System, Seeq Analytics   │    │    │   │
+  │  │  │  └─────────────────────────────────────┘    │    │   │
+  │  │  │                                              │    │   │
+  │  │  └─────────────────────────────────────────────┘    │   │
+  │  │  ┌─────────────────────────────────────────────┐    │   │
+  │  │  │  [Type a question...          ] [Send] [🎤]  │    │   │
+  │  │  └─────────────────────────────────────────────┘    │   │
+  │  │  Quick actions: [Summarize] [Compare] [What-If]     │   │
+  │  └─────────────────────────────────────────────────────┘   │
+  └─────────────────────────────────────────────────────────────┘
+
+7.2 LLM Backend
+-----------------
+  - Provider: Azure OpenAI (GPT-4o)
+  - Deployment: MPC Azure tenant (data stays within corporate boundary)
+  - Context window: Enriched with current view data, user role, site context
+  - Grounding: All responses grounded in EVO data — no hallucinated numbers
+  - Citations: Every factual claim includes data source reference
+
+7.3 Copilot Capabilities
+--------------------------
+
+  CAP-01: Conversational Q&A
+    - Natural language queries about margin, KPIs, alerts, schedules
+    - Context-aware (knows which page/site user is viewing)
+    - Follow-up questions supported (multi-turn conversation)
+
+  CAP-02: Narrative Summaries
+    - "Summarize this site's performance this week"
+    - "Generate shift handoff report"
+    - "Write executive briefing for this scenario"
+    - Auto-generated summaries on dashboard views ("Brief Me" button)
+
+  CAP-03: Scenario Creation via Natural Language
+    - "What if crude goes to $80?"
+    - Copilot parses intent, creates scenario parameters, triggers optimization
+    - Returns results in conversational format with option to view in UI
+
+  CAP-04: Alert Triage Assistance
+    - When alert is clicked, Copilot auto-analyzes probable cause
+    - Suggests prescriptive actions ranked by expected impact
+    - References historical similar events
+
+  CAP-05: Data Exploration
+    - "Which tags have highest impact on FCC yield prediction?"
+    - "Show me Garyville's margin trend for the last 90 days"
+    - Copilot generates inline charts/tables within chat
+
+  CAP-06: Voice Output (ElevenLabs TTS)
+    - Any Copilot response can be read aloud via "Read Aloud" button
+    - "Brief Me" buttons on dashboards trigger voice narration
+    - Configurable voice and speed in user settings
+    - See Appendix C for full voice spec
+
+7.4 Copilot UI Behavior
+-------------------------
+  - Panel width: 400px (fixed, right-aligned)
+  - Toggle: ⌘K / Ctrl+K or side-nav icon
+  - Persistence: Chat history persists within session
+  - Context injection: Current page route, selected site, selected scenario,
+    active filters, and user role are automatically included in LLM context
+  - Response format: Markdown with embedded data tables, mini-charts, and
+    action buttons
+  - Loading state: Typing indicator with "Analyzing..." message
+  - Error handling: "I couldn't find data for that. Try being more specific."
+  - Rate limiting: Display "Please wait..." if user sends >3 queries in 10s
+
+7.5 Guardrails & Safety
+--------------------------
+  - Responses are grounded exclusively in EVO data — no external knowledge
+  - Sensitive financial data respects role-based access (e.g., operator cannot
+    query enterprise-wide P&L)
+  - All queries and responses are logged for audit
+  - PII/confidential data filtering on outputs
+  - Model outputs include confidence indicators where applicable
+  - Users can flag inaccurate responses ("Was this helpful? 👍 👎")
+
+================================================================================
+8. DESIGN SYSTEM & VISUAL STANDARDS
+================================================================================
+
+8.1 Color Palette (aligned with DecisionEngine tokens)
+-------------------------------------------------------
+
+  BACKGROUND & SURFACES:
+    ink-950:  #070b14  — Page background
+    ink-900:  #0b1220  — Panel backgrounds (with 70% opacity + backdrop blur)
+    ink-850:  #0e1626  — Elevated surfaces
+    ink-800:  #121b2e  — Card backgrounds, input fields
+    ink-700:  #1a2542  — Borders, dividers
+    ink-600:  #243155  — Hover borders, secondary elements
+    ink-500:  #33416d  — Muted text, disabled states
+
+  SEMANTIC COLORS:
+    accent:   #22d3ee  — Primary actions, active states, links, focus rings
+    accent-500: #06b6d4 — Button backgrounds
+    accent-600: #0891b2 — Button hover
+    ok:       #10b981  — Success, on-plan, healthy status
+    warn:     #f59e0b  — Warnings, drift, attention needed
+    danger:   #ef4444  — Errors, critical alerts, breach status
+
+  DATA VISUALIZATION (D3.js palette):
+    Series 1: #22d3ee  (accent cyan)
+    Series 2: #8b5cf6  (violet)
+    Series 3: #f59e0b  (amber)
+    Series 4: #10b981  (emerald)
+    Series 5: #ef4444  (red)
+    Series 6: #ec4899  (pink)
+    Confidence bands: rgba(34, 211, 238, 0.15) (accent with low alpha)
+
+8.2 Typography
+---------------
+    Primary font: Inter (sans-serif)
+    Monospace:     JetBrains Mono
+
+    Scale:
+    - Page title:    text-2xl (24px) font-semibold
+    - Section header: text-lg (18px) font-semibold
+    - Body:          text-sm (14px) font-normal
+    - Caption/label: text-xs (12px) font-medium text-slate-400
+    - KPI value:     text-3xl (30px) font-bold font-mono
+    - KPI delta:     text-sm (14px) font-mono
+
+8.3 Component Library
+----------------------
+    panel:       rounded-xl border border-ink-700 bg-ink-900/70 backdrop-blur-sm
+    panel-hover: transition-colors hover:border-ink-600
+    btn-primary: bg-accent-500 text-ink-950 hover:bg-accent-400 rounded-md
+    btn-ghost:   text-slate-300 hover:bg-ink-800 hover:text-white rounded-md
+    pill:        rounded-full px-2 py-0.5 text-xs font-medium
+    kbd:         border border-ink-600 bg-ink-800 font-mono text-[10px]
+
+    Additional components for Figma:
+    - KPI Tile: panel with large mono value, delta indicator, sparkline
+    - Alert Row: severity icon + message + site badge + timestamp
+    - Scenario Card: panel with status badge, margin delta, confidence
+    - Gantt Bar: rounded rectangle with gradient fill by status
+    - Chat Bubble: rounded panel with avatar, markdown content, action buttons
+    - Data Table: striped rows with sort indicators and inline sparklines
+
+8.4 Layout Grid
+-----------------
+    - 12-column grid, 16px gutter
+    - Side nav: 240px expanded / 64px collapsed
+    - Copilot panel: 400px fixed width
+    - Content area: fills remaining space
+    - Breakpoints: 1280px (min), 1440px (optimal), 1920px (wide)
+    - Desktop-first design (minimum 1280px viewport)
+
+8.5 Motion & Transitions
+--------------------------
+    - Panel open/close: 200ms ease-out
+    - Page transitions: 150ms fade
+    - Chart animations: 400ms with easing for data updates
+    - Alert toast: slide-in from top-right, 300ms
+    - Copilot panel: slide-in from right, 250ms
+    - Hover effects: 150ms transition-colors
+    - Loading states: subtle pulse animation on skeleton elements
+
+8.6 Iconography
+-----------------
+    - Primary: Lucide React icon set (consistent with DecisionEngine)
+    - Status indicators: filled circles (🔴 🟡 🟢 🔵)
+    - Chart types: custom D3 visualizations (no icon library for data viz)
+
+8.7 Box Shadow
+----------------
+    glow: 0 0 0 1px rgba(34, 211, 238, 0.3), 0 8px 30px rgba(34, 211, 238, 0.08)
+    Used for: focused inputs, active nav items, highlighted panels
+
+================================================================================
+9. DATA CONTRACTS (Inputs from Silos 1-5)
+================================================================================
+
+The UI consumes data from all other silos. Below are the key data contracts
+the front-end expects. These inform the Figma prototype's data model.
+
+9.1 From Silo 1 — Business Requirements
+-----------------------------------------
+  - KPI definitions (name, unit, target, threshold, formula description)
+  - Use case catalog (for Copilot prompt grounding)
+  - Role definitions and permission matrix
+  - Decision-flow diagrams (for help/reference pages)
+
+9.2 From Silo 2 — Data Foundation
+-----------------------------------
+  - Data source registry (name, type, refresh rate, health status)
+  - Knowledge graph entities (sites, units, equipment, tags)
+  - Tag metadata (tag ID, description, unit, expected range, source)
+  - Data quality metrics (completeness %, freshness, anomaly count)
+
+  Key entities:
+  ┌────────────────────────────────────────────────────────┐
+  │  Site                                                  │
+  │  ├── id: string (e.g., "garyville")                   │
+  │  ├── name: string                                      │
+  │  ├── location: { lat, lng, state }                     │
+  │  ├── type: "refinery" | "terminal" | "logistics"       │
+  │  ├── capacity_bpd: number                              │
+  │  └── units: Unit[]                                     │
+  │       ├── id: string                                   │
+  │       ├── name: string (e.g., "FCC", "Coker")         │
+  │       ├── type: string                                 │
+  │       └── tags: Tag[]                                  │
+  └────────────────────────────────────────────────────────┘
+
+9.3 From Silo 3 — Optimization Engine
+----------------------------------------
+  - Scenario definition (id, parameters, constraints, status)
+  - Optimization result (objective value, margin delta, solve time,
+    confidence interval, constraint violations)
+  - Plan/forecast values for all KPIs
+  - Sensitivity analysis data (parameter → impact mapping)
+
+  Key objects:
+  ┌────────────────────────────────────────────────────────┐
+  │  Scenario                                              │
+  │  ├── id: string                                        │
+  │  ├── name: string                                      │
+  │  ├── created_by: string (user ID)                      │
+  │  ├── status: "draft" | "running" | "completed" |       │
+  │  │           "submitted" | "approved" | "rejected"     │
+  │  ├── parameters: { [key]: { value, unit, baseline } }  │
+  │  ├── result: OptimizationResult | null                 │
+  │  └── approval: { reviewer, decision, timestamp, note } │
+  │                                                        │
+  │  OptimizationResult                                    │
+  │  ├── objective_value: number                           │
+  │  ├── margin_delta: number                              │
+  │  ├── confidence: number (0-100)                        │
+  │  ├── solve_time_ms: number                             │
+  │  ├── constraint_violations: Violation[]                │
+  │  └── sensitivity: { param: string, impact: number }[]  │
+  └────────────────────────────────────────────────────────┘
+
+9.4 From Silo 4 — Margin Capture & Prescriptive
+--------------------------------------------------
+  - Real-time margin values (by site, by unit, updated every 60s)
+  - Margin attribution breakdown (crude, yield, energy, logistics, downtime)
+  - Deviation alerts (threshold, actual, severity, timestamp)
+  - Prescriptive action recommendations (action, expected impact,
+    confidence, rationale, related tags)
+
+  Key objects:
+  ┌────────────────────────────────────────────────────────┐
+  │  MarginSnapshot                                        │
+  │  ├── site_id: string                                   │
+  │  ├── timestamp: ISO8601                                │
+  │  ├── net_margin: number ($/day)                        │
+  │  ├── vs_plan_pct: number                               │
+  │  ├── attribution: MarginAttribution                    │
+  │  └── status: "on-plan" | "drift" | "breach"           │
+  │                                                        │
+  │  PrescriptiveAction                                    │
+  │  ├── id: string                                        │
+  │  ├── action: string (human-readable description)       │
+  │  ├── expected_recovery: number ($/day)                 │
+  │  ├── confidence: number (0-100)                        │
+  │  ├── rationale: string                                 │
+  │  ├── related_tags: string[]                            │
+  │  └── status: "suggested" | "applied" | "dismissed"     │
+  └────────────────────────────────────────────────────────┘
+
+9.5 From Silo 5 — Turnaround & Capex Scheduler
+-------------------------------------------------
+  - Turnaround schedule (TA records with dates, durations, budgets)
+  - Resource allocation (crews, equipment, by site and time)
+  - Risk scores (per TA, with breakdown)
+  - Opportunity cost (margin lost per day of TA)
+  - Constraint catalog (resource, regulatory, weather, logistics)
+
+  Key objects:
+  ┌────────────────────────────────────────────────────────┐
+  │  Turnaround                                            │
+  │  ├── id: string                                        │
+  │  ├── site_id: string                                   │
+  │  ├── unit_id: string                                   │
+  │  ├── name: string                                      │
+  │  ├── start_date: ISO8601                               │
+  │  ├── end_date: ISO8601                                 │
+  │  ├── duration_days: number                             │
+  │  ├── budget: number                                    │
+  │  ├── actual_cost: number | null                        │
+  │  ├── risk_score: number (0-100)                        │
+  │  ├── opportunity_cost_per_day: number                  │
+  │  ├── status: "planned" | "active" | "completed"        │
+  │  ├── resources: ResourceAllocation[]                   │
+  │  └── constraints: Constraint[]                         │
+  └────────────────────────────────────────────────────────┘
+
+================================================================================
+10. NON-FUNCTIONAL REQUIREMENTS
+================================================================================
+
+10.1 Performance
+-----------------
+  - Initial page load: <3 seconds on corporate network
+  - Dashboard refresh: <1 second for cached data, <5 seconds for live queries
+  - Chart rendering: <500ms for up to 10,000 data points (D3.js)
+  - Copilot response: <5 seconds for conversational queries
+  - Scenario optimization: <10 seconds (Silo 3 solver time + round trip)
+  - Voice synthesis: <2 seconds to start playback (ElevenLabs streaming)
+
+10.2 Scalability
+-----------------
+  - Support 13 refineries + 50+ midstream/terminal sites
+  - 100+ concurrent users across all roles
+  - Up to 1,000 scenarios per month
+  - 10,000+ historical alerts
+  - 50,000+ data tags across all sites
+
+10.3 Availability
+------------------
+  - 99.5% uptime during business hours (6am-10pm CST)
+  - Graceful degradation: if real-time feed is down, show last-known values
+    with staleness indicator
+  - Copilot unavailability: show "AI assistant temporarily unavailable" with
+    fallback to standard navigation and search
+
+10.4 Security
+--------------
+  - Enterprise SSO integration (Azure AD)
+  - Role-based access control (RBAC) per §3.1 matrix
+  - All data in transit encrypted (TLS 1.3)
+  - Copilot queries logged and auditable
+  - No PII in Copilot training data
+  - Session timeout: 8 hours (configurable)
+  - API key management for ElevenLabs via Azure Key Vault
+
+10.5 Compliance
+-----------------
+  - Audit trail for all user actions (view, create, approve, modify)
+  - Data retention per corporate policy (minimum 7 years for decisions)
+  - NERC CIP compliance for OT-related data access patterns
+
+================================================================================
+11. ACCESSIBILITY, MOBILE & OFFLINE
+================================================================================
+
+11.1 Accessibility (WCAG 2.1 AA)
+----------------------------------
+  - Keyboard navigation for all interactive elements
+  - ARIA labels on all charts and visualizations
+  - Minimum contrast ratio 4.5:1 for text (met by ink palette on dark bg)
+  - Screen reader compatible data tables with proper semantics
+  - Focus indicators using accent glow shadow
+  - Skip navigation links
+  - Alt text for map visualizations
+
+11.2 Mobile
+-------------
+  - Responsive down to 768px (tablet) for read-only views
+  - Priority mobile views: KPI Scorecard, Alert Center, Copilot
+  - Gantt and Scenario Comparison: desktop-only (1280px minimum)
+  - Touch-friendly tap targets (minimum 44px)
+
+11.3 Offline
+--------------
+  - Not a primary requirement (enterprise network assumed)
+  - Service worker caching for static assets
+  - Last-known data snapshot available if connection drops
+  - Copilot unavailable offline (requires Azure OpenAI)
+
+================================================================================
+12. EXPORT & REPORTING
+================================================================================
+
+12.1 Export Formats
+--------------------
+  - PDF: Dashboard snapshots, scenario comparisons, TA briefs, shift reports
+  - CSV: Data tables, alert history, scenario parameters
+  - PNG/SVG: Individual D3.js charts
+
+12.2 Report Templates
+-----------------------
+  - Weekly Enterprise Performance Report (auto-generated, VP audience)
+  - Scenario Comparison Pack (side-by-side with narrative)
+  - Shift Handoff Report (Copilot-generated, operator audience)
+  - Turnaround Planning Brief (TA detail with risk assessment)
+  - Monthly Margin Attribution Report (Finance audience)
+  - Data Quality Weekly Digest (Data Science audience)
+
+12.3 Distribution
+-------------------
+  - In-app download
+  - Email distribution (scheduled or on-demand)
+  - Voice delivery via ElevenLabs (for narrative reports)
+
+================================================================================
+13. ASSUMPTIONS & DEPENDENCIES
+================================================================================
+
+  A-01  Silos 1-5 will provide data via REST APIs with the contracts
+        defined in §9.
+
+  A-02  Azure OpenAI GPT-4o is available in the MPC Azure tenant with
+        sufficient token quota for ~100 concurrent users.
+
+  A-03  ElevenLabs API key is provisioned and managed via Azure Key Vault.
+        Voice ID is pre-selected for a professional, neutral narrator.
+
+  A-04  Enterprise SSO (Azure AD) is available for authentication.
+
+  A-05  Users have modern browsers (Chrome 90+, Edge 90+, Firefox 90+)
+        on corporate-managed devices with minimum 1280px displays.
+
+  A-06  Corporate network provides <100ms latency to Azure services.
+
+  A-07  Design system tokens from the existing DecisionEngine will be
+        reused, requiring no separate brand approval.
+
+  D-01  Silo 1: KPI definitions and role matrix must be finalized before
+        wireframes can be validated with stakeholders.
+
+  D-02  Silo 2: Knowledge graph schema determines site/unit/tag
+        navigation hierarchy.
+
+  D-03  Silo 3: Optimization API response format determines scenario
+        result display.
+
+  D-04  Silo 4: Real-time data feed architecture determines margin
+        live refresh mechanism.
+
+  D-05  Silo 5: TA scheduling API determines Gantt chart data model.
+
+================================================================================
+14. RISKS & MITIGATIONS
+================================================================================
+
+  ┌─────────────────────────────────┬──────────┬──────────────────────────┐
+  │ Risk                            │ Impact   │ Mitigation               │
+  ├─────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Silo API contracts change after │ High     │ Version API contracts;   │
+  │ UI development begins           │          │ use adapter pattern      │
+  ├─────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Azure OpenAI latency or quota   │ Medium   │ Response caching; queue  │
+  │ limits impact Copilot UX        │          │ management; fallback to  │
+  │                                 │          │ predefined responses     │
+  ├─────────────────────────────────┼──────────┼──────────────────────────┤
+  │ D3.js custom charts take longer │ Medium   │ Start with critical      │
+  │ than estimated to build         │          │ charts (margin waterfall,│
+  │                                 │          │ Gantt); use Recharts for │
+  │                                 │          │ simpler line/bar charts  │
+  ├─────────────────────────────────┼──────────┼──────────────────────────┤
+  │ User adoption — too complex     │ High     │ Progressive disclosure;  │
+  │ for operators                   │          │ role-based simplified    │
+  │                                 │          │ views; Copilot as guide  │
+  ├─────────────────────────────────┼──────────┼──────────────────────────┤
+  │ ElevenLabs API cost at scale    │ Low      │ Cache common narrations; │
+  │                                 │          │ Web Speech API fallback  │
+  ├─────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Data quality issues undermine   │ High     │ Data Quality Monitor     │
+  │ trust in dashboards             │          │ view (§6.8); staleness   │
+  │                                 │          │ indicators on all data   │
+  ├─────────────────────────────────┼──────────┼──────────────────────────┤
+  │ Scope creep from 6 personas     │ Medium   │ Phased delivery: R2+R3  │
+  │ with different needs            │          │ first, then R1+R4, then  │
+  │                                 │          │ R5+R6                    │
+  └─────────────────────────────────┴──────────┴──────────────────────────┘
+
+================================================================================
+15. SUCCESS METRICS
+================================================================================
+
+  SM-01  Time-to-insight: Planner completes scenario analysis in <30 min
+         (current baseline: 2-4 hours).
+
+  SM-02  Alert response time: Operator identifies and acts on margin
+         deviation within 15 min (current: next-day discovery).
+
+  SM-03  Executive review time: Weekly enterprise review in <20 min
+         (current: 1-2 hours with manual deck preparation).
+
+  SM-04  Copilot adoption: >70% of daily active users engage with
+         Copilot within first 90 days.
+
+  SM-05  Voice usage: >30% of executives use "Brief Me" weekly.
+
+  SM-06  Scenario throughput: >50 scenarios created per month across
+         all planners (current: <10 via spreadsheets).
+
+  SM-07  User satisfaction: NPS >40 at 90-day survey.
+
+  SM-08  Data trust: <5% of users report "I don't trust the numbers"
+         at 90-day survey.
+
+================================================================================
+APPENDIX A — FIGMA PROTOTYPE PAGE MAP
+================================================================================
+
+The Figma prototype should be organized as follows. Each page corresponds
+to a route and contains desktop (1440px) and wide (1920px) frames.
+
+  FIGMA PAGES:
+  ─────────────────────────────────────────────────────────────
+  Page 1:  Cover & Design System
+           - Color palette swatches
+           - Typography scale
+           - Component library (buttons, pills, panels, tiles, etc.)
+           - Icon reference
+
+  Page 2:  Global Layout & Navigation
+           - Top bar (expanded + collapsed states)
+           - Side nav (expanded + collapsed + role-filtered variants)
+           - Copilot panel (open + closed)
+           - Responsive breakpoints
+
+  Page 3:  Enterprise KPI Scorecard (/)
+           - Default state (all data loaded)
+           - Loading state (skeleton)
+           - Empty state (no data)
+           - "Brief Me" voice playing state
+
+  Page 4:  Multi-Site Comparison (/sites)
+           - Table view
+           - Card view
+           - Map view
+           - Filter panel open
+
+  Page 5:  Site Detail (/sites/:siteId)
+           - Overview tab
+           - Units tab
+           - Margin tab
+           - Alerts tab
+
+  Page 6:  Margin Live (/margin)
+           - Normal state (on-plan)
+           - Drift state (amber)
+           - Breach state (red + alert toast)
+           - Prescriptive actions expanded
+
+  Page 7:  Scenario Builder (/scenarios)
+           - Empty state (new scenario)
+           - Parameters filled
+           - Running optimization (loading)
+           - Results displayed
+
+  Page 8:  Scenario Comparison (/compare)
+           - 2-scenario comparison
+           - 4-scenario comparison
+           - Tornado chart interaction
+
+  Page 9:  Alert Center (/alerts)
+           - Default list view
+           - Alert expanded with Copilot analysis
+           - Filter panel open
+           - Bulk action mode
+
+  Page 10: Turnaround Gantt (/schedule)
+           - Quarter view
+           - Year view
+           - TA detail panel open
+           - Resource utilization overlay
+
+  Page 11: Data Quality Monitor (/data-quality)
+           - Source health overview
+           - Model performance panel
+           - Stale tag detail
+
+  Page 12: Copilot Panel (overlay)
+           - Empty state (welcome message + suggested questions)
+           - Active conversation
+           - Chart embedded in response
+           - Voice playing state
+           - Error state
+
+  Page 13: Mobile / Tablet (768px)
+           - KPI Scorecard (responsive)
+           - Alert Center (responsive)
+           - Copilot (full-screen mode on mobile)
+
+  CLICKABLE FLOWS (Figma prototyping connections):
+  ─────────────────────────────────────────────────────────────
+  Flow 1:  Planner Morning Scenario (Journey 4.1)
+           KPI → Sites → Site Detail → Copilot → Scenario → Compare → Submit
+
+  Flow 2:  Operator Shift Monitoring (Journey 4.2)
+           Margin Live → Alert → Copilot → Act → Verify → Shift Handoff
+
+  Flow 3:  Executive Weekly Review (Journey 4.3)
+           KPI → Brief Me → Drill → Approval Queue → Approve → Copilot
+
+  Flow 4:  TA Engineer Planning (Journey 4.4)
+           Gantt → TA Detail → What-If → Compare → Submit
+
+  Flow 5:  Finance Margin Attribution (Journey 4.5)
+           Sites (Economics) → Waterfall → Scenario → Compare → Export
+
+  Flow 6:  Data Scientist Model Review (Journey 4.6)
+           Data Quality → Source Detail → Model Health → Copilot → Export
+
+================================================================================
+APPENDIX B — GENAI PROMPT LIBRARY
+================================================================================
+
+Pre-configured prompts available as quick-action buttons and suggested
+questions. Organized by context (page/view).
+
+B.1 Enterprise KPI Scorecard Prompts
+--------------------------------------
+  - "Summarize enterprise performance this week."
+  - "Which site had the largest margin improvement?"
+  - "Which sites are below plan and why?"
+  - "What are the top 3 risks to this week's margin?"
+  - "Compare this week to last week."
+
+B.2 Multi-Site Comparison Prompts
+-----------------------------------
+  - "Rank sites by margin improvement potential."
+  - "Why is [site] underperforming?"
+  - "Which sites have upcoming turnarounds that will impact margin?"
+  - "Show me the top 5 sites by utilization efficiency."
+
+B.3 Margin Live Prompts
+--------------------------
+  - "What caused the margin drop in the last hour?"
+  - "What's the best action to recover margin right now?"
+  - "Summarize today's margin vs. yesterday."
+  - "Generate a shift handoff summary."
+
+B.4 Scenario Builder Prompts
+-------------------------------
+  - "What if crude price increases by $5/bbl?"
+  - "What if we increase FCC throughput by 3,000 bpd?"
+  - "Optimize margin across all sites for next week."
+  - "What's the most profitable crude slate for Garyville?"
+
+B.5 Scenario Comparison Prompts
+----------------------------------
+  - "Which scenario has the best risk-adjusted return?"
+  - "Summarize the key differences between these scenarios."
+  - "What are the trade-offs of Scenario A vs. B?"
+  - "Generate an executive summary for the selected scenarios."
+
+B.6 Alert Center Prompts
+---------------------------
+  - "Summarize all critical alerts from the last 24 hours."
+  - "What's the estimated margin impact of current alerts?"
+  - "Have we seen similar alerts before? What was done?"
+  - "Prioritize current alerts by margin impact."
+
+B.7 Turnaround Schedule Prompts
+----------------------------------
+  - "What happens if we delay [TA name] by 2 weeks?"
+  - "Are there any resource conflicts in the next quarter?"
+  - "What's the total opportunity cost of Q3 turnarounds?"
+  - "Optimize the TA schedule to minimize total margin loss."
+
+B.8 Data Quality Monitor Prompts
+-----------------------------------
+  - "Which data sources have quality issues right now?"
+  - "Which tags have the highest impact on model accuracy?"
+  - "When was the last time [model] was retrained?"
+  - "What's the data freshness status across all sites?"
+
+B.9 Universal Prompts (available on any page)
+-----------------------------------------------
+  - "Help me understand this page."
+  - "Export this view as a PDF."
+  - "Read this aloud."
+  - "Show me [metric] for [site] over the last [period]."
+  - "Compare [site A] to [site B]."
+
+================================================================================
+APPENDIX C — VOICE OUTPUT (ELEVENLABS) SPECIFICATION
+================================================================================
+
+C.1 Overview
+--------------
+Voice output is a first-class feature of the EVO UI, powered by ElevenLabs
+text-to-speech API. Voice is output-focused (reading data and narratives
+aloud) rather than input-focused.
+
+C.2 Trigger Points
+--------------------
+  - "Brief Me" button on KPI Scorecard (§6.1)
+  - "Brief Me" button on Site Detail (§6.9)
+  - "Read Aloud" button on any Copilot response (§7.1)
+  - "Read Aloud" button on alert detail expansion (§6.6)
+  - Automatic voice alert on critical margin breach (§6.3)
+  - Shift handoff narration (Copilot-generated, Journey 4.2 step 7)
+
+C.3 Voice Configuration
+--------------------------
+  - Provider: ElevenLabs API (streaming mode for low latency)
+  - API Key: stored in environment variable VITE_ELEVENLABS_API_KEY
+             (managed via Azure Key Vault in production)
+  - Voice ID: stored in environment variable VITE_ELEVENLABS_VOICE_ID
+  - Default voice: Professional, neutral tone (Rachel or similar)
+  - Speed: User-configurable (0.8x, 1.0x, 1.25x, 1.5x)
+  - Fallback: Web Speech API (browser native) if ElevenLabs unavailable
+
+C.4 Content Formatting for Voice
+-----------------------------------
+  - Numbers formatted with natural language (e.g., "$42.1 million")
+  - Percentages spoken naturally (e.g., "up three point two percent")
+  - Site names spoken in full (e.g., "Garyville" not "GARY")
+  - Technical abbreviations expanded (e.g., "FCC" → "fluid catalytic cracker")
+  - Tables converted to ranked lists for narration
+  - Charts described narratively (e.g., "margin trended upward over the
+    past seven days, with a notable dip on Wednesday")
+
+C.5 UI States for Voice Playback
+-----------------------------------
+  - Idle: Speaker icon (outline)
+  - Playing: Animated speaker icon (pulsing), progress indicator,
+             [Pause] [Stop] buttons visible
+  - Paused: Static speaker icon, [Resume] [Stop] buttons
+  - Error: "Voice unavailable" toast, auto-fallback to Web Speech API
+
+C.6 Performance Targets
+--------------------------
+  - Time to first audio byte: <2 seconds (using ElevenLabs streaming)
+  - Max narration length: 3 minutes per "Brief Me" invocation
+  - Concurrent playback: 1 stream at a time (new request stops previous)
+
+================================================================================
+END OF DOCUMENT
+================================================================================
