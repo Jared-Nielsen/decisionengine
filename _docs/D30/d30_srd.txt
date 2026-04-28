@@ -1,0 +1,70 @@
+### **Midstream and Downstream Focus: SRD Document and Logic Updates**
+
+This document serves as the formal Software Requirements Document (SRD) for the "Midstream/Downstream Enterprise IaC Generator." This system is designed to provide guided, governed Azure Infrastructure-as-Code (using custom Terraform modules) for corporate cloud applications, specifically excluding upstream exploration and production.
+
+---
+
+# **1. System Requirements Document (SRD)**
+**System:** Midstream/Downstream Enterprise IaC Generator (Azure / Oil & Gas)
+**Date:** April 28, 2026
+
+## **1.1 Purpose and Scope**
+The purpose of this system is to streamline the deployment of Azure cloud infrastructure for developers in the Midstream and Downstream sectors of the Oil & Gas industry. It replaces generic cloud services with opinionated, "company-approved" architectural blueprints delivered via a self-service generator.
+
+**Scope:** Limited to midstream (transport, storage) and downstream (refining, chemical processing, marketing) operations. It specifically excludes upstream activities such as seismic data processing, drilling analytics, and reservoir simulation.
+
+## **1.2 Key Requirements**
+The system must satisfy the following critical requirements:
+* **Module Enforcement:** It must use *custom, versioned Terraform modules* that are pre-configured with company standard security, logging, and tagging.
+* **Industry Context:** It must present deployment options (blueprints) relevant to the Midstream and Downstream operations, using terminology appropriate for pipeline operators, refinery engineers, and refinery asset managers.
+* **Automated Governance:** It must apply a "Policy-as-Code" decision engine to validate and configure the deployment *before* generating the code.
+* **Documentation as Output:** Every code generation must be accompanied by relevant documentation, including a security diagram and deployment guide.
+* **Compliance:** All deployments must adhere to data sovereignty laws (e.g., specific country requirements for pipeline data).
+
+---
+
+# **2. Midstream/Downstream Synthesized Blueprints (Revised)**
+
+These are the architectural blueprints that the generator will deploy using custom Terraform modules, specialized for midstream/downstream operations.
+
+### **Blueprints for Midstream Operations (Transport & Storage)**
+* **Blueprint 1: Real-time Pipeline Leak Detection:** A specialized streaming architecture utilizing **Azure IoT Edge** on pipeline sensors, **Event Hubs** (Kafka compatible) for ingestion, and **Stream Analytics** for anomalous pressure detection.
+* **Blueprint 2: Centralized Storage Terminal Command Center:** A specialized **Azure Digital Twins** model instance pre-configured for tank farms, linked to **Azure Data Explorer (ADX)** for historical inventory trends.
+* **Blueprint 3: Multi-Region Pipeline Scada Hub:** A highly available deployment of **Azure Kubernetes Service (AKS)** across two Azure regions, designed to run critical pipeline control applications (SCADA).
+
+### **Blueprints for Downstream Operations (Refining & Chemicals)**
+* **Blueprint 4: Refinery Unit Predictive Maintenance:** A pre-integrated **Azure Machine Learning (AML)** workspace and a **Gold Databricks** cluster, optimized for analyzing vibration and temperature data from critical refinery assets (e.g., hydrocrackers, distillation columns).
+* **Blueprint 5: Digital Twin of Refinery Process Flow:** A modular **Azure Digital Twins** instance with pre-defined O&G asset ontologies, visualizing and simulating real-time process flows from refinery sensors.
+* **Blueprint 6: Smart Refinery Operator Interface (AR/VR):** A low-latency VNet configuration supporting high-bandwidth endpoints for connection to **Azure Remote Rendering** (ARR), enabling refinery operators with AR/VR headsets.
+
+### **Common Downstream/Midstream Support & Governance**
+* **Blueprint 7: Sovereign Pipeline Data Perimeter:** A hardened Virtual Network (VNet) blueprint featuring **Azure Firewall Premium** and **IDPS**, strictly limiting data ingress and egress to satisfy national data sovereignty regulations for pipeline infrastructure.
+* **Blueprint 8: Refinery Audit Compliance Vault:** A locked-down **Azure Key Vault** with **Managed HSM** support, specialized for storing encryption keys for safety-critical systems and audit trails.
+* **Blueprint 9: Private, VNet-Injected DevOps Runner:** Pre-configured **Azure DevOps Self-Hosted Runners** running inside a private subnet, required for deploying updates to ICS/SCADA integrated applications.
+
+---
+
+# **3. Input Logic Flow and Configuration Mapping**
+
+This section defines the 5 inputs from the SRD diagram (Figure 1, left panel) and how they must map to the internal logic of the Midstream/Downstream IaC generator.
+
+| **Input Field** | **Input Details** | **System Action / Generated Parameter Mapping** |
+| :--- | :--- | :--- |
+| **1. Deployment Type** | (Refined to exclude Upstream) | **SYSTEM ACTION:** Load specific Custom Terraform Module. |
+| | A) `Real-time Pipeline Leak Detection` | Load Module: `module_pipeline_leak_detect` |
+| | B) `Storage Terminal Command Center` | Load Module: `module_storage_terminal` |
+| | C) `Refinery Unit Predictive Maintenance` | Load Module: `module_refinery_predict_maint` |
+| | D) `Sovereign Pipeline Data Perimeter` | Load Module: `module_sovereign_perimeter` |
+| **2. Env. Stage** | A) `Development` (Sandbox) | Load Low-Tiers SKUs. Enforce Auto-shutdown policy. (Decision Engine 8) |
+| | B) `Staging (UAT)` | Load Mid-Tiers SKUs. |
+| | C) `Production (Mission Critical)` | Load High-Tiers SKUs. Mandate Multi-AZ (Decision Engine 5). Attach "Black Box" Logging. |
+| **3. Scale & Redundancy** | A) `Small (Single Zone)` | Set `instance_count = 1` or lower performance tier. |
+| | B) `Medium (Multi-AZ)` | Set `availability_zones = true`, configure App Gateway/Load Balancer. |
+| | C) `Large (Cross-Region DR)` | Deploy the full Disaster Recovery Blueprint (Blueprint #15 from previous list) in parallel. |
+| **4. Data Sovereignty** | A) `North Sea (UK)` | Set `location = "uksouth"`. Activate secondary region in same jurisdiction (Decision Engine 2). |
+| | B) `Middle East (UAE)` | Set `location = "uaenorth"`. Validate regulatory compliance checklist. |
+| | C) `Americas (US)` | Set `location = "eastus2"`. |
+| | D) `Global Non-Restricted` | System selects nearest low-cost region. |
+| **5. Cost Center & Project ID**| **SYSTEM ACTION:** Mandatory Tag Validation. |
+| | A) Cost Center (Input required) | Validate CC format. Fail generator if missing/invalid (Decision Engine 4). Append tag: `CostCenter = "{input}"` to all resources. |
+| | B) Project ID (Input required) | Validate PID format. Fail generator if missing/invalid. Append tag: `ProjectID = "{input}"` to all resources. |
