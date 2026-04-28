@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
 import { useAuditStore } from '../stores/useAuditStore';
+import { useAdminStore } from '../stores/useAdminStore';
 import type { PatchWindow, ApproverRole, ArrivalTime } from '../types';
 import {
   APPROVER_ROLES, ROLE_LABELS, STATUS_LABELS,
@@ -269,9 +270,11 @@ export function WindowDetailPage() {
   const navigate = useNavigate();
   const { windows, initialize, submitForApproval, setStatus } = usePatchingStore();
   const { entries, initialize: initAudit } = useAuditStore();
+  const { siteConfigs, vendorGroups, initialize: initAdmin } = useAdminStore();
 
   useEffect(() => { void initialize(); }, [initialize]);
   useEffect(() => { void initAudit(); }, [initAudit]);
+  useEffect(() => { void initAdmin(); }, [initAdmin]);
 
   const w = windows.find((x) => x.id === id);
   const auditFeed = entries
@@ -311,8 +314,10 @@ export function WindowDetailPage() {
     );
   }
 
-  const approvedCount = APPROVER_ROLES.filter((r) => w.approvals[r].status === 'approved').length;
-  const allApproved   = w.approvalPct === 100;
+  const approvedCount  = APPROVER_ROLES.filter((r) => w.approvals[r].status === 'approved').length;
+  const allApproved    = w.approvalPct === 100;
+  const siteConfig     = siteConfigs.find((s) => s.name === w.site);
+  const vendorGroup    = w.vendorGroupId ? vendorGroups.find((g) => g.id === w.vendorGroupId) : undefined;
   const isOverdue     =
     (w.status === 'pending_approval' || w.status === 'needs_reapproval') &&
     new Date(w.startDate) < new Date();
@@ -451,10 +456,19 @@ export function WindowDetailPage() {
               <Field label="Vendor Engineer" value={w.vendorEngineer || '—'} />
               <Field label="Contact Number"  value={w.contactNumber  || '—'} />
               {w.chgNumber && <Field label="ServiceNow CHG" value={w.chgNumber} />}
+              {vendorGroup && <Field label="Vendor Group" value={vendorGroup.name} />}
+              {siteConfig?.deltavVersion && <Field label="DeltaV Version" value={siteConfig.deltavVersion} />}
+              {siteConfig?.wonderwareVersion && <Field label="Wonderware Version" value={siteConfig.wonderwareVersion} />}
               {w.notes && (
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-500">Notes</p>
                   <p className="mt-0.5 text-sm text-slate-300 whitespace-pre-wrap">{w.notes}</p>
+                </div>
+              )}
+              {siteConfig?.platformNotes && (
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-500">Platform Notes</p>
+                  <p className="mt-0.5 text-sm text-slate-400 whitespace-pre-wrap">{siteConfig.platformNotes}</p>
                 </div>
               )}
             </div>

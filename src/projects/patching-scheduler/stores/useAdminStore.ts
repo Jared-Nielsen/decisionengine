@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { get as idbGet, set as idbSet } from 'idb-keyval';
 import type {
-  SiteConfig, UserConfig, EmailTemplate, EmailEventType,
+  SiteConfig, UserConfig, VendorGroup, EmailTemplate, EmailEventType,
   ServiceNowConfig, EscalationConfig, ApproverRole, AssetType, SystemType,
 } from '../types';
 import { EMAIL_EVENT_LABELS } from '../types';
@@ -100,6 +100,46 @@ const DEFAULT_SITES: SiteConfig[] = [
   })),
 ];
 
+const COMPRESSOR_IDS = COMPRESSOR_STATIONS.map(
+  (name) => `site-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
+);
+const GAS_PLANT_IDS = GAS_PLANTS.map(
+  (name) => `site-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
+);
+
+const DEFAULT_VENDOR_GROUPS: VendorGroup[] = [
+  {
+    id: 'vg-emerson',
+    name: 'Emerson Field Services',
+    siteIds: COMPRESSOR_IDS,
+    contactPerson: 'Alex Porter',
+    contactEmail: 'a.porter@emerson-fs.com',
+    notes: 'Primary vendor for DeltaV compressor station patching. All station firmware and OS updates.',
+    isActive: true,
+  },
+  {
+    id: 'vg-aveva',
+    name: 'Aveva Field Services',
+    siteIds: GAS_PLANT_IDS,
+    contactPerson: 'Tanaka Engineering',
+    contactEmail: 'support@tanaka-eng.com',
+    notes: 'Primary vendor for AVEVA Wonderware gas plant patching. InTouch HMI and Application Server updates.',
+    isActive: true,
+  },
+  {
+    id: 'vg-controls-dynamics',
+    name: 'Controls Dynamics Inc',
+    siteIds: [
+      'site-shaw', 'site-royal-oak', 'site-cobb', 'site-harmon-creek',
+      'site-lowry', 'site-fulton', 'site-mcmichael', 'site-seneca',
+    ],
+    contactPerson: 'Lisa Chen',
+    contactEmail: 'lchen@controlsdynamics.com',
+    notes: 'Multi-vendor support contractor for mixed DeltaV/Wonderware sites. Handles both platforms.',
+    isActive: true,
+  },
+];
+
 const DEFAULT_SNOW: ServiceNowConfig = {
   instanceUrl: '',
   username: '',
@@ -118,6 +158,7 @@ const DEFAULT_ESCALATION: EscalationConfig = {
 interface PersistedAdmin {
   siteConfigs: SiteConfig[];
   userConfigs: UserConfig[];
+  vendorGroups: VendorGroup[];
   emailTemplates: Record<EmailEventType, EmailTemplate>;
   snowConfig: ServiceNowConfig;
   escalationConfig: EscalationConfig;
@@ -137,6 +178,11 @@ interface State extends PersistedAdmin {
   updateUser: (id: string, patch: Partial<Omit<UserConfig, 'id'>>) => void;
   removeUser: (id: string) => void;
 
+  // Vendor groups
+  addVendorGroup: (data: Omit<VendorGroup, 'id'>) => void;
+  updateVendorGroup: (id: string, patch: Partial<Omit<VendorGroup, 'id'>>) => void;
+  removeVendorGroup: (id: string) => void;
+
   // Email templates
   updateTemplate: (event: EmailEventType, patch: Partial<Omit<EmailTemplate, 'event'>>) => void;
   resetTemplate: (event: EmailEventType) => void;
@@ -155,6 +201,7 @@ async function persist(s: PersistedAdmin) {
 export const useAdminStore = create<State>((set, get) => ({
   siteConfigs: [],
   userConfigs: [],
+  vendorGroups: [],
   emailTemplates: defaultTemplates(),
   snowConfig: DEFAULT_SNOW,
   escalationConfig: DEFAULT_ESCALATION,
@@ -165,14 +212,15 @@ export const useAdminStore = create<State>((set, get) => ({
     const saved = await idbGet<PersistedAdmin>(IDB_KEY);
     if (saved) {
       set({
-        siteConfigs: saved.siteConfigs ?? DEFAULT_SITES,
-        userConfigs: saved.userConfigs ?? [],
+        siteConfigs:    saved.siteConfigs    ?? DEFAULT_SITES,
+        userConfigs:    saved.userConfigs    ?? [],
+        vendorGroups:   saved.vendorGroups   ?? DEFAULT_VENDOR_GROUPS,
         emailTemplates: { ...defaultTemplates(), ...saved.emailTemplates },
-        snowConfig: { ...DEFAULT_SNOW, ...saved.snowConfig },
+        snowConfig:     { ...DEFAULT_SNOW, ...saved.snowConfig },
         escalationConfig: { ...DEFAULT_ESCALATION, ...saved.escalationConfig },
       });
     } else {
-      set({ siteConfigs: DEFAULT_SITES });
+      set({ siteConfigs: DEFAULT_SITES, vendorGroups: DEFAULT_VENDOR_GROUPS });
     }
     set({ initialized: true });
   },
@@ -191,6 +239,22 @@ export const useAdminStore = create<State>((set, get) => ({
     const next = get().siteConfigs.filter((s) => s.id !== id);
     set({ siteConfigs: next });
     void persist({ ...get(), siteConfigs: next });
+  },
+
+  addVendorGroup(data) {
+    const next = [...get().vendorGroups, { ...data, id: `vg-${uid()}` }];
+    set({ vendorGroups: next });
+    void persist({ ...get(), vendorGroups: next });
+  },
+  updateVendorGroup(id, patch) {
+    const next = get().vendorGroups.map((g) => g.id === id ? { ...g, ...patch } : g);
+    set({ vendorGroups: next });
+    void persist({ ...get(), vendorGroups: next });
+  },
+  removeVendorGroup(id) {
+    const next = get().vendorGroups.filter((g) => g.id !== id);
+    set({ vendorGroups: next });
+    void persist({ ...get(), vendorGroups: next });
   },
 
   addUser(data) {
@@ -234,4 +298,4 @@ export const useAdminStore = create<State>((set, get) => ({
   },
 }));
 
-export type { AssetType, SystemType, ApproverRole };
+export type { AssetType, SystemType, ApproverRole, VendorGroup };

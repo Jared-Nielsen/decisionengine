@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  Building2, Users, Mail, Link2, Bell,
+  Building2, Users, Mail, Link2, Bell, Shield,
   Plus, Trash2, Pencil, Check, RotateCcw, Save,
   Eye, EyeOff, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import { useAdminStore } from '../stores/useAdminStore';
-import type { SiteConfig, UserConfig, EmailEventType, ApproverRole, AssetType, SystemType } from '../types';
+import type { SiteConfig, UserConfig, VendorGroup, EmailEventType, ApproverRole, AssetType, SystemType } from '../types';
 import {
   APPROVER_ROLES, ROLE_LABELS, EMAIL_EVENT_LABELS,
   ASSET_TYPE_LABELS, SYSTEM_TYPE_LABELS,
@@ -13,11 +13,12 @@ import {
 
 // ── Tab bar ───────────────────────────────────────────────────────────────────
 
-type Tab = 'sites' | 'users' | 'email' | 'servicenow' | 'escalation';
+type Tab = 'sites' | 'users' | 'vendors' | 'email' | 'servicenow' | 'escalation';
 
 const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'sites',       label: 'Sites',             icon: Building2 },
   { id: 'users',       label: 'Users & Roles',     icon: Users     },
+  { id: 'vendors',     label: 'Vendor Groups',     icon: Shield    },
   { id: 'email',       label: 'Email Templates',   icon: Mail      },
   { id: 'servicenow',  label: 'ServiceNow',        icon: Link2     },
   { id: 'escalation',  label: 'Escalation Rules',  icon: Bell      },
@@ -126,6 +127,28 @@ function SitesTab() {
         <input className="input-field w-full" placeholder="ops@company.com, it@company.com"
           value={emailInput} onChange={(e) => setEmailInput(e.target.value)} />
       </Field>
+      <div className="grid grid-cols-2 gap-3">
+        {(form.systemTypes.includes('emerson_deltav') || form.systemTypes.includes('both')) && (
+          <Field label="DeltaV Version">
+            <input className="input-field w-full" placeholder="e.g. 14.3.1"
+              value={form.deltavVersion ?? ''}
+              onChange={(e) => setForm((f) => ({ ...f, deltavVersion: e.target.value || undefined }))} />
+          </Field>
+        )}
+        {(form.systemTypes.includes('aveva_wonderware') || form.systemTypes.includes('both')) && (
+          <Field label="Wonderware Version">
+            <input className="input-field w-full" placeholder="e.g. InTouch 2020 R2"
+              value={form.wonderwareVersion ?? ''}
+              onChange={(e) => setForm((f) => ({ ...f, wonderwareVersion: e.target.value || undefined }))} />
+          </Field>
+        )}
+      </div>
+      <Field label="Platform Notes">
+        <textarea className="input-field w-full resize-none text-sm" rows={2}
+          placeholder="Patching instructions, known issues, special configuration…"
+          value={form.platformNotes ?? ''}
+          onChange={(e) => setForm((f) => ({ ...f, platformNotes: e.target.value || undefined }))} />
+      </Field>
       <div className="flex gap-2 pt-1">
         <button type="button" onClick={save} className="btn-primary text-sm">
           <Save className="h-3.5 w-3.5" /> Save Site
@@ -154,6 +177,12 @@ function SitesTab() {
               {s.snowAssignmentGroup && (
                 <p className="text-xs text-slate-500">CHG Group: {s.snowAssignmentGroup}</p>
               )}
+              {s.deltavVersion && (
+                <p className="text-xs text-slate-500">DeltaV: {s.deltavVersion}</p>
+              )}
+              {s.wonderwareVersion && (
+                <p className="text-xs text-slate-500">Wonderware: {s.wonderwareVersion}</p>
+              )}
               {s.stakeholderEmails.length > 0 && (
                 <p className="text-xs text-slate-500 truncate">
                   Stakeholders: {s.stakeholderEmails.join(', ')}
@@ -174,6 +203,202 @@ function SitesTab() {
           {editing === s.id && FormArea}
         </div>
       ))}
+    </div>
+  );
+}
+
+// ── Vendor groups tab ─────────────────────────────────────────────────────────
+
+const BLANK_VG: Omit<VendorGroup, 'id'> = {
+  name: '', siteIds: [], contactPerson: '', contactEmail: '', notes: '', isActive: true,
+};
+
+function VendorGroupsTab() {
+  const { vendorGroups, siteConfigs, addVendorGroup, updateVendorGroup, removeVendorGroup } = useAdminStore();
+  const [adding, setAdding]   = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [form, setForm]       = useState<Omit<VendorGroup, 'id'>>(BLANK_VG);
+
+  const compressorSites = siteConfigs
+    .filter((s) => s.assetType === 'compressor_station')
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const gasPlantSites = siteConfigs
+    .filter((s) => s.assetType === 'gas_plant')
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  function openAdd() { setForm(BLANK_VG); setAdding(true); setEditing(null); }
+  function openEdit(g: VendorGroup) { setForm({ ...g }); setEditing(g.id); setAdding(false); }
+  function close() { setAdding(false); setEditing(null); }
+
+  function toggleSite(id: string) {
+    setForm((f) => ({
+      ...f,
+      siteIds: f.siteIds.includes(id) ? f.siteIds.filter((x) => x !== id) : [...f.siteIds, id],
+    }));
+  }
+
+  function toggleGroup(ids: string[]) {
+    const allIn = ids.every((id) => form.siteIds.includes(id));
+    setForm((f) => ({
+      ...f,
+      siteIds: allIn
+        ? f.siteIds.filter((id) => !ids.includes(id))
+        : [...new Set([...f.siteIds, ...ids])],
+    }));
+  }
+
+  function save() {
+    if (!form.name.trim()) return;
+    if (adding)       { addVendorGroup(form); }
+    else if (editing) { updateVendorGroup(editing, form); }
+    close();
+  }
+
+  const SiteChecklist = (
+    <div className="space-y-3 rounded-lg border border-ink-700 bg-ink-800/40 p-3 max-h-64 overflow-y-auto">
+      {compressorSites.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-500">Compressor Stations</p>
+            <button type="button" onClick={() => toggleGroup(compressorSites.map((s) => s.id))}
+              className="text-[10px] text-accent-400 hover:underline">
+              {compressorSites.every((s) => form.siteIds.includes(s.id)) ? 'Deselect all' : 'Select all'}
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            {compressorSites.map((s) => (
+              <label key={s.id} className="flex cursor-pointer items-center gap-1.5">
+                <input type="checkbox" className="accent-accent-500 shrink-0"
+                  checked={form.siteIds.includes(s.id)} onChange={() => toggleSite(s.id)} />
+                <span className="text-xs text-slate-300 truncate">{s.name}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      {gasPlantSites.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-500">Gas Plants</p>
+            <button type="button" onClick={() => toggleGroup(gasPlantSites.map((s) => s.id))}
+              className="text-[10px] text-accent-400 hover:underline">
+              {gasPlantSites.every((s) => form.siteIds.includes(s.id)) ? 'Deselect all' : 'Select all'}
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            {gasPlantSites.map((s) => (
+              <label key={s.id} className="flex cursor-pointer items-center gap-1.5">
+                <input type="checkbox" className="accent-accent-500 shrink-0"
+                  checked={form.siteIds.includes(s.id)} onChange={() => toggleSite(s.id)} />
+                <span className="text-xs text-slate-300 truncate">{s.name}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      {siteConfigs.length === 0 && (
+        <p className="text-xs text-slate-500 italic">No sites configured yet — add sites in the Sites tab first.</p>
+      )}
+    </div>
+  );
+
+  const FormArea = (
+    <div className="rounded-lg border border-ink-700 bg-ink-900 p-4 space-y-4">
+      <p className="text-sm font-medium text-white">{adding ? 'New Vendor Group' : 'Edit Vendor Group'}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Group Name *">
+          <input className="input-field w-full" placeholder="e.g. Emerson Field Services"
+            value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+        </Field>
+        <Field label="Status">
+          <label className="flex cursor-pointer items-center gap-2 pt-1.5">
+            <div onClick={() => setForm((f) => ({ ...f, isActive: !f.isActive }))}
+              className={`relative h-5 w-9 cursor-pointer rounded-full transition-colors ${form.isActive ? 'bg-ok-500' : 'bg-ink-600'}`}>
+              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${form.isActive ? 'translate-x-4' : 'translate-x-0.5'}`} />
+            </div>
+            <span className="text-sm text-slate-300">{form.isActive ? 'Active' : 'Inactive'}</span>
+          </label>
+        </Field>
+        <Field label="Contact Person">
+          <input className="input-field w-full" placeholder="Full name"
+            value={form.contactPerson} onChange={(e) => setForm((f) => ({ ...f, contactPerson: e.target.value }))} />
+        </Field>
+        <Field label="Contact Email">
+          <input type="email" className="input-field w-full" placeholder="contact@vendor.com"
+            value={form.contactEmail} onChange={(e) => setForm((f) => ({ ...f, contactEmail: e.target.value }))} />
+        </Field>
+      </div>
+      <Field label="Notes">
+        <textarea className="input-field w-full resize-none text-sm" rows={2}
+          placeholder="Vendor scope, supported platforms, special notes…"
+          value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+      </Field>
+      <div>
+        <p className="mb-1.5 text-xs text-slate-400">
+          Assigned Sites <span className="text-slate-600">({form.siteIds.length} selected)</span>
+        </p>
+        {SiteChecklist}
+      </div>
+      <div className="flex gap-2 pt-1">
+        <button type="button" onClick={save} className="btn-primary text-sm">
+          <Save className="h-3.5 w-3.5" /> Save Group
+        </button>
+        <button type="button" onClick={close} className="btn-ghost text-sm">Cancel</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <SectionHeader title="Vendor Groups"
+        action={<button type="button" onClick={openAdd} className="btn-primary text-xs"><Plus className="h-3.5 w-3.5" /> Add Group</button>} />
+      <p className="text-xs text-slate-500">
+        Vendor groups restrict access so external vendors only see their assigned sites.
+        Use the <strong className="text-slate-400">Vendor Access</strong> dropdown in the sidebar to simulate a vendor login.
+        Admins and staff (no vendor group selected) always see all sites.
+      </p>
+      {adding && FormArea}
+      {vendorGroups.length === 0 && !adding && (
+        <p className="text-sm text-slate-500 italic">No vendor groups configured yet.</p>
+      )}
+      {vendorGroups.map((g) => {
+        const assignedSites = siteConfigs.filter((s) => g.siteIds.includes(s.id));
+        const preview = assignedSites.slice(0, 4).map((s) => s.name).join(', ');
+        const overflow = assignedSites.length > 4 ? ` +${assignedSites.length - 4} more` : '';
+        return (
+          <div key={g.id} className="space-y-2">
+            <div className="panel p-4 flex items-start justify-between gap-4">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="font-medium text-white">{g.name}</p>
+                  {!g.isActive && <span className="pill bg-ink-700 text-slate-500 text-[10px]">Inactive</span>}
+                </div>
+                {g.contactPerson && (
+                  <p className="text-xs text-slate-500">{g.contactPerson}{g.contactEmail ? ` · ${g.contactEmail}` : ''}</p>
+                )}
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {assignedSites.length} site{assignedSites.length !== 1 ? 's' : ''} assigned
+                  {assignedSites.length > 0 && (
+                    <span className="ml-1 text-slate-600">({preview}{overflow})</span>
+                  )}
+                </p>
+                {g.notes && <p className="mt-1 text-xs text-slate-600 italic truncate">{g.notes}</p>}
+              </div>
+              <div className="flex shrink-0 gap-1">
+                <button type="button" onClick={() => openEdit(g)}
+                  className="rounded p-1 text-slate-500 hover:bg-ink-700 hover:text-accent-400">
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" onClick={() => removeVendorGroup(g.id)}
+                  className="rounded p-1 text-slate-500 hover:bg-ink-700 hover:text-danger-400">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+            {editing === g.id && FormArea}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -590,6 +815,7 @@ export function AdminPage() {
       <div className="min-h-[400px]">
         {activeTab === 'sites'      && <SitesTab />}
         {activeTab === 'users'      && <UsersTab />}
+        {activeTab === 'vendors'    && <VendorGroupsTab />}
         {activeTab === 'email'      && <EmailTemplatesTab />}
         {activeTab === 'servicenow' && <ServiceNowTab />}
         {activeTab === 'escalation' && <EscalationTab />}

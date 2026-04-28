@@ -54,6 +54,8 @@ export interface PatchWindow {
   approvals: Record<ApproverRole, ApprovalRecord>;
   approvalPct: number;
   chgNumber?: string;
+  vendorGroupId?: string;
+  platformNotes?: string;
   submittedAt?: string;
   createdAt: string;
   updatedAt: string;
@@ -159,6 +161,19 @@ export interface SiteConfig {
   stakeholderEmails: string[];
   snowAssignmentGroup: string;
   timezone: string;
+  deltavVersion?: string;
+  wonderwareVersion?: string;
+  platformNotes?: string;
+}
+
+export interface VendorGroup {
+  id: string;
+  name: string;
+  siteIds: string[];
+  contactPerson: string;
+  contactEmail: string;
+  notes: string;
+  isActive: boolean;
 }
 
 export interface UserConfig {

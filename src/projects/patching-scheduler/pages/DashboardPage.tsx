@@ -2,9 +2,11 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CalendarClock, Clock, CheckCircle2, AlertTriangle,
-  BarChart3, ArrowRight, Zap, FlaskConical, Trash2, AlertOctagon,
+  BarChart3, ArrowRight, Zap, FlaskConical, Trash2, AlertOctagon, Users,
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
+import { useVendorFilter } from '../stores/useSessionStore';
+import { useAdminStore } from '../stores/useAdminStore';
 import type { PatchWindow, WindowStatus } from '../types';
 import { STATUS_LABELS, SYSTEM_TYPE_LABELS } from '../types';
 
@@ -132,8 +134,13 @@ function GanttTimeline({ windows }: { windows: PatchWindow[] }) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export function DashboardPage() {
-  const { windows, initialize, loadDemoData, clearAllData } = usePatchingStore();
-  useEffect(() => { void initialize(); }, [initialize]);
+  const { windows: allWindows, initialize, loadDemoData, clearAllData } = usePatchingStore();
+  const { filterWindows, vendorGroupId } = useVendorFilter();
+  const { vendorGroups, initialize: initAdmin } = useAdminStore();
+  useEffect(() => { void initialize(); void initAdmin(); }, [initialize, initAdmin]);
+
+  const windows = filterWindows(allWindows);
+  const activeVendorGroup = vendorGroups.find((g) => g.id === vendorGroupId);
 
   const now = new Date();
   const pending    = windows.filter((w) => w.status === 'pending_approval').length;
@@ -151,11 +158,22 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {activeVendorGroup && (
+        <div className="flex items-center gap-2 rounded-lg border border-accent-700 bg-accent-950/30 px-3 py-2">
+          <Users className="h-4 w-4 shrink-0 text-accent-400" />
+          <p className="text-sm text-accent-300">
+            <span className="font-semibold">{activeVendorGroup.name}</span>
+            {' — '}showing {windows.length} window{windows.length !== 1 ? 's' : ''} for {activeVendorGroup.siteIds.length} assigned site{activeVendorGroup.siteIds.length !== 1 ? 's' : ''}
+          </p>
+        </div>
+      )}
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-xl font-semibold text-white">Patching Scheduler</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Fleet-wide OT patch window scheduling, approvals, and ServiceNow CHG automation.
+            {activeVendorGroup
+              ? `${activeVendorGroup.name} · ${activeVendorGroup.siteIds.length} assigned sites`
+              : 'Fleet-wide OT patch window scheduling, approvals, and ServiceNow CHG automation.'}
           </p>
         </div>
         <div className="flex items-center gap-2">

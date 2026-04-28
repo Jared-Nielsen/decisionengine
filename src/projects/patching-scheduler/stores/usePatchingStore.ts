@@ -59,6 +59,7 @@ export interface NewWindowInput {
   contactNumber: string;
   notes: string;
   approverNames: Record<ApproverRole, string>;
+  vendorGroupId?: string;
 }
 
 export interface RescheduleInput {
@@ -124,6 +125,7 @@ export const usePatchingStore = create<State>((set, get) => ({
       status: 'draft',
       approvals,
       approvalPct: 0,
+      vendorGroupId: input.vendorGroupId,
       createdAt: now,
       updatedAt: now,
     };

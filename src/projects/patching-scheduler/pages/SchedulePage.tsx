@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
 import { useAdminStore } from '../stores/useAdminStore';
+import { useVendorFilter } from '../stores/useSessionStore';
 import type { NewWindowInput } from '../stores/usePatchingStore';
 import type {
   PatchWindow, WindowStatus, ApproverRole,
@@ -316,8 +317,10 @@ const EMPTY_FORM: NewWindowInput = {
 
 function NewWindowModal({ onClose }: { onClose: () => void }) {
   const createWindow = usePatchingStore((s) => s.createWindow);
-  const { siteConfigs, initialize: initAdmin } = useAdminStore();
+  const { initialize: initAdmin } = useAdminStore();
+  const { filterSiteConfigs, vendorGroupId } = useVendorFilter();
   useEffect(() => { void initAdmin(); }, [initAdmin]);
+  const siteConfigs = filterSiteConfigs();
   const [form, setForm] = useState<NewWindowInput>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof NewWindowInput, string>>>({});
 
@@ -340,9 +343,8 @@ function NewWindowModal({ onClose }: { onClose: () => void }) {
 
   function handleSave(andSubmit: boolean) {
     if (!validate()) return;
-    createWindow(form);
+    createWindow({ ...form, vendorGroupId: vendorGroupId ?? undefined });
     if (andSubmit) {
-      // createWindow always starts as draft; submitForApproval stamps submittedAt and transitions status
       const store = usePatchingStore.getState();
       const created = store.windows[store.windows.length - 1];
       if (created) store.submitForApproval(created.id);
@@ -626,13 +628,16 @@ const STATUS_FILTERS: (WindowStatus | 'all')[] = [
 ];
 
 export function SchedulePage() {
-  const { windows, initialize, deleteWindow, submitForApproval } = usePatchingStore();
+  const { windows: allWindows, initialize, deleteWindow, submitForApproval } = usePatchingStore();
+  const { filterWindows } = useVendorFilter();
   const [showForm, setShowForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState<WindowStatus | 'all'>('all');
   const [assetFilter, setAssetFilter] = useState<AssetType | 'all'>('all');
   const [search, setSearch] = useState('');
 
   useEffect(() => { void initialize(); }, [initialize]);
+
+  const windows = filterWindows(allWindows);
 
   const filtered = windows.filter((w) => {
     if (statusFilter !== 'all' && w.status !== statusFilter) return false;
