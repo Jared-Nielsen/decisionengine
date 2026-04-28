@@ -139,6 +139,9 @@ export interface CdfRelationship {
   confidence?: number;
   dataSetId?: number;
   labels?: CdfLabelRef[];
+  // CDF Relationships now carry an optional metadata bag (string-valued, like
+  // assets/timeSeries) — used by the P&ID for line tags, sizes, and service.
+  metadata?: Record<string, string>;
   createdTime: CdfEpochMs;
   lastUpdatedTime: CdfEpochMs;
 }
