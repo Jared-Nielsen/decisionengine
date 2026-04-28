@@ -1,0 +1,373 @@
+Systems Requirements Document (SRD)
+Dynamic Load‑to‑Driver Assignment Decision Tool (DLDA)
+Document Status: Draft v1.0 (system-agnostic; vendor/implementation independent)
+Primary Users: Transport schedulers/dispatchers, dispatch supervisors, fleet management, analysts, accounting
+Primary Scope: Midstream trucking operations (fuel / crude / ethanol / specialty dispatch), MPC fleet + overflow carriers
+1. Purpose
+Provide a decision engine that produces optimal load-to-driver (and equipment) assignments under real-world constraints (HOS, certifications, product/equipment rules, delivery windows, terminal/site restrictions), while allowing human review, overrides, and rapid re-optimization. [TMS-Requirements | Word], [Schedule O...-Dispatch) | OneNote], [Gravitate...ence Guide | Word]
+2. Background & Drivers
+MPC transport requires efficiency and scale advantages; dispatch cost efficiency and automation are strategic because “forecasting, planning, scheduling, and executing orders” is core, and “costs are very important.” 
+MPC’s modern TMS direction includes manual scheduling + auto-dispatch/optimizer + in-cab workflow as key features. 
+Internal Gravitate optimizer notes indicate: successive optimizations, profile-based priorities, runtime goals (minutes), and “levers” (maximize revenue, penalize runouts) with trip-time overrides and mapping integrations. [TMS-Requirements | Word] [Logistics...One Pagers | PowerPoint], [Gravitate...ence Guide | Word], [TMS-Requirements | Word] [Schedule O...-Dispatch) | OneNote], [Gravitate...ence Guide | Word]
+3. In-Scope Decisions
+
+Assign each available Order to: (Driver, Tractor, Trailer config, Shift, Sequence)
+Build per-driver feasible route plans (single or multi-stop “milk runs”, preloads, split loads) [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+Decide which Orders should be pushed to overflow carriers vs fleet drivers [Gravitate...ence Guide | Word], [TMS-Requirements | Word]
+Support fast replans (disruptions) by re-optimizing across selected drivers/orders [Schedule O...-Dispatch) | OneNote], [Gravitate...ence Guide | Word]
+
+4. Out-of-Scope (v1)
+
+Negotiating spot carrier rates
+Long-horizon fleet sizing (separate planning tool), though the DLDA will generate metrics feeding that work [TMS-Requirements | Word], [Program In..._Logistics | PowerPoint]
+Full commercial supply optimization (handled by other VCO models)
+
+5. Definitions (Operational)
+
+Order: transport job with retain/runout window, product(s), volume, pickup, delivery, etc. [TMS-Requirements | Word]
+Retain/Runout: delivery-time window constraints used to prioritize/avoid runout. [TMS-Requirements | Word], [Gravitate...ence Guide | Word], [Schedule O...-Dispatch) | OneNote]
+Optimizer / Auto-Dispatch: tool that assigns selected orders to selected drivers and generates schedules. [Gravitate...ence Guide | Word], [Schedule O...-Dispatch) | OneNote]
+Market/Sector: Gravitate scheduling desk/fleet constructs. [Gravitate...ence Guide | Word]
+
+
+6. System Context & Integrations
+6.1 Required Enterprise Integrations (Sources)
+The decision tool must integrate (directly or via data hub) with “gold sources” and operational systems referenced internally:
+
+TMS metadata: drivers, tractors, trailers, orders, sites, terminals, tanks, products [TMS-Requirements | Word]
+Maintenance system (asset availability): “Automatically make unit unavailable if scheduled for maintenance…available once completed.” [TMS-Requirements | Word]
+Freight/rates source (TMIS) for rating orders and showing freight revenue/cost. [TMS-Requirements | Word], [TMW Crude...ble Orders | AzureDevOps - Midstream], [Rate Crude Orders | PowerPoint]
+Mapping/mileage engine (PC*Miler planned; route times) and ability to override trip times. [Schedule O...-Dispatch) | OneNote], [TMS-Requirements | Word]
+Carrier integration mechanisms (API/portal/file) for overflow work and status updates [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+
+6.2 Human Workflow Integration (UI)
+The tool must support:
+
+Manual drag/drop scheduling and auto-dispatch option (run optimization, review, accept/reject). [Gravitate...ence Guide | Word]
+“Successive optimizations” (run → adjust → run again quickly). [Schedule O...-Dispatch) | OneNote]
+Guardrails: avoid replanning “current in-flight shift” unless intended. [Gravitate...ence Guide | Word]
+
+
+7. Inputs (Exhaustive) — Data Required to Feed the Decision Tool
+This section enumerates all input domains required for load-to-driver assignment. Internal minimum fields are drawn primarily from TMS-Requirements. [TMS-Requirements | Word]
+7.1 Master Data Inputs
+A) Driver Master
+Minimum fields (internal requirements):
+
+Unique ID, name, fleet, region, home terminal [TMS-Requirements | Word]
+HOS rule (e.g., 8day/70hr), status (active/inactive/terminated) [TMS-Requirements | Word]
+Certifications: product/equipment/terminal carding; RtChex ID (as applicable) [TMS-Requirements | Word]
+Out-of-region eligibility and process flags (<30 days / >30 days support) [TMS-Requirements | Word]
+
+Additional (recommended for optimization quality; design choice):
+
+Driver preferences (home-time, known constraints)
+Historical performance/variance features (for forecasting)
+
+B) Driver Schedules & Availability
+Required (internal requirements):
+
+AM/PM shift assignment, start/end time in local time, on/off duty by day [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+Ability for schedulers to “turn drivers on/off duty” and adjust shifts [Gravitate...ence Guide | Word], [TMS-Requirements | Word]
+
+C) Tractor Master
+Required (internal requirements):
+
+Fleet, terminal, availability/in service, pump flags, type, certifications (e.g., pump-out) [TMS-Requirements | Word]
+
+D) Trailer / Tanker Master
+Required (internal requirements):
+
+Fleet, terminal, tank/compartment configuration & sizes, product compatibility (crude/fuel/asphalt/jet), certification flags (VTT), availability/in service [TMS-Requirements | Word]
+
+E) Site / Delivery Point Master
+Required (internal requirements):
+
+Name/address/hours/restrictions, region, fleet, lat/long, product restrictions, inventory-control ownership (fleet vs 3PL), notes, IDs for downstream systems (e.g., RightAngle IDs/TCN/API numbers where applicable), permits (reservation IDs), and PDFs (site plans). [TMS-Requirements | Word]
+
+F) Terminal / Pickup / Depot Master
+Required (internal requirements):
+
+Name/address/hours/restrictions, driver carding rules, product availability, PDFs/site plan [TMS-Requirements | Word]
+
+G) Tanks / Inventory Structures (for retain/runout)
+Required (internal requirements):
+
+Location ID, product, size, min/max, current status, default/secondary supply terminal, UOM, strategy, and operational tank attributes used in forecasting and alerts. [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+
+H) Product & Commodity Master
+Required (internal requirements):
+
+Product code(s), commodity/class, RVP/DOT name, RA product ID/alt IDs, weight/API for forecasting [TMS-Requirements | Word]
+
+
+7.2 Transactional Inputs
+I) Order / Load Demand
+Required (internal requirements):
+
+Retain/runout window, product(s), gallons/weights, pickup location, supplier, delivery location(s), status (AVL/Planned/CMP), assigned carrier/fleet, assigned driver/equipment when planned, reference/PO, BOL/PIN fields, etc. [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+
+Order creation sources (must ingest):
+
+Forecasted orders based on inventory feeds/ATG polling, manual orders, bulk creation/bulk upload (Excel/API), third-party planned/completed orders, RtChex/Meili demand calls (crude). [TMS-Requirements | Word], [Meili - Bu...s Overview | PowerPoint]
+
+J) Trip Time / Distance Inputs
+Required (internal requirements + optimizer notes):
+
+Travel time matrix between depots/terminals/sites, including time-of-day effects (“dynamic trip times”) [TMS-Requirements | Word], [Schedule O...-Dispatch) | OneNote]
+Mileage engine integration and/or rule-based overrides; PC*Miler integration is explicitly referenced as a need/plan [Schedule O...-Dispatch) | OneNote], [TMS-Requirements | Word]
+
+K) Dwell Times & Process Times
+Required (internal requirements):
+
+Load/unload dwell time tracking (by location/commodity), pretrip/posttrip times, pump-out/swap times [TMS-Requirements | Word]
+
+L) Compliance / Rules Inputs
+Required (internal requirements):
+
+HOS constraints, driver carding rules (pickup/delivery), product restrictions, equipment constraints (e.g., jet dedicated trailers; terminal VRU constraints; prohibited product combinations), validation restrictions by market. [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+
+M) Economic Inputs (to optimize dollars)
+Required (internal requirements):
+
+Freight rates + fuel surcharges from TMIS; order rating/prerating (show cost/revenue by order) [TMS-Requirements | Word], [TMW Crude...ble Orders | AzureDevOps - Midstream], [Rate Crude Orders | PowerPoint]
+Accessorials (detention/demurrage/diversion) — required to support true cost reporting and reconciliation workflows (present in rail RFP artifacts and relevant in trucking). [Rail Enter...nstrations | AzureDevOps - Midstream], [Draft RFP...umentation | AzureDevOps - Midstream]
+
+Recommended (for value-chain accuracy; design choice):
+
+Internal cost-per-mile/hour by depot/fleet (noted as a desired enhancement item) [Enhancemen...uture SOWs | OneNote]
+
+N) Real-Time Execution Inputs (for re-optimization)
+Required (internal requirements + Gravitate ops):
+
+GPS/position pings at 1–5 minute interval for tracking/ETA and alerting [TMS-Requirements | Word]
+Order state transitions (in progress/complete), alerts/flags (cross-drop, wrong location, etc.) [Gravitate...ence Guide | Word]
+
+
+8. Core Algorithms (How the Tool Computes the Answer)
+This section specifies the required algorithmic behavior. Where items are directly evidenced by MPC artifacts (optimizer profiles, runtime expectations, override capability), they are cited. Where the exact math/solver choice is not specified internally, this SRD defines an acceptable implementation (system-agnostic).
+8.1 Decision Engine Requirements (Must-Have Behaviors)
+
+Selectable scope optimization: user selects a set of orders + drivers to optimize. [Gravitate...ence Guide | Word]
+Rapid runtime: target minutes-scale; internal expectation for auto-dispatch run time is “3–5 minutes” (noting this as an internal benchmark). [Schedule O...-Dispatch) | OneNote]
+Successive optimization: ability to run, adjust, re-run quickly, and “build off previous accepted results.” [Schedule O...-Dispatch) | OneNote]
+Policy levers: ability to change objective weights (maximize revenue; apply a “cost” to runout). [Schedule O...-Dispatch) | OneNote], [TMS-Requirements | Word]
+Profiles by market: at least “Regular Optimized” and “Ethanol Optimized” variants prioritizing runout horizons; editable via upload. [Schedule O...-Dispatch) | OneNote]
+Trip time overrides: long-term or time-bound overrides in travel-time model. [Schedule O...-Dispatch) | OneNote], [TMS-Requirements | Word]
+Accept/Reject workflow: present results, allow review, accept or reject schedules. [Gravitate...ence Guide | Word]
+
+8.2 Algorithm Stack (Implementation Specification)
+Stage 0 — Data Validation & Feasibility Filtering (Hard Rules)
+Output: eligible assignment edges (Order ↔ Driver/Equipment)
+Rules include (from internal requirements):
+
+Driver availability (shift on-duty) [Gravitate...ence Guide | Word], [TMS-Requirements | Word]
+HOS feasibility (within duty window) [TMS-Requirements | Word]
+Carding/certification validity for pickup + delivery [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+Equipment compatibility: tank config, product compatibility, special constraints (e.g., dedicated jet, VRU restrictions) [TMS-Requirements | Word]
+Delivery windows (retain/runout) [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+
+Stage 1 — Travel Time & Service Time Modeling
+Required capabilities:
+
+Dynamic trip times (time-of-day/weather capable) [TMS-Requirements | Word], [Schedule O...-Dispatch) | OneNote]
+Mileage/routing integration (PC*Miler referenced; mapping provider integration) [Schedule O...-Dispatch) | OneNote]
+Dwell/service time by facility + commodity [TMS-Requirements | Word]
+Override mechanism for exceptions [Schedule O...-Dispatch) | OneNote]
+
+Implementation spec (system-agnostic):
+
+Maintain a time-dependent directed graph G(t)G(t)G(t) where edge weights are travel times.
+Maintain node service times slocation,commoditys_{location, commodity}slocation,commodity​.
+Provide deterministic + stochastic modes (optional): deterministic for dispatch; stochastic for what-if simulations.
+
+Stage 2 — Optimization Core (Primary Solver)
+Required outcome: assign and sequence orders per driver to maximize objective while respecting constraints.
+Acceptable implementations (any one, or hybrid):
+
+Mixed Integer Linear Programming (MILP) for assignment + sequencing (with subtour elimination)
+Constraint Programming (CP-SAT) for routing/scheduling constraints
+Large Neighborhood Search (LNS) / metaheuristics wrapped around MILP/CP for speed on big instances
+
+Canonical mathematical form (high-level):
+
+Decision variables:
+
+xo,d∈{0,1}x_{o,d} \in \{0,1\}xo,d​∈{0,1}: order ooo assigned to driver ddd
+yo1,o2,d∈{0,1}y_{o1,o2,d} \in \{0,1\}yo1,o2,d​∈{0,1}: order o2o2o2 follows o1o1o1 on driver ddd’s route
+tot_{o}to​: scheduled service start time for order ooo
+
+
+Objective (weighted sum; adjustable “levers” required):
+max⁡∑o,dxo,d⋅(Revenueo−Costo)−λrunout⋅RunoutRisk(o,to)−λempty⋅EmptyMiles−λlate⋅LatePenalty\max \sum_{o,d} x_{o,d}\cdot(\text{Revenue}_o - \text{Cost}_o)
+    - \lambda_{runout}\cdot \text{RunoutRisk}(o,t_o)
+    - \lambda_{empty}\cdot \text{EmptyMiles}
+    - \lambda_{late}\cdot \text{LatePenalty}maxo,d∑​xo,d​⋅(Revenueo​−Costo​)−λrunout​⋅RunoutRisk(o,to​)−λempty​⋅EmptyMiles−λlate​⋅LatePenalty
+Where λ\lambdaλ weights are controlled by optimizer profiles and market settings. [Schedule O...-Dispatch) | OneNote], [TMS-Requirements | Word]
+
+Hard constraints (must satisfy):
+
+Each order assigned to at most one driver or carrier bucket
+Time windows: retain/runout, terminal/site operating hours [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+Driver shift length and HOS rules [TMS-Requirements | Word]
+Equipment compatibility constraints (product, config, special rules) [TMS-Requirements | Word]
+Preload, milk run, split load feasibility rules where used [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+
+Stage 3 — Review, Explainability, and Locking
+Required:
+
+Mark optimized plans as “pending” until accepted [Gravitate...ence Guide | Word]
+Show utilization + loaded miles and list unassigned orders [Gravitate...ence Guide | Word], [TMS-Requirements | Word]
+Lock in-flight work to prevent accidental replans (unless user chooses) [Gravitate...ence Guide | Word]
+Persist rationale metadata (why assignment chosen, why an order unassigned)
+
+Stage 4 — Re-optimization / Disruption Handling
+Required:
+
+Re-run on subset quickly; reuse previous accepted results (warm-start) [Schedule O...-Dispatch) | OneNote]
+Apply time overrides for known disruptions (trip time overrides) [Schedule O...-Dispatch) | OneNote]
+
+
+9. Functional Requirements (FR)
+FR-1: Data Ingestion & Normalization
+
+Ingest all master + transactional inputs in Section 7 on a configured cadence (near-real-time for orders/positions; daily for master) [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+Validate mandatory fields and reject/flag bad records.
+
+FR-2: Assignment Generation (Core)
+
+Generate feasible assignment set and optimal schedule within runtime target benchmark. [Schedule O...-Dispatch) | OneNote]
+
+FR-3: Configurable Optimization Profiles
+
+Support market-level profiles including at least the three noted internally; allow change via upload/config. [Schedule O...-Dispatch) | OneNote]
+
+FR-4: Human-in-the-Loop Workflow
+
+Enable dispatchers to run optimization, review results, accept/reject, then push assignments into dispatch board. [Gravitate...ence Guide | Word]
+
+FR-5: Carrier Offload Recommendations
+
+Allow assignment of orders to third-party carriers and move those orders to carrier dispatch workflow. [Gravitate...ence Guide | Word], [TMS-Requirements | Word]
+
+FR-6: Audit Trail & Override Logging
+
+Log every manual override with user/time/reason, and preserve pre/post plan deltas. (Required for operational trust; aligns with “documented requirements and error-handling” gaps called out in internal retros.) [Truck Ops...etro & RCA | PowerPoint], [TMS-Requirements | Word]
+
+FR-7: Reporting Outputs
+
+Provide metrics required by internal reporting list: loaded miles, revenue per shift/driver/scheduler, retains/diverts/runouts, ethanol backhaul metrics, cost/margin, non-operating time, and order-level supply terminal/supplier attribution. [TMS-Requirements | Word]
+
+
+10. Non-Functional Requirements (NFR)
+NFR-1: Performance
+
+Support dispatch-grade interactive performance; internal requirements emphasize speed vs current system. [TMS-Requirements | Word]
+Optimization runtime target benchmark: minutes-scale (“3–5 minutes” cited for Gravitate auto-dispatch expectation). [Schedule O...-Dispatch) | OneNote]
+
+NFR-2: Security & Access Control
+
+SSO required; role-based vertical + horizontal security (region/location scoping). [TMS-Requirements | Word]
+
+NFR-3: Reliability & Observability
+
+Availability suitable for dispatch desks; track optimizer job status, failures, and data freshness.
+
+
+11. Outputs (What the Tool Produces)
+11.1 Primary Outputs
+
+Assignment plan: per driver shift, ordered list of tasks (pretrip, deadhead legs, load, drive, unload, swaps, preloads)
+Unassigned orders list with reasons (no carding, HOS infeasible, no compatible trailer config, etc.)
+Carrier assignment list for overflow, with priority ordering [Gravitate...ence Guide | Word], [TMS-Requirements | Word]
+
+11.2 Secondary Outputs (KPIs)
+
+Loaded miles vs empty miles %, utilization per driver, forecast service risk (runout exposure), revenue/cost per plan. [TMS-Requirements | Word], [Gravitate...ence Guide | Word]
+
+
+12. Dollar Value of Outcomes (Value Model)
+You asked for the dollar value of all outcomes. Internally, MPC already tracks “expected value” for logistics optimization initiatives (e.g., “1.7” million USD in Q3 and Q4 for 2026 expected value in one view). 
+However, your exact MPC lane economics, contract penalties, detention terms, and internal transfer pricing are not fully available in the accessible sources (some relevant documents are restricted by policy), so the SRD provides: [Program In..._Logistics | PowerPoint]
+
+Cited benchmark values (industry/public) and
+Exact formulas to compute MPC-specific dollars once you plug in MPC parameters.
+
+12.1 Economic Baselines (Benchmarks you can cite)
+
+Industry operating cost for a truck in 2024 averaged $2.260 per mile, with fuel $0.48 per mile (ATRI summary as reported by Fleet Maintenance). [fleetmaintenance.com]
+Detention costs are large: ATRI-estimated detention economic loss $15.1B annually (as quoted in multiple summaries), and drivers lose $11k–$19k per driver per year in uncompensated waiting time. [abltrucking.com], [fintruck.io]
+Detention pay rates commonly fall in $25–$100/hour ranges depending on contract and context. [otrsolutions.com]
+Driver turnover replacement cost averaged $8,234 per driver, range $2,243–$20,729 (UGPTI). [ugpti.org], [centerline...rivers.com]
+FMCSA civil penalty schedule: non-recordkeeping violations up to $19,246 per violation, recordkeeping up to $15,846, etc. [ecfr.gov]
+
+12.2 Outcome → Dollar Conversion (Exhaustive)
+Below are the primary economic levers tied to load-to-driver assignment decisions.
+Outcome A — Reduce Empty Miles (Deadhead)
+Mechanism: better pairing/sequencing reduces non-revenue miles.
+Dollar value formula (annual):
+Δ$=(ΔEmptyMiles)×(CostPerMile)\Delta \$ = (\Delta \text{EmptyMiles}) \times (\text{CostPerMile})Δ$=(ΔEmptyMiles)×(CostPerMile)
+Use cost-per-mile benchmark $2.260/mi (or MPC internal). [fleetmaintenance.com]
+Outcome B — Avoid Runouts / Late Deliveries
+Mechanism: optimizer prioritizes runout horizons and applies explicit runout cost (“levers”). 
+Dollar value formula: [Schedule O...-Dispatch) | OneNote], [TMS-Requirements | Word]
+Δ$=∑events(AvoidedPenalty+AvoidedExpediteCost+AvoidedLostMargin)\Delta \$ = \sum_{events} (\text{AvoidedPenalty} + \text{AvoidedExpediteCost} + \text{AvoidedLostMargin})Δ$=events∑​(AvoidedPenalty+AvoidedExpediteCost+AvoidedLostMargin)
+(Insert MPC contract penalties/retail impact rates.)
+Outcome C — Reduce Detention / Waiting Time
+Mechanism: better slotting/terminal selection and sequencing reduces dwell.
+Dollar value formula:
+Δ$=(ΔDetentionHours)×(DetentionRateCollected+ValueOfTruckTime)\Delta \$ = (\Delta \text{DetentionHours}) \times (\text{DetentionRateCollected} + \text{ValueOfTruckTime})Δ$=(ΔDetentionHours)×(DetentionRateCollected+ValueOfTruckTime)
+Detention rates commonly $25–$100/hr. 
+Macro impact benchmarks: detention losses and per-driver annual loss figures. [otrsolutions.com] [abltrucking.com], [fintruck.io]
+Outcome D — Increase Loaded Miles / Utilization
+Mechanism: schedules show utilization and loaded miles; optimizer designed to improve both. 
+Dollar value formula: [Gravitate...ence Guide | Word], [TMS-Requirements | Word], [Schedule O...-Dispatch) | OneNote]
+Δ$=(ΔLoadedMiles)×(NetMarginPerLoadedMile)\Delta \$ = (\Delta \text{LoadedMiles}) \times (\text{NetMarginPerLoadedMile})Δ$=(ΔLoadedMiles)×(NetMarginPerLoadedMile)
+Net margin uses TMIS-rated order revenue/cost (internal requirement). [TMS-Requirements | Word], [Rate Crude Orders | PowerPoint], [TMW Crude...ble Orders | AzureDevOps - Midstream]
+Outcome E — Reduce Dispatch Labor / Headcount Pressure
+Mechanism: automation reduces manual intervention; explicitly expected benefit. 
+Dollar value formula: [Logistics...One Pagers | PowerPoint], [Program In..._Logistics | PowerPoint]
+Δ$=(ΔSchedulerHours)×(LoadedLaborRate)\Delta \$ = (\Delta \text{SchedulerHours}) \times (\text{LoadedLaborRate})Δ$=(ΔSchedulerHours)×(LoadedLaborRate)
+Outcome F — Reduce Invoice Discrepancies / Rework
+Mechanism: correct assignment + rated orders + better data reduces discrepancies; explicitly noted inefficiency driver. 
+Dollar value formula: [Logistics...One Pagers | PowerPoint], [TMS-Requirements | Word]
+Δ$=(ΔDiscrepancyCount)×(AvgCostToResolve)\Delta \$ = (\Delta \text{DiscrepancyCount}) \times (\text{AvgCostToResolve})Δ$=(ΔDiscrepancyCount)×(AvgCostToResolve)
+Outcome G — Reduce Compliance Risk (HOS, recordkeeping)
+Mechanism: hard constraints prevent illegal schedules.
+Dollar value formula:
+Δ$=P(violation)×ExpectedPenalty\Delta \$ = P(\text{violation}) \times \text{ExpectedPenalty}Δ$=P(violation)×ExpectedPenalty
+Penalty schedule includes up to $19,246 per violation for non-recordkeeping violations and other maxima. [ecfr.gov]
+Outcome H — Reduce Driver Turnover / Churn (Secondary)
+Mechanism: fairer schedules, fewer bad days, improved predictability.
+Dollar value formula:
+Δ$=(ΔDriversReplaced)×8,234\Delta \$ = (\Delta \text{DriversReplaced}) \times 8{,}234Δ$=(ΔDriversReplaced)×8,234
+Using UGPTI average replacement cost $8,234 (range noted). [ugpti.org], [centerline...rivers.com]
+12.3 MPC-Specific Value Anchors (Internal references)
+
+The logistics optimization planning view lists “2026 Expected Value” entries (including a 1.7 million USD figure in Q3 and Q4 for expected value in one segment). [Program In..._Logistics | PowerPoint]
+The Logistics 2026 Budget One Pagers describes expected savings drivers (scheduler efficiency, reduced invoice discrepancies, reduced tool/consulting costs). [Logistics...One Pagers | PowerPoint], [Program In..._Logistics | PowerPoint]
+
+
+Note: Those internal decks establish that MPC already treats these categories as value-realizable; this SRD operationalizes the computation, but the exact MPC rates/penalties must be plugged in from Finance/Commercial systems or protected contract templates (some are not accessible in the snippets). [MPC Templa...bruary2026 | Word], [Logistics...One Pagers | PowerPoint]
+
+
+13. Acceptance Criteria (What “Solved” Means)
+A) Feasibility: 100% of accepted plans satisfy hard constraints (HOS, certifications, equipment, windows). 
+B) Runtime: meets minutes-scale dispatch need benchmark. 
+C) Plan Quality: improves at least two KPIs (loaded miles %, detention hours, runout events, empty miles). 
+D) Explainability: every assignment has a reason code; every unassigned order has a reason code.
+E) Adoption: dispatchers can run → review → accept/reject, and re-run iteratively. [TMS-Requirements | Word] [Schedule O...-Dispatch) | OneNote] [TMS-Requirements | Word], [Gravitate...ence Guide | Word] [Gravitate...ence Guide | Word], [Schedule O...-Dispatch) | OneNote]
+
+14. Appendices
+Appendix A — Minimal JSON Input Schema (Illustrative)
+(This is a specification suggestion; actual payloads depend on your data platform.)
+JSON{  "runId": "uuid",  "market": "string",  "planningHstart": "ISO-8601", "end": "ISO-8601"},  "drivers": [{"driverId":"", "shift":{"start":"","end":""}, "homeDepot":"", "hos":{"remainingDriveMin":0}, "certs":[] }],  "equipment": {"tractors":[{"tractorId":"","available":true}], "trailers":[{"trailerId":"","configId":"","productCompat":[]}]},  "orders": [{"orderId":"","pickup":"","deliveries":[{"siteId":"","window":{"earliest":"","latest":""}}], "products":[{"code":"","gallons":0}], "priority":{"runoutHours":0}}],  "travelTimes": [{"from":"","to":"","departTime":"","minutes":0, "miles":0}],  "serviceTimes": [{"location":"","commodity":"","minutes":0}],  "costs": {"costPerMile":2.26, "runoutPenalty":0, "detentionRatePerHour":75},  "policy": {"profile":"ETHANOL_OPTIMIZED_24H", "weights":{"revenue":1.0,"runout":5.0,"emptyMiles":2.0}}}``Show more lines
+Benchmarks like $2.260/mi and detention/hour ranges are documented above. [fleetmaintenance.com], [otrsolutions.com]
+
+One quick follow-up (strictly necessary to finalize the dollar section)
+If you paste any one of the following MPC parameters (even approximate), I can convert the value model into actual annual $ ranges for MPC:
+
+average fleet miles/year (or per region), and either internal cost per mile or target margin per load; or
+average monthly runout events + typical penalty/impact estimate.
+
+(With just one of those, the rest can stay benchmark-based.)

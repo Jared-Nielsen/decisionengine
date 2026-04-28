@@ -1,0 +1,277 @@
+Software Requirements Document (SRD)
+Asset Lifecycle Budget Forecasting Engine
+1. Executive Summary
+The Asset Lifecycle Budget Forecasting Engine is a decision-support system that predicts future capital and operational expenditures associated with hardware, software, and operating system refresh cycles across IT and OT environments. It uses asset metadata, vendor lifecycle data, historical spend, and refresh policies to generate accurate multi‑year budget forecasts.
+
+The goal is to eliminate emergency purchases, reduce unplanned downtime, and provide leadership with predictable, data‑driven budget planning.
+
+2. Problem Statement
+Oil & gas operations rely on aging infrastructure—firewalls, switches, servers, OT controllers, sensors, and monitoring systems. Many assets run past vendor support dates, creating:
+
+Emergency, high‑cost replacements
+
+Security vulnerabilities
+
+Compliance gaps
+
+Unplanned downtime
+
+Budget volatility
+
+Current forecasting is manual, spreadsheet‑driven, and reactive. The organization needs a predictive engine that continuously models lifecycle costs and refresh needs.
+
+3. Objectives
+Predict CAPEX and OPEX for the next 1, 3, and 5 years.
+
+Identify assets approaching EoL/EoS and estimate replacement cost.
+
+Provide scenario modeling (e.g., “What if we extend refresh cycles by 2 years?”).
+
+Integrate with existing monitoring tools (SolarWinds, SNMP, CMDB).
+
+Provide leadership dashboards for financial planning.
+
+Reduce emergency purchases by at least 40% within 12 months.
+
+4. Scope
+In Scope
+IT assets: firewalls, switches, routers, servers, storage
+
+OT assets: PLCs, RTUs, industrial switches, sensors
+
+Software licenses and OS versions
+
+Vendor lifecycle ingestion
+
+Budget forecasting models
+
+API integration with CMDB, procurement, and monitoring tools
+
+Dashboards and reporting
+
+Out of Scope
+Automated procurement
+
+Automated asset refresh execution
+
+Real‑time vulnerability scanning (but can ingest results)
+
+5. Stakeholders
+Lifecycle Management Team – primary users
+
+Cybersecurity Operations – risk alignment
+
+Network Operations – asset health and refresh cycles
+
+Finance – budget planning
+
+Procurement – sourcing and vendor negotiations
+
+OT Engineering – industrial asset lifecycle
+
+6. Functional Requirements
+6.1 Asset Inventory Integration
+Must ingest asset metadata from CMDB, SolarWinds, SNMP, spreadsheets, and manual uploads.
+
+Must normalize asset types, models, and lifecycle attributes.
+
+6.2 Vendor Lifecycle Data Integration
+Must ingest vendor EoL/EoS data from Cisco, Palo Alto, Microsoft, etc.
+
+Must automatically update lifecycle milestones monthly.
+
+6.3 Forecasting Engine
+Must calculate replacement year based on:
+
+Vendor EoL/EoS
+
+Asset age
+
+Refresh policy (e.g., 5‑year cycle)
+
+Performance degradation trends
+
+Must estimate replacement cost using:
+
+Historical purchase price
+
+Inflation index
+
+Vendor pricing trends
+
+Must generate CAPEX and OPEX projections for 1/3/5 years.
+
+6.4 Scenario Modeling
+Must allow users to simulate:
+
+Extending refresh cycles
+
+Accelerating refresh cycles
+
+Budget caps
+
+Vendor consolidation
+
+“Replace only high‑risk assets”
+
+6.5 Risk‑Weighted Forecasting
+Must incorporate:
+
+Vulnerability severity
+
+Exposure (internet‑facing, OT critical)
+
+Compliance requirements
+
+Failure probability
+
+6.6 Dashboards & Reporting
+Must provide:
+
+Asset aging heatmaps
+
+Budget curves over time
+
+EoL/EoS timelines
+
+High‑risk asset lists
+
+Exportable reports
+
+6.7 Notifications & Alerts
+Must alert when:
+
+Assets are within 12 months of EoL/EoS
+
+Forecasted budget exceeds thresholds
+
+High‑risk assets require accelerated refresh
+
+7. Non‑Functional Requirements
+7.1 Performance
+Must process 50,000+ assets within 5 minutes.
+
+7.2 Security
+Must comply with corporate cybersecurity policies.
+
+Must encrypt data at rest and in transit.
+
+7.3 Availability
+Must maintain 99.5% uptime.
+
+7.4 Scalability
+Must support growth to 250,000 assets.
+
+7.5 Auditability
+Must log all changes to asset data and forecasting assumptions.
+
+8. Data Model Requirements
+Asset Fields
+Asset ID
+
+Type (firewall, switch, PLC, etc.)
+
+Vendor
+
+Model
+
+Serial number
+
+Purchase date
+
+Install date
+
+Warranty expiration
+
+Vendor EoL/EoS dates
+
+Replacement cost
+
+Criticality rating
+
+Location (site, region, offshore/onshore)
+
+Financial Fields
+Historical purchase price
+
+Maintenance contract cost
+
+Forecasted replacement cost
+
+Depreciation schedule
+
+9. Architecture Overview
+The system will consist of:
+
+Data ingestion layer (CMDB, SNMP, SolarWinds, vendor feeds)
+
+Normalization & enrichment layer
+
+Forecasting engine (ML + rules‑based hybrid)
+
+Scenario modeling engine
+
+Visualization layer (Power BI, Grafana, or custom UI)
+
+API layer for integration with finance/procurement
+
+10. Risks & Mitigations
+Risk	Impact	Mitigation
+Incomplete asset inventory	High	Automated discovery + manual upload workflows
+Vendor lifecycle data gaps	Medium	API scraping + vendor portal integration
+Finance distrust of model	High	Transparent assumptions + audit logs
+OT assets with no refresh policy	Medium	Custom OT lifecycle templates
+Data quality issues	High	Data validation + cleansing rules
+
+
+11. KPIs
+Reduction in emergency purchases
+
+Forecast accuracy (target: ±10%)
+
+% of assets with complete lifecycle data
+
+% of assets forecasted 3+ years out
+
+Reduction in EoL/EoS assets in production
+
+Questions You Haven’t Thought to Ask (But Should)
+1. How will we handle assets with no vendor lifecycle data?
+OT vendors often don’t publish EoL.
+Solution: create “inferred lifecycle models” based on similar devices.
+
+2. How do we treat assets that cannot be replaced due to operational constraints?
+Some OT systems run 20+ years.
+Solution: introduce “non‑refreshable asset class” with alternative budgeting (e.g., spares, extended support).
+
+3. How do we handle inflation, supply chain delays, and vendor price volatility?
+Oil & gas is heavily impacted by supply chain swings.
+Solution: integrate inflation indices and vendor pricing trends.
+
+4. Should the engine model risk cost (e.g., cost of failure)?
+This is often more important than replacement cost.
+Solution: add “expected loss modeling” for high‑risk assets.
+
+5. How do we validate the model’s accuracy?
+Finance will challenge the numbers.
+Solution: back‑test against last 5 years of purchases.
+
+6. Should the engine recommend vendor consolidation?
+Multiple firewall vendors = higher cost.
+Solution: add “consolidation scenario modeling.”
+
+7. How do we handle assets purchased as bundles?
+Firewalls + subscriptions + support = complex cost structure.
+Solution: bundle‑aware cost modeling.
+
+8. Should the engine integrate with procurement lead times?
+Lead times can be 6–18 months.
+Solution: add “procurement delay modeling.”
+
+9. How do we handle assets with unknown purchase dates?
+Common in OT.
+Solution: infer age from serial number patterns or first‑seen date.
+
+10. Should the engine model labor cost for refresh activities?
+Often 30–50% of total cost.
+Solution: add labor cost templates by asset type.
