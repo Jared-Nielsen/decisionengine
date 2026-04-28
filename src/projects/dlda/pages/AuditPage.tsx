@@ -1,6 +1,6 @@
 import { useDLDAStore } from '../stores/useDLDAStore';
 import type { AuditAction } from '../types';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Download } from 'lucide-react';
 
 const ACTION_COLORS: Record<AuditAction, string> = {
   plan_accepted:     'bg-ok/20 text-ok',
@@ -12,6 +12,16 @@ const ACTION_COLORS: Record<AuditAction, string> = {
   driver_duty_change: 'bg-ink-700 text-slate-300',
 };
 
+const ACTION_PRINT_COLORS: Record<AuditAction, string> = {
+  plan_accepted:     '#d1fae5;color:#065f46',
+  plan_rejected:     '#fee2e2;color:#991b1b',
+  manual_assign:     '#fef3c7;color:#92400e',
+  manual_unassign:   '#fef3c7;color:#92400e',
+  override:          '#fef3c7;color:#92400e',
+  replan:            '#e0f2fe;color:#075985',
+  driver_duty_change: '#e5e7eb;color:#374151',
+};
+
 function fmt(iso: string): string {
   const d = new Date(iso);
   return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -19,6 +29,48 @@ function fmt(iso: string): string {
 
 export function AuditPage() {
   const auditLog = useDLDAStore((s) => s.auditLog);
+
+  function handleExportPdf() {
+    const rows = auditLog.map((entry) => {
+      const [bg, color] = ACTION_PRINT_COLORS[entry.action].split(';');
+      return `
+        <tr>
+          <td style="font-family:monospace;font-size:10px">${fmt(entry.timestamp)}</td>
+          <td><span style="display:inline-block;border-radius:3px;padding:1px 6px;font-size:9px;font-weight:700;background:${bg};${color}">${entry.action}</span></td>
+          <td style="font-family:monospace">${entry.orderId ?? '—'}</td>
+          <td>${entry.driverId ?? '—'}</td>
+          <td>${entry.userId}</td>
+          <td style="max-width:200px">${entry.reason ?? '—'}</td>
+        </tr>`;
+    }).join('');
+
+    const html = `
+      <style>
+        body { font-family: Arial, sans-serif; font-size: 11px; color: #1e1e2e; margin: 24px; }
+        h1 { font-size: 16px; margin: 0 0 4px; }
+        p.meta { font-size: 10px; color: #666; margin: 0 0 16px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #1e1e2e; color: #fff; text-align: left; padding: 6px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+        td { padding: 5px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        tr:nth-child(even) td { background: #f9fafb; }
+        @media print { body { margin: 0; } }
+      </style>
+      <h1>DLDA Audit Log</h1>
+      <p class="meta">Generated ${new Date().toLocaleString()} · ${auditLog.length} entries</p>
+      <table>
+        <thead><tr>
+          <th>Time</th><th>Action</th><th>Order</th><th>Driver</th><th>User</th><th>Reason</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+
+    const win = window.open('', '_blank');
+    if (!win) return;
+    win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>DLDA Audit Log</title></head><body>${html}</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 400);
+  }
 
   if (auditLog.length === 0) {
     return (
@@ -32,8 +84,18 @@ export function AuditPage() {
   return (
     <div className="flex flex-col gap-4 bg-ink-950 text-white p-6 min-h-full">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Audit Log</h1>
-        <span className="text-xs text-slate-400">{auditLog.length} entries</span>
+        <div>
+          <h1 className="text-lg font-semibold">Audit Log</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-slate-400">{auditLog.length} entries</span>
+          <button
+            onClick={handleExportPdf}
+            className="flex items-center gap-1 rounded-md border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-slate-300 hover:bg-ink-700"
+          >
+            <Download className="h-3.5 w-3.5" /> Export PDF
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded border border-ink-700">
