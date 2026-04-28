@@ -13,6 +13,7 @@ import {
   Activity,
   Keyboard,
   Plug,
+  Network,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { projectsById } from '@/projects/registry';
@@ -32,6 +33,7 @@ const PRIMARY: Section[] = [
 ];
 
 const SECONDARY: Section[] = [
+  { to: 'cdf-map',   label: 'Cognite CDF Map',   hint: 'Industrial data platform overview', icon: Network },
   { to: 'glossary',  label: 'Glossary',          hint: 'Domain terms',         icon: Library },
   { to: 'standards', label: 'Standards',         hint: 'API / ISO citations',  icon: ScrollText },
   { to: 'changelog', label: 'Changelog',         hint: 'Engine version notes', icon: History },

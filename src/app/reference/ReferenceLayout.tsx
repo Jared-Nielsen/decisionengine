@@ -16,6 +16,7 @@ const REF_TABS = [
   'formulas',
   'test-cases',
   'scoring',
+  'cdf-map',
   'glossary',
   'standards',
   'changelog',

@@ -41,7 +41,7 @@ export function DecisionsPage() {
         </p>
       </header>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 2xl:grid-cols-2">
         {stationCompressors.map((c) => {
           const ts = tasks.filter((t) => t.compressorId === c.id);
           const h = compressorHealth(c);
