@@ -1,9 +1,11 @@
 import type { ProjectManifest } from './types';
-import { compressorPdmProject } from './compressor-pdm';
-import { ipWatcherProject } from './ip-watcher';
-import { tagGapProject }        from './tag-gap';
-import { dldaProject }          from './dlda';
-import { iacGeneratorProject }  from './iac-generator';
+import { compressorPdmProject }      from './compressor-pdm';
+import { ipWatcherProject }          from './ip-watcher';
+import { tagGapProject }             from './tag-gap';
+import { assetLifecycleProject }     from './asset-lifecycle';
+import { iacGeneratorProject }       from './iac-generator';
+import { dldaProject }               from './dlda';
+import { patchingSchedulerProject }  from './patching-scheduler';
 
 /**
  * Add new sub-projects here. Each project provides its own layout, routes,
@@ -13,6 +15,10 @@ export const projects: ProjectManifest[] = [
   compressorPdmProject,
   ipWatcherProject,
   tagGapProject,
+  assetLifecycleProject,
+  iacGeneratorProject,
+  dldaProject,
+  patchingSchedulerProject,
 ];
 
 export const projectsById: Record<string, ProjectManifest> = Object.fromEntries(
