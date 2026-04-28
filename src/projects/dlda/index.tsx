@@ -8,7 +8,7 @@ import { AuditPage } from './pages/AuditPage';
 
 export const dldaProject: ProjectManifest = {
   id: 'dlda',
-  name: 'D150 · DLDA',
+  name: 'Driver Selection',
   codename: 'Dispatch Engine',
   description: 'Dynamic load-to-driver assignment optimizer for midstream trucking dispatch.',
   basePath: '/p/dlda',
