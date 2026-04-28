@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import {
   Plus, X, CalendarClock, ChevronDown, ChevronUp,
   Trash2, Send, CheckCircle2, AlertTriangle, Clock,
-  Zap, Building2, Info,
+  Zap, Building2, Info, CalendarRange,
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
 import type { NewWindowInput } from '../stores/usePatchingStore';
@@ -79,7 +79,91 @@ function ApproverDetail({ approvals }: { approvals: PatchWindow['approvals'] }) 
   );
 }
 
+// ── Reschedule inline form ────────────────────────────────────────────────────
+
+function RescheduleForm({
+  w,
+  onClose,
+}: {
+  w: PatchWindow;
+  onClose: () => void;
+}) {
+  const rescheduleWindow = usePatchingStore((s) => s.rescheduleWindow);
+  const [startDate, setStartDate]     = useState(w.startDate);
+  const [endDate, setEndDate]         = useState(w.endDate);
+  const [arrivalTime, setArrivalTime] = useState<ArrivalTime>(w.arrivalTime);
+  const [reason, setReason]           = useState('');
+  const [errors, setErrors]           = useState<Record<string, string>>({});
+
+  function handleSave() {
+    const e: Record<string, string> = {};
+    if (!startDate)                        e.start  = 'Start date required';
+    if (!endDate)                          e.end    = 'End date required';
+    if (startDate && endDate && endDate < startDate) e.end = 'End must be after start';
+    if (!reason.trim())                    e.reason = 'A reason for the change is required';
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    rescheduleWindow(w.id, { startDate, endDate, arrivalTime, changeReason: reason });
+    onClose();
+  }
+
+  return (
+    <div className="rounded-lg border border-warn-800/60 bg-warn-950/30 p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-warn-300 flex items-center gap-1.5">
+          <CalendarRange className="h-3.5 w-3.5" /> Propose Schedule Change
+        </p>
+        <button type="button" onClick={onClose} className="text-slate-500 hover:text-white">
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <p className="text-[11px] text-slate-500">
+        All six approver roles will be reset to pending and notified of the new dates.
+      </p>
+      <div className="grid grid-cols-3 gap-2">
+        <div>
+          <label className="mb-1 block text-[11px] text-slate-400">New Start Date</label>
+          <input type="date" className="input-field w-full text-sm" value={startDate}
+            onChange={(e) => setStartDate(e.target.value)} />
+          {errors.start && <p className="mt-0.5 text-[11px] text-danger-400">{errors.start}</p>}
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] text-slate-400">New End Date</label>
+          <input type="date" className="input-field w-full text-sm" value={endDate}
+            onChange={(e) => setEndDate(e.target.value)} />
+          {errors.end && <p className="mt-0.5 text-[11px] text-danger-400">{errors.end}</p>}
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] text-slate-400">Arrival</label>
+          <select className="input-field w-full text-sm" value={arrivalTime}
+            onChange={(e) => setArrivalTime(e.target.value as ArrivalTime)}>
+            <option value="AM">AM</option>
+            <option value="PM">PM</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label className="mb-1 block text-[11px] text-slate-400">Reason for change *</label>
+        <input className="input-field w-full text-sm" placeholder="e.g. Site conflict, vendor unavailable…"
+          value={reason} onChange={(e) => setReason(e.target.value)} />
+        {errors.reason && <p className="mt-0.5 text-[11px] text-danger-400">{errors.reason}</p>}
+      </div>
+      <div className="flex gap-2">
+        <button type="button" onClick={handleSave}
+          className="btn bg-warn-600 text-white hover:bg-warn-500 text-xs">
+          <CalendarRange className="h-3.5 w-3.5" /> Confirm Reschedule
+        </button>
+        <button type="button" onClick={onClose} className="btn-ghost text-xs">Cancel</button>
+      </div>
+    </div>
+  );
+}
+
 // ── Table row ─────────────────────────────────────────────────────────────────
+
+const RESCHEDULABLE: WindowStatus[] = [
+  'pending_approval', 'approved', 'scheduled', 'needs_reapproval',
+];
 
 function WindowRow({
   w,
@@ -90,7 +174,8 @@ function WindowRow({
   onDelete: () => void;
   onSubmit: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded]         = useState(false);
+  const [showReschedule, setReschedule] = useState(false);
 
   const start = new Date(w.startDate);
   const end   = new Date(w.endDate);
@@ -103,7 +188,7 @@ function WindowRow({
         <td className="px-4 py-3">
           <button
             type="button"
-            onClick={() => setExpanded((v) => !v)}
+            onClick={() => { setExpanded((v) => !v); setReschedule(false); }}
             className="text-slate-400 hover:text-white"
           >
             {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -142,21 +227,21 @@ function WindowRow({
         <td className="px-4 py-3">
           <div className="flex items-center gap-1">
             {w.status === 'draft' && (
-              <button
-                type="button"
-                onClick={onSubmit}
-                title="Submit for approval"
-                className="rounded p-1 text-accent-400 hover:bg-ink-700"
-              >
+              <button type="button" onClick={onSubmit} title="Submit for approval"
+                className="rounded p-1 text-accent-400 hover:bg-ink-700">
                 <Send className="h-3.5 w-3.5" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={onDelete}
-              title="Delete"
-              className="rounded p-1 text-slate-500 hover:bg-ink-700 hover:text-danger-400"
-            >
+            {RESCHEDULABLE.includes(w.status) && (
+              <button type="button"
+                onClick={() => { setExpanded(true); setReschedule((v) => !v); }}
+                title="Propose schedule change"
+                className={`rounded p-1 hover:bg-ink-700 ${showReschedule ? 'text-warn-400' : 'text-slate-500 hover:text-warn-400'}`}>
+                <CalendarRange className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button type="button" onClick={onDelete} title="Delete"
+              className="rounded p-1 text-slate-500 hover:bg-ink-700 hover:text-danger-400">
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -165,18 +250,23 @@ function WindowRow({
       {expanded && (
         <tr className="border-t border-ink-800 bg-ink-900/40">
           <td />
-          <td colSpan={10} className="px-4 pb-3 pt-1">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-500">
-              Approver Status
-            </p>
-            <ApproverDetail approvals={w.approvals} />
+          <td colSpan={10} className="px-4 pb-3 pt-2 space-y-3">
+            {showReschedule && (
+              <RescheduleForm w={w} onClose={() => setReschedule(false)} />
+            )}
+            <div>
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-500">
+                Approver Status
+              </p>
+              <ApproverDetail approvals={w.approvals} />
+            </div>
             {w.notes && (
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="text-xs text-slate-400">
                 <span className="font-medium text-slate-300">Notes: </span>{w.notes}
               </p>
             )}
             {w.chgNumber && (
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="text-xs text-ok-400">
                 <span className="font-medium text-slate-300">CHG: </span>{w.chgNumber}
               </p>
             )}

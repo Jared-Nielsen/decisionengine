@@ -46,6 +46,13 @@ export interface NewWindowInput {
   approverNames: Record<ApproverRole, string>;
 }
 
+export interface RescheduleInput {
+  startDate: string;
+  endDate: string;
+  arrivalTime: ArrivalTime;
+  changeReason: string;
+}
+
 interface State {
   windows: PatchWindow[];
   initialized: boolean;
@@ -57,6 +64,7 @@ interface State {
   submitForApproval: (id: string) => void;
   approveWindow: (id: string, role: ApproverRole, approverName: string, comment?: string) => void;
   rejectWindow: (id: string, role: ApproverRole, approverName: string, reason: string) => void;
+  rescheduleWindow: (id: string, input: RescheduleInput) => void;
   setStatus: (id: string, status: WindowStatus) => void;
 }
 
@@ -161,6 +169,33 @@ export const usePatchingStore = create<State>((set, get) => ({
       },
     };
     get().updateWindow(id, { approvals, status: 'needs_reapproval' });
+  },
+
+  rescheduleWindow(id, input) {
+    const w = get().windows.find((x) => x.id === id);
+    if (!w) return;
+    // Reset all approvals to pending; retain approver names so they don't need re-entry
+    const approvals = Object.fromEntries(
+      APPROVER_ROLES.map((role) => [
+        role,
+        {
+          role,
+          approverName: w.approvals[role].approverName,
+          status: 'pending' as const,
+          comment: input.changeReason
+            ? `Re-approval required: ${input.changeReason}`
+            : undefined,
+        },
+      ]),
+    ) as PatchWindow['approvals'];
+    get().updateWindow(id, {
+      startDate: input.startDate,
+      endDate: input.endDate,
+      arrivalTime: input.arrivalTime,
+      approvals,
+      approvalPct: 0,
+      status: 'needs_reapproval',
+    });
   },
 
   setStatus(id, status) {
