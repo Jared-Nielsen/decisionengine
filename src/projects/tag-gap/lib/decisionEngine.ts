@@ -131,14 +131,26 @@ export function groupMcore(results: TagGapResult[]): {
       };
       groups.push(group);
 
-      const perTagCost: CostEstimate = {
-        equipment: Math.round(mCoreCost.equipment / areaResults.length),
-        installation: Math.round(mCoreCost.installation / areaResults.length),
-        engineering: Math.round(mCoreCost.engineering / areaResults.length),
-        total: Math.round(mCoreCost.total / areaResults.length),
-      };
-      for (const r of areaResults) {
-        const entry = updatedMap.get(r.echoTag.id)!;
+      // Distribute mcore cost evenly; assign the rounding remainder to the first tag
+      // so that the per-tag totals always sum back to exactly mCoreCost.total.
+      const n = areaResults.length;
+      const baseEq  = Math.floor(mCoreCost.equipment    / n);
+      const baseIn  = Math.floor(mCoreCost.installation / n);
+      const baseEng = Math.floor(mCoreCost.engineering  / n);
+      const baseTot = Math.floor(mCoreCost.total        / n);
+      const remEq   = mCoreCost.equipment    - baseEq  * n;
+      const remIn   = mCoreCost.installation - baseIn  * n;
+      const remEng  = mCoreCost.engineering  - baseEng * n;
+      const remTot  = mCoreCost.total        - baseTot * n;
+      for (let i = 0; i < areaResults.length; i++) {
+        const entry = updatedMap.get(areaResults[i].echoTag.id)!;
+        const isFirst = i === 0;
+        const perTagCost: CostEstimate = {
+          equipment:    baseEq  + (isFirst ? remEq  : 0),
+          installation: baseIn  + (isFirst ? remIn  : 0),
+          engineering:  baseEng + (isFirst ? remEng : 0),
+          total:        baseTot + (isFirst ? remTot : 0),
+        };
         entry.finalDecision = 'mcore';
         entry.mcoreCost = perTagCost;
         entry.decisionReason = `Part of mcore group "${area}" — saves $${group.savings.toLocaleString()} vs individual instruments`;
@@ -156,26 +168,29 @@ export function summarize(results: TagGapResult[]) {
     (r) => r.echoTag.priority === 'must_have' && r.status === 'missing',
   ).length;
 
-  const totalInstrCost = results.reduce((sum, r) => {
-    if (r.finalDecision === 'instrumentation' && r.instrumentationCost) {
-      return sum + r.instrumentationCost.total;
-    }
-    return sum;
+  // All-instrumentation scenario: every missing non-skip tag gets its own instrument.
+  const totalInstrumentationCost = results.reduce((sum, r) => {
+    return r.instrumentationCost ? sum + r.instrumentationCost.total : sum;
   }, 0);
 
-  const totalMcoreCost = results.reduce((sum, r) => {
-    if (r.finalDecision === 'mcore' && r.mcoreCost) {
-      return sum + r.mcoreCost.total;
-    }
-    return sum;
+  // Recommended mixed approach: instrumentation-path tags + mcore group costs.
+  const recommendedInstrCost = results.reduce((sum, r) => {
+    return r.finalDecision === 'instrumentation' && r.instrumentationCost
+      ? sum + r.instrumentationCost.total
+      : sum;
+  }, 0);
+  const totalMcoreApproachCost = results.reduce((sum, r) => {
+    return r.finalDecision === 'mcore' && r.mcoreCost
+      ? sum + r.mcoreCost.total
+      : sum;
   }, 0);
 
   return {
     mustHaveTotal,
     mustHaveMissing,
-    totalInstrumentationCost: totalInstrCost,
-    totalMcoreApproachCost: totalMcoreCost,
-    recommendedApproachCost: totalInstrCost + totalMcoreCost,
+    totalInstrumentationCost,
+    totalMcoreApproachCost,
+    recommendedApproachCost: recommendedInstrCost + totalMcoreApproachCost,
   };
 }
 
