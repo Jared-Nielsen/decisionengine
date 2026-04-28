@@ -42,7 +42,7 @@ export function ForecastPage() {
           className="btn border border-ink-600 text-slate-300 hover:border-ink-500 hover:text-white"
         >
           <Download className="h-3.5 w-3.5" />
-          Export CSV
+          Export PDF
         </button>
       </div>
 
