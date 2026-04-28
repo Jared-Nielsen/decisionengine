@@ -11,6 +11,7 @@ jspm_packages/
 bower_components/
 
 # ─── Build output ─────────────────────────────────────────────────────────────
+.claude/
 dist/
 dist-ssr/
 build/
@@ -112,3 +113,6 @@ $RECYCLE.BIN/
 report.*.json
 
 # ─── Keep these patterns at the bottom so they aren't accidentally re-listed ──
+
+# Claude Code local config / memory
+.claude/
