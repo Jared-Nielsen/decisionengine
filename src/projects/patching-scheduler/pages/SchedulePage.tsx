@@ -429,6 +429,7 @@ function NewWindowModal({ onClose }: { onClose: () => void }) {
                 >
                   <option value="emerson_deltav">Emerson DeltaV</option>
                   <option value="aveva_wonderware">AVEVA Wonderware</option>
+                  <option value="foxboro">Foxboro</option>
                   <option value="both">Both</option>
                 </select>
               </div>
@@ -443,6 +444,7 @@ function NewWindowModal({ onClose }: { onClose: () => void }) {
                 <option value="microsoft_os">Microsoft OS</option>
                 <option value="emerson_deltav">Emerson / DeltaV</option>
                 <option value="aveva_wonderware">AVEVA / Wonderware</option>
+                <option value="foxboro">Foxboro</option>
                 <option value="multi_vendor">Multi-Vendor</option>
               </select>
             </div>

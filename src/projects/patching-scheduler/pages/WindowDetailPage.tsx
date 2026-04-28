@@ -459,6 +459,7 @@ export function WindowDetailPage() {
               {vendorGroup && <Field label="Vendor Group" value={vendorGroup.name} />}
               {siteConfig?.deltavVersion && <Field label="DeltaV Version" value={siteConfig.deltavVersion} />}
               {siteConfig?.wonderwareVersion && <Field label="Wonderware Version" value={siteConfig.wonderwareVersion} />}
+              {siteConfig?.foxboroVersion && <Field label="Foxboro Version" value={siteConfig.foxboroVersion} />}
               {w.notes && (
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-500">Notes</p>

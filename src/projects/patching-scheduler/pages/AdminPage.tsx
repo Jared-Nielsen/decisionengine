@@ -52,18 +52,24 @@ const BLANK_SITE: Omit<SiteConfig, 'id'> = {
 };
 
 function SitesTab() {
-  const { siteConfigs, addSite, updateSite, removeSite } = useAdminStore();
-  const [adding, setAdding]   = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [form, setForm]       = useState<Omit<SiteConfig, 'id'>>(BLANK_SITE);
+  const { siteConfigs, vendorGroups, addSite, updateSite, removeSite, updateVendorGroup } = useAdminStore();
+  const [adding, setAdding]         = useState(false);
+  const [editing, setEditing]       = useState<string | null>(null);
+  const [form, setForm]             = useState<Omit<SiteConfig, 'id'>>(BLANK_SITE);
   const [emailInput, setEmailInput] = useState('');
+  const [vendorId, setVendorId]     = useState('');
 
-  function openAdd() { setForm(BLANK_SITE); setEmailInput(''); setAdding(true); setEditing(null); }
+  function openAdd() {
+    setForm(BLANK_SITE); setEmailInput(''); setVendorId('');
+    setAdding(true); setEditing(null);
+  }
   function openEdit(s: SiteConfig) {
     setForm({ ...s }); setEmailInput(s.stakeholderEmails.join(', '));
     setEditing(s.id); setAdding(false);
+    const vg = vendorGroups.find((g) => g.siteIds.includes(s.id));
+    setVendorId(vg?.id ?? '');
   }
-  function close() { setAdding(false); setEditing(null); }
+  function close() { setAdding(false); setEditing(null); setVendorId(''); }
 
   function toggleSystem(v: SystemType) {
     setForm((f) => ({
@@ -74,12 +80,33 @@ function SitesTab() {
     }));
   }
 
+  function applyVendorAssignment(siteId: string, newVendorId: string) {
+    const prevVg = vendorGroups.find((g) => g.siteIds.includes(siteId));
+    if (prevVg && prevVg.id !== newVendorId) {
+      updateVendorGroup(prevVg.id, { siteIds: prevVg.siteIds.filter((id) => id !== siteId) });
+    }
+    if (newVendorId) {
+      const newVg = useAdminStore.getState().vendorGroups.find((g) => g.id === newVendorId);
+      if (newVg && !newVg.siteIds.includes(siteId)) {
+        updateVendorGroup(newVg.id, { siteIds: [...newVg.siteIds, siteId] });
+      }
+    }
+  }
+
   function save() {
     if (!form.name.trim()) return;
     const emails = emailInput.split(',').map((e) => e.trim()).filter(Boolean);
     const payload = { ...form, stakeholderEmails: emails };
-    if (adding)        { addSite(payload); }
-    else if (editing)  { updateSite(editing, payload); }
+    if (adding) {
+      addSite(payload);
+      if (vendorId) {
+        const newSite = useAdminStore.getState().siteConfigs.find((s) => s.name === payload.name);
+        if (newSite) applyVendorAssignment(newSite.id, vendorId);
+      }
+    } else if (editing) {
+      updateSite(editing, payload);
+      applyVendorAssignment(editing, vendorId);
+    }
     close();
   }
 
@@ -101,7 +128,7 @@ function SitesTab() {
       </div>
       <Field label="System Types">
         <div className="flex gap-2 flex-wrap">
-          {(['emerson_deltav', 'aveva_wonderware', 'both'] as SystemType[]).map((v) => (
+          {(['emerson_deltav', 'aveva_wonderware', 'foxboro', 'both'] as SystemType[]).map((v) => (
             <label key={v} className="flex cursor-pointer items-center gap-1.5">
               <input type="checkbox" className="accent-accent-500"
                 checked={form.systemTypes.includes(v)}
@@ -123,6 +150,22 @@ function SitesTab() {
             onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))} />
         </Field>
       </div>
+      <Field label="Supporting Vendor">
+        <select className="input-field w-full" value={vendorId}
+          onChange={(e) => setVendorId(e.target.value)}>
+          <option value="">— Unassigned —</option>
+          {vendorGroups.filter((g) => g.isActive).map((g) => (
+            <option key={g.id} value={g.id}>{g.name}</option>
+          ))}
+          {vendorGroups.filter((g) => !g.isActive).length > 0 && (
+            <optgroup label="Inactive">
+              {vendorGroups.filter((g) => !g.isActive).map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      </Field>
       <Field label="Stakeholder Emails (comma-separated)">
         <input className="input-field w-full" placeholder="ops@company.com, it@company.com"
           value={emailInput} onChange={(e) => setEmailInput(e.target.value)} />
@@ -140,6 +183,13 @@ function SitesTab() {
             <input className="input-field w-full" placeholder="e.g. InTouch 2020 R2"
               value={form.wonderwareVersion ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, wonderwareVersion: e.target.value || undefined }))} />
+          </Field>
+        )}
+        {(form.systemTypes.includes('foxboro') || form.systemTypes.includes('both')) && (
+          <Field label="Foxboro Version">
+            <input className="input-field w-full" placeholder="e.g. Foxboro Evo R3"
+              value={form.foxboroVersion ?? ''}
+              onChange={(e) => setForm((f) => ({ ...f, foxboroVersion: e.target.value || undefined }))} />
           </Field>
         )}
       </div>
@@ -166,14 +216,19 @@ function SitesTab() {
       {siteConfigs.length === 0 && !adding && (
         <p className="text-sm text-slate-500 italic">No sites configured yet.</p>
       )}
-      {siteConfigs.map((s) => (
-        <div key={s.id} className="space-y-2">
+      {siteConfigs.map((s) => {
+        const assignedVg = vendorGroups.find((g) => g.siteIds.includes(s.id));
+        return (
+          <div key={s.id} className="space-y-2">
           <div className="panel p-4 flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
               <p className="font-medium text-white">{s.name}</p>
               <p className="text-xs text-slate-500">
                 {ASSET_TYPE_LABELS[s.assetType]} · {s.systemTypes.map((t) => SYSTEM_TYPE_LABELS[t]).join(', ')}
               </p>
+              {assignedVg && (
+                <p className="text-xs text-accent-400">Vendor: {assignedVg.name}</p>
+              )}
               {s.snowAssignmentGroup && (
                 <p className="text-xs text-slate-500">CHG Group: {s.snowAssignmentGroup}</p>
               )}
@@ -182,6 +237,9 @@ function SitesTab() {
               )}
               {s.wonderwareVersion && (
                 <p className="text-xs text-slate-500">Wonderware: {s.wonderwareVersion}</p>
+              )}
+              {s.foxboroVersion && (
+                <p className="text-xs text-slate-500">Foxboro: {s.foxboroVersion}</p>
               )}
               {s.stakeholderEmails.length > 0 && (
                 <p className="text-xs text-slate-500 truncate">
@@ -202,7 +260,8 @@ function SitesTab() {
           </div>
           {editing === s.id && FormArea}
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

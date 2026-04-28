@@ -1,9 +1,10 @@
 export type AssetType = 'compressor_station' | 'gas_plant';
-export type SystemType = 'emerson_deltav' | 'aveva_wonderware' | 'both';
+export type SystemType = 'emerson_deltav' | 'aveva_wonderware' | 'foxboro' | 'both';
 export type PatchCategory =
   | 'microsoft_os'
   | 'emerson_deltav'
   | 'aveva_wonderware'
+  | 'foxboro'
   | 'multi_vendor';
 export type ArrivalTime = 'AM' | 'PM';
 
@@ -96,16 +97,18 @@ export const ASSET_TYPE_LABELS: Record<AssetType, string> = {
 };
 
 export const SYSTEM_TYPE_LABELS: Record<SystemType, string> = {
-  emerson_deltav: 'Emerson DeltaV',
+  emerson_deltav:   'Emerson DeltaV',
   aveva_wonderware: 'AVEVA Wonderware',
-  both: 'Both',
+  foxboro:          'Foxboro',
+  both:             'Both',
 };
 
 export const PATCH_CATEGORY_LABELS: Record<PatchCategory, string> = {
-  microsoft_os: 'Microsoft OS',
-  emerson_deltav: 'Emerson / DeltaV',
+  microsoft_os:     'Microsoft OS',
+  emerson_deltav:   'Emerson / DeltaV',
   aveva_wonderware: 'AVEVA / Wonderware',
-  multi_vendor: 'Multi-Vendor',
+  foxboro:          'Foxboro',
+  multi_vendor:     'Multi-Vendor',
 };
 
 // ── Audit log types ───────────────────────────────────────────────────────────
@@ -163,6 +166,7 @@ export interface SiteConfig {
   timezone: string;
   deltavVersion?: string;
   wonderwareVersion?: string;
+  foxboroVersion?: string;
   platformNotes?: string;
 }
 

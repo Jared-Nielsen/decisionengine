@@ -75,6 +75,9 @@ const COMPRESSOR_STATIONS = [
 const GAS_PLANTS = [
   'Cobb', 'Seneca', 'Sherwood', 'Bluestone', 'Smithburg', 'Harmon Creek',
   'Majorsville', 'Mobley', 'Cadiz Cryo', 'Cadiz Condensate', 'Hopedale', 'Houston',
+  'Tornado', 'Preakness 1', 'Hidalgo/Argo', 'Carthage East', 'Carthage West',
+  'McAllister', 'Elk City', 'Arapaho', 'Belfield', 'Robinson Lake', 'Fryburg',
+  'Siloam', 'Kenova', 'Langley',
 ];
 
 const DEFAULT_SITES: SiteConfig[] = [
@@ -136,6 +139,42 @@ const DEFAULT_VENDOR_GROUPS: VendorGroup[] = [
     contactPerson: 'Lisa Chen',
     contactEmail: 'lchen@controlsdynamics.com',
     notes: 'Multi-vendor support contractor for mixed DeltaV/Wonderware sites. Handles both platforms.',
+    isActive: true,
+  },
+  {
+    id: 'vg-ace',
+    name: 'ACE',
+    siteIds: [],
+    contactPerson: '',
+    contactEmail: '',
+    notes: '',
+    isActive: true,
+  },
+  {
+    id: 'vg-vinson',
+    name: 'Vinson (VPC)',
+    siteIds: [],
+    contactPerson: '',
+    contactEmail: '',
+    notes: '',
+    isActive: true,
+  },
+  {
+    id: 'vg-cornerstone',
+    name: 'Cornerstone',
+    siteIds: [],
+    contactPerson: '',
+    contactEmail: '',
+    notes: '',
+    isActive: true,
+  },
+  {
+    id: 'vg-schneider',
+    name: 'Schneider Electric',
+    siteIds: [],
+    contactPerson: '',
+    contactEmail: '',
+    notes: '',
     isActive: true,
   },
 ];
