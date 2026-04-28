@@ -3,6 +3,7 @@ import type { ProjectManifest } from '../types';
 import { IaCLayout } from './components/IaCLayout';
 import { GeneratorPage } from './pages/GeneratorPage';
 import { BlueprintsPage } from './pages/BlueprintsPage';
+import { ArchitecturePage } from './pages/ArchitecturePage';
 import { referenceManifest } from './reference';
 
 export const iacGeneratorProject: ProjectManifest = {
@@ -18,8 +19,9 @@ export const iacGeneratorProject: ProjectManifest = {
   defaultChild: 'generator',
   status: 'beta',
   routes: [
-    { path: 'generator',   element: <GeneratorPage /> },
-    { path: 'blueprints',  element: <BlueprintsPage /> },
+    { path: 'generator',    element: <GeneratorPage /> },
+    { path: 'blueprints',   element: <BlueprintsPage /> },
+    { path: 'architecture', element: <ArchitecturePage /> },
   ],
   reference: referenceManifest,
 };

@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom';
-import { Wand2, LayoutGrid } from 'lucide-react';
+import { Wand2, LayoutGrid, Network } from 'lucide-react';
 
 const NAV = [
-  { to: 'generator', label: 'IaC Generator', icon: Wand2 },
-  { to: 'blueprints', label: 'Blueprints', icon: LayoutGrid },
+  { to: 'generator',     label: 'IaC Generator',  icon: Wand2 },
+  { to: 'blueprints',    label: 'Blueprints',      icon: LayoutGrid },
+  { to: 'architecture',  label: 'Architecture',    icon: Network },
 ];
 
 export function IaCGeneratorSidebar() {
