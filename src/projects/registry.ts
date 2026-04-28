@@ -1,6 +1,7 @@
 import type { ProjectManifest } from './types';
-import { compressorPdmProject } from './compressor-pdm';
-import { tagGapProject }        from './tag-gap';
+import { compressorPdmProject }      from './compressor-pdm';
+import { tagGapProject }             from './tag-gap';
+import { patchingSchedulerProject }  from './patching-scheduler';
 
 /**
  * Add new sub-projects here. Each project provides its own layout, routes,
@@ -9,6 +10,7 @@ import { tagGapProject }        from './tag-gap';
 export const projects: ProjectManifest[] = [
   compressorPdmProject,
   tagGapProject,
+  patchingSchedulerProject,
 ];
 
 export const projectsById: Record<string, ProjectManifest> = Object.fromEntries(
