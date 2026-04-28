@@ -5,6 +5,7 @@ import { tagGapProject }        from './tag-gap';
 import { assetLifecycleProject } from './asset-lifecycle';
 import { dldaProject }          from './dlda';
 import { iacGeneratorProject }  from './iac-generator';
+import { evoProject }           from './evo';
 
 /**
  * Add new sub-projects here. Each project provides its own layout, routes,
@@ -16,7 +17,8 @@ export const projects: ProjectManifest[] = [
   tagGapProject,
   assetLifecycleProject,
   iacGeneratorProject,
-  dldaProject
+  dldaProject,
+  evoProject,
 ];
 
 export const projectsById: Record<string, ProjectManifest> = Object.fromEntries(

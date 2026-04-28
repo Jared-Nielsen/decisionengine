@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Download, Wrench, Cpu } from 'lucide-react';
 import { useTagGapStore } from '../stores/useTagGapStore';
-import { exportCompressorGapCsv, exportAllSitesCsv, downloadCsv } from '../lib/reportExporter';
+import { exportCompressorGapPdf, exportAllSitesPdf } from '../lib/reportExporter';
 import type { TagGapResult } from '../types';
 
 export function RecommendationsPage() {
@@ -23,14 +23,11 @@ export function RecommendationsPage() {
 
   function handleExportCompressor() {
     if (!site || !compressor) return;
-    downloadCsv(
-      `gap-analysis-${site.name}-${compressor.name}.csv`.replace(/\s+/g, '_'),
-      exportCompressorGapCsv(site, compressor),
-    );
+    exportCompressorGapPdf(site, compressor);
   }
 
   function handleExportAll() {
-    downloadCsv('echo-gap-all-sites.csv', exportAllSitesCsv(sites));
+    exportAllSitesPdf(sites);
   }
 
   return (
@@ -48,14 +45,14 @@ export function RecommendationsPage() {
             disabled={!compressor?.analysisComplete}
             className="flex items-center gap-1 rounded-md border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-slate-300 hover:bg-ink-700 disabled:opacity-40"
           >
-            <Download className="h-3.5 w-3.5" /> Export CSV
+            <Download className="h-3.5 w-3.5" /> Export PDF
           </button>
           <button
             onClick={handleExportAll}
             disabled={sites.length === 0}
             className="flex items-center gap-1 rounded-md bg-accent-500 px-3 py-1.5 text-xs font-medium text-ink-950 hover:bg-accent-400 disabled:opacity-40"
           >
-            <Download className="h-3.5 w-3.5" /> Export All Sites
+            <Download className="h-3.5 w-3.5" /> Export All Sites (PDF)
           </button>
         </div>
       </div>
