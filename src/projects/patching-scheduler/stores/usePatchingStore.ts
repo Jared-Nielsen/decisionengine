@@ -9,8 +9,9 @@ import type {
   PatchCategory,
   ArrivalTime,
 } from '../types';
-import { APPROVER_ROLES } from '../types';
+import { APPROVER_ROLES, ROLE_LABELS } from '../types';
 import { useAuditStore } from './useAuditStore';
+import { useAdminStore } from './useAdminStore';
 import type { AuditEventType } from '../types';
 
 const IDB_KEY = 'patching-scheduler-v1';
@@ -80,6 +81,9 @@ interface State {
   rejectWindow: (id: string, role: ApproverRole, approverName: string, reason: string) => void;
   rescheduleWindow: (id: string, input: RescheduleInput) => void;
   setStatus: (id: string, status: WindowStatus, actor?: string, chgNumber?: string) => void;
+  sendOverdueNotifications: () => void;
+  loadDemoData: () => void;
+  clearAllData: () => void;
 }
 
 async function persist(windows: PatchWindow[]) {
@@ -94,8 +98,8 @@ export const usePatchingStore = create<State>((set, get) => ({
     if (get().initialized) return;
     const saved = await idbGet<PatchWindow[]>(IDB_KEY);
     set({ windows: saved ?? [], initialized: true });
-    // Initialise audit store in parallel so retention purge runs on startup
     void useAuditStore.getState().initialize();
+    get().sendOverdueNotifications();
   },
 
   createWindow(input) {
@@ -162,7 +166,8 @@ export const usePatchingStore = create<State>((set, get) => ({
 
   submitForApproval(id) {
     const w = get().windows.find((x) => x.id === id);
-    get().updateWindow(id, { status: 'pending_approval' });
+    const now = new Date().toISOString();
+    get().updateWindow(id, { status: 'pending_approval', submittedAt: now });
     if (w) {
       audit({
         windowId: id, site: w.site,
@@ -286,5 +291,229 @@ export const usePatchingStore = create<State>((set, get) => ({
         detail: `${w.status} → ${status}`,
       });
     }
+  },
+
+  sendOverdueNotifications() {
+    const { reminderHours, escalationHours } = useAdminStore.getState().escalationConfig;
+    const now = new Date();
+    const PENDING: WindowStatus[] = ['pending_approval', 'needs_reapproval'];
+    let anyChanged = false;
+
+    const updated = get().windows.map((w) => {
+      if (!PENDING.includes(w.status)) return w;
+      const ref = w.submittedAt ?? w.updatedAt;
+      const hoursSince = (now.getTime() - new Date(ref).getTime()) / 3_600_000;
+      let windowChanged = false;
+      const approvals = { ...w.approvals };
+
+      APPROVER_ROLES.forEach((role) => {
+        const rec = approvals[role];
+        if (rec.status !== 'pending') return;
+        let next = { ...rec };
+        if (hoursSince >= reminderHours && !rec.reminderSentAt) {
+          next = { ...next, reminderSentAt: now.toISOString() };
+          windowChanged = true;
+          audit({
+            windowId: w.id, site: w.site, eventType: 'reminder',
+            actor: 'system', role,
+            detail: `Reminder email sent to ${ROLE_LABELS[role]} after ${Math.round(hoursSince)}h pending`,
+          });
+        }
+        if (hoursSince >= escalationHours && !rec.escalationSentAt) {
+          next = { ...next, escalationSentAt: now.toISOString() };
+          windowChanged = true;
+          audit({
+            windowId: w.id, site: w.site, eventType: 'escalation',
+            actor: 'system', role,
+            detail: `Escalation email sent to ${ROLE_LABELS[role]} manager after ${Math.round(hoursSince)}h pending`,
+          });
+        }
+        approvals[role] = next;
+      });
+
+      if (windowChanged) {
+        anyChanged = true;
+        return { ...w, approvals };
+      }
+      return w;
+    });
+
+    if (anyChanged) {
+      set({ windows: updated });
+      void persist(updated);
+    }
+  },
+
+  loadDemoData() {
+    const now = new Date('2026-04-28T09:00:00.000Z');
+    const iso = (d: Date) => d.toISOString();
+    const daysAgo = (n: number) => iso(new Date(now.getTime() - n * 86_400_000));
+    const daysOut = (n: number) => iso(new Date(now.getTime() + n * 86_400_000)).slice(0, 16);
+
+    const mkApprovals = (overrides: Partial<Record<ApproverRole, Partial<PatchWindow['approvals'][ApproverRole]>>>): PatchWindow['approvals'] =>
+      Object.fromEntries(
+        APPROVER_ROLES.map((role) => [
+          role,
+          { role, approverName: '', status: 'pending' as const, ...overrides[role] },
+        ]),
+      ) as PatchWindow['approvals'];
+
+    const windows: PatchWindow[] = [
+      // 1. Shaw — pending, 4/6 approved, submitted 96h ago
+      {
+        id: 'demo-shaw-01',
+        site: 'Shaw', assetType: 'compressor_station', systemType: 'emerson_deltav',
+        patchCategory: 'microsoft_os', arrivalTime: 'AM', controllerFlash: false,
+        startDate: daysOut(16), endDate: daysOut(17),
+        vendorEngineer: 'Alex Porter', contactNumber: '(724) 555-0192',
+        notes: 'Q2 Windows Server security rollup — DCS workstations and historian only.',
+        status: 'pending_approval', approvalPct: 67,
+        submittedAt: daysAgo(4), createdAt: daysAgo(5), updatedAt: daysAgo(4),
+        approvals: mkApprovals({
+          IT:               { approverName: 'Jennifer Walsh',  status: 'approved', decidedAt: daysAgo(3) },
+          IE:               { approverName: 'Marcus Torres',   status: 'approved', decidedAt: daysAgo(3) },
+          planner_scheduler:{ approverName: 'Sarah Kim',       status: 'approved', decidedAt: daysAgo(2) },
+          operations:       { approverName: 'Robert Chen',     status: 'pending' },
+          field_support:    { approverName: 'Lisa Montgomery', status: 'pending' },
+          cyber_engineer:   { approverName: 'Derek Nash',      status: 'approved', decidedAt: daysAgo(1) },
+        }),
+      },
+      // 2. Cobb — fully approved & scheduled, CHG linked
+      {
+        id: 'demo-cobb-01',
+        site: 'Cobb', assetType: 'gas_plant', systemType: 'aveva_wonderware',
+        patchCategory: 'aveva_wonderware', arrivalTime: 'AM', controllerFlash: false,
+        startDate: daysOut(5), endDate: daysOut(6),
+        vendorEngineer: 'Tanaka Engineering', contactNumber: '(304) 555-0147',
+        notes: 'AVEVA System Platform SP3 cumulative patch bundle.',
+        status: 'scheduled', approvalPct: 100, chgNumber: 'CHG0042891',
+        submittedAt: daysAgo(10), createdAt: daysAgo(11), updatedAt: daysAgo(2),
+        approvals: mkApprovals({
+          IT:               { approverName: 'Jennifer Walsh',  status: 'approved', decidedAt: daysAgo(9) },
+          IE:               { approverName: 'Marcus Torres',   status: 'approved', decidedAt: daysAgo(8) },
+          planner_scheduler:{ approverName: 'Sarah Kim',       status: 'approved', decidedAt: daysAgo(8) },
+          operations:       { approverName: 'Robert Chen',     status: 'approved', decidedAt: daysAgo(7) },
+          field_support:    { approverName: 'Lisa Montgomery', status: 'approved', decidedAt: daysAgo(6) },
+          cyber_engineer:   { approverName: 'Derek Nash',      status: 'approved', decidedAt: daysAgo(6) },
+        }),
+      },
+      // 3. Royal Oak — needs_reapproval (I&E rejected), submitted 144h ago → escalation due
+      {
+        id: 'demo-royaloak-01',
+        site: 'Royal Oak', assetType: 'compressor_station', systemType: 'emerson_deltav',
+        patchCategory: 'emerson_deltav', arrivalTime: 'PM', controllerFlash: true,
+        startDate: daysOut(22), endDate: daysOut(23),
+        vendorEngineer: 'Controls Dynamics Inc', contactNumber: '(412) 555-0238',
+        notes: 'Emerson DeltaV controller firmware update — includes brief controller flash. Outage window confirmed with operations.',
+        status: 'needs_reapproval', approvalPct: 0,
+        submittedAt: daysAgo(6), createdAt: daysAgo(7), updatedAt: daysAgo(5),
+        approvals: mkApprovals({
+          IE: {
+            approverName: 'Marcus Torres', status: 'rejected',
+            decidedAt: daysAgo(5),
+            comment: 'Updated patch manifest required from Emerson before I can approve. Current manifest is missing controller version details.',
+          },
+        }),
+      },
+      // 4. Harmon Creek — OVERDUE (start date was yesterday), 0/6, submitted 120h ago → escalation due
+      {
+        id: 'demo-harmoncreek-01',
+        site: 'Harmon Creek', assetType: 'gas_plant', systemType: 'aveva_wonderware',
+        patchCategory: 'microsoft_os', arrivalTime: 'AM', controllerFlash: false,
+        startDate: daysOut(-1), endDate: daysOut(0),
+        vendorEngineer: 'NovaTech Solutions', contactNumber: '(304) 555-0183',
+        notes: 'Critical security patch — CVE-2026-11847. Vendor flagged as high priority.',
+        status: 'pending_approval', approvalPct: 0,
+        submittedAt: daysAgo(5), createdAt: daysAgo(6), updatedAt: daysAgo(5),
+        approvals: mkApprovals({
+          IT:               { approverName: 'Jennifer Walsh' },
+          IE:               { approverName: 'Marcus Torres' },
+          planner_scheduler:{ approverName: 'Sarah Kim' },
+          operations:       { approverName: 'Robert Chen' },
+          field_support:    { approverName: 'Lisa Montgomery' },
+          cyber_engineer:   { approverName: 'Derek Nash' },
+        }),
+      },
+      // 5. Fulton — pending, 1/6 approved, submitted 30h ago → reminder due only
+      {
+        id: 'demo-fulton-01',
+        site: 'Fulton', assetType: 'compressor_station', systemType: 'emerson_deltav',
+        patchCategory: 'microsoft_os', arrivalTime: 'AM', controllerFlash: false,
+        startDate: daysOut(9), endDate: daysOut(10),
+        vendorEngineer: 'Emerson Automation', contactNumber: '(724) 555-0121',
+        notes: 'Monthly patch cycle — Windows Server 2022 cumulative update.',
+        status: 'pending_approval', approvalPct: 17,
+        submittedAt: iso(new Date(now.getTime() - 30 * 3_600_000)),
+        createdAt: daysAgo(2), updatedAt: iso(new Date(now.getTime() - 30 * 3_600_000)),
+        approvals: mkApprovals({
+          IT:               { approverName: 'Jennifer Walsh',  status: 'approved', decidedAt: iso(new Date(now.getTime() - 28 * 3_600_000)) },
+          IE:               { approverName: 'Marcus Torres' },
+          planner_scheduler:{ approverName: 'Sarah Kim' },
+          operations:       { approverName: 'Robert Chen' },
+          field_support:    { approverName: 'Lisa Montgomery' },
+          cyber_engineer:   { approverName: 'Derek Nash' },
+        }),
+      },
+      // 6. Seneca — completed, 2 weeks ago
+      {
+        id: 'demo-seneca-01',
+        site: 'Seneca', assetType: 'gas_plant', systemType: 'aveva_wonderware',
+        patchCategory: 'aveva_wonderware', arrivalTime: 'AM', controllerFlash: false,
+        startDate: daysAgo(14), endDate: daysAgo(13),
+        vendorEngineer: 'Aveva Field Services', contactNumber: '(304) 555-0165',
+        notes: 'AVEVA Historian and InTouch HMI patch bundle.',
+        status: 'completed', approvalPct: 100, chgNumber: 'CHG0041876',
+        submittedAt: daysAgo(24), createdAt: daysAgo(25), updatedAt: daysAgo(13),
+        approvals: mkApprovals({
+          IT:               { approverName: 'Jennifer Walsh',  status: 'approved', decidedAt: daysAgo(22) },
+          IE:               { approverName: 'Marcus Torres',   status: 'approved', decidedAt: daysAgo(21) },
+          planner_scheduler:{ approverName: 'Sarah Kim',       status: 'approved', decidedAt: daysAgo(20) },
+          operations:       { approverName: 'Robert Chen',     status: 'approved', decidedAt: daysAgo(19) },
+          field_support:    { approverName: 'Lisa Montgomery', status: 'approved', decidedAt: daysAgo(18) },
+          cyber_engineer:   { approverName: 'Derek Nash',      status: 'approved', decidedAt: daysAgo(17) },
+        }),
+      },
+      // 7. Lowry — draft, 4 weeks out
+      {
+        id: 'demo-lowry-01',
+        site: 'Lowry', assetType: 'compressor_station', systemType: 'emerson_deltav',
+        patchCategory: 'multi_vendor', arrivalTime: 'PM', controllerFlash: false,
+        startDate: daysOut(28), endDate: daysOut(30),
+        vendorEngineer: 'Field Engineering Group', contactNumber: '',
+        notes: 'Multi-vendor patch window — DeltaV + Windows. Awaiting final patch list from vendor.',
+        status: 'draft', approvalPct: 0,
+        createdAt: daysAgo(1), updatedAt: daysAgo(1),
+        approvals: mkApprovals({}),
+      },
+      // 8. McMichael — 100% approved, controller flash, ready to schedule
+      {
+        id: 'demo-mcmichael-01',
+        site: 'McMichael', assetType: 'compressor_station', systemType: 'emerson_deltav',
+        patchCategory: 'emerson_deltav', arrivalTime: 'AM', controllerFlash: true,
+        startDate: daysOut(7), endDate: daysOut(8),
+        vendorEngineer: 'Emerson Field Services', contactNumber: '(412) 555-0267',
+        notes: 'DeltaV controller firmware v14.3.1 — requires 15-min controller flash window.',
+        status: 'approved', approvalPct: 100,
+        submittedAt: daysAgo(5), createdAt: daysAgo(6), updatedAt: daysAgo(1),
+        approvals: mkApprovals({
+          IT:               { approverName: 'Jennifer Walsh',  status: 'approved', decidedAt: daysAgo(4) },
+          IE:               { approverName: 'Marcus Torres',   status: 'approved', decidedAt: daysAgo(4) },
+          planner_scheduler:{ approverName: 'Sarah Kim',       status: 'approved', decidedAt: daysAgo(3) },
+          operations:       { approverName: 'Robert Chen',     status: 'approved', decidedAt: daysAgo(2) },
+          field_support:    { approverName: 'Lisa Montgomery', status: 'approved', decidedAt: daysAgo(2) },
+          cyber_engineer:   { approverName: 'Derek Nash',      status: 'approved', decidedAt: daysAgo(1) },
+        }),
+      },
+    ];
+
+    set({ windows });
+    void persist(windows);
+    get().sendOverdueNotifications();
+  },
+
+  clearAllData() {
+    set({ windows: [] });
+    void persist([]);
+    useAuditStore.getState().clearAll();
   },
 }));

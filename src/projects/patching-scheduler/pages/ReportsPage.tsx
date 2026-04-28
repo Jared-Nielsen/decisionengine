@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   FileBarChart2, Download, CheckCircle2, AlertTriangle,
-  Clock, CalendarRange, FileText, ShieldCheck, Trash2,
+  Clock, CalendarRange, FileText, ShieldCheck, Trash2, Printer,
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
 import { useAuditStore } from '../stores/useAuditStore';
@@ -60,6 +60,100 @@ function exportCSV(windows: PatchWindow[]) {
 }
 
 // ── Approval certificate modal ────────────────────────────────────────────────
+
+function printCertificate(w: PatchWindow) {
+  const fmt = (s: string) =>
+    new Date(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const fmtTs = (s?: string) =>
+    s ? new Date(s).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+
+  const approvalRows = APPROVER_ROLES.map((role) => {
+    const rec = w.approvals[role];
+    const decision =
+      rec.status === 'approved' ? '✓ Approved' :
+      rec.status === 'rejected' ? '✗ Rejected' :
+      '⋯ Pending';
+    const decisionColor =
+      rec.status === 'approved' ? '#166534' :
+      rec.status === 'rejected' ? '#991b1b' : '#854d0e';
+    return `<tr>
+      <td>${ROLE_LABELS[role]}</td>
+      <td>${rec.approverName || '—'}</td>
+      <td style="color:${decisionColor};font-weight:600">${decision}</td>
+      <td>${fmtTs(rec.decidedAt)}</td>
+      ${rec.comment ? `<td style="font-style:italic;color:#555">${rec.comment}</td>` : '<td>—</td>'}
+    </tr>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Approval Certificate — ${w.site}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #111; padding: 40px 48px; max-width: 780px; margin: 0 auto; }
+    .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #888; font-weight: 700; }
+    h1 { font-size: 22px; margin: 4px 0 2px; }
+    .subtitle { color: #555; font-size: 13px; margin-bottom: 24px; }
+    .section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #888; font-weight: 700; border-bottom: 1px solid #ddd; padding-bottom: 4px; margin: 20px 0 10px; }
+    .field-grid { display: grid; grid-template-columns: 160px 1fr; gap: 4px 12px; }
+    .field-label { color: #666; }
+    table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    th { background: #f4f4f4; text-align: left; padding: 6px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #555; border: 1px solid #ddd; }
+    td { padding: 6px 8px; border: 1px solid #ddd; vertical-align: top; }
+    tr:nth-child(even) td { background: #fafafa; }
+    .stamp { margin-top: 24px; padding: 14px 16px; border: 2px solid #166534; border-radius: 6px; background: #f0fdf4; }
+    .stamp p { color: #166534; font-size: 13px; line-height: 1.5; }
+    .footer { margin-top: 32px; font-size: 11px; color: #aaa; border-top: 1px solid #eee; padding-top: 12px; }
+    @media print { @page { margin: 0.5in; } }
+  </style>
+</head>
+<body>
+  <p class="label">OT Patch Scheduling &amp; Approval Portal — Approval Certificate</p>
+  <h1>${w.site}</h1>
+  <p class="subtitle">${ASSET_TYPE_LABELS[w.assetType]} · ${SYSTEM_TYPE_LABELS[w.systemType]} · ${PATCH_CATEGORY_LABELS[w.patchCategory]}</p>
+
+  <p class="section-title">Patch Window Details</p>
+  <div class="field-grid">
+    <span class="field-label">Proposed Start</span><span>${fmt(w.startDate)}</span>
+    <span class="field-label">Proposed End</span><span>${fmt(w.endDate)}</span>
+    <span class="field-label">Arrival Time</span><span>${w.arrivalTime}</span>
+    <span class="field-label">Controller Flash</span><span>${w.controllerFlash ? 'Yes — brief process interruption required' : 'No'}</span>
+    <span class="field-label">Vendor Engineer</span><span>${w.vendorEngineer || '—'}</span>
+    <span class="field-label">Contact Number</span><span>${w.contactNumber || '—'}</span>
+    <span class="field-label">ServiceNow CHG</span><span>${w.chgNumber || 'Not yet assigned'}</span>
+    <span class="field-label">Overall Status</span><span>${STATUS_LABELS[w.status]}</span>
+  </div>
+
+  <p class="section-title">Approval Record (${w.approvalPct}% complete)</p>
+  <table>
+    <thead><tr><th>Role</th><th>Approver</th><th>Decision</th><th>Date / Time</th><th>Comment</th></tr></thead>
+    <tbody>${approvalRows}</tbody>
+  </table>
+
+  ${w.notes ? `<p class="section-title">Notes / Scope</p><p>${w.notes}</p>` : ''}
+
+  ${w.approvalPct === 100 ? `
+  <div class="stamp">
+    <p><strong>✓ All Required Approvals Collected</strong><br/>
+    This certificate serves as the official record of stakeholder approval and communication
+    for the above OT patch window, in accordance with company change management policy.</p>
+  </div>` : ''}
+
+  <div class="footer">
+    Generated by PatchDesk · ${new Date().toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+  </div>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank', 'width=860,height=700');
+  if (!win) return;
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 400);
+}
 
 function CertificateModal({ w, onClose }: { w: PatchWindow; onClose: () => void }) {
   const fmtDate = (s: string) =>
@@ -195,6 +289,13 @@ function CertificateModal({ w, onClose }: { w: PatchWindow; onClose: () => void 
 
         <div className="flex justify-end gap-2 border-t border-ink-700 px-6 py-4">
           <button type="button" onClick={onClose} className="btn-ghost">Close</button>
+          <button
+            type="button"
+            onClick={() => printCertificate(w)}
+            className="btn-primary text-sm"
+          >
+            <Printer className="h-4 w-4" /> Print / Save as PDF
+          </button>
         </div>
       </div>
     </div>
@@ -234,6 +335,8 @@ const EVENT_COLORS: Record<AuditEventType, string> = {
   chg_linked:             'text-accent-400',
   status_changed:         'text-slate-300',
   window_deleted:         'text-danger-300',
+  reminder:               'text-warn-400',
+  escalation:             'text-danger-400',
 };
 
 function exportAuditCSV(entries: ReturnType<typeof useAuditStore.getState>['entries']) {

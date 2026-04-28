@@ -33,6 +33,8 @@ export interface ApprovalRecord {
   status: ApprovalStatus;
   decidedAt?: string;
   comment?: string;
+  reminderSentAt?: string;
+  escalationSentAt?: string;
 }
 
 export interface PatchWindow {
@@ -52,6 +54,7 @@ export interface PatchWindow {
   approvals: Record<ApproverRole, ApprovalRecord>;
   approvalPct: number;
   chgNumber?: string;
+  submittedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -114,7 +117,9 @@ export type AuditEventType =
   | 'rescheduled'
   | 'chg_linked'
   | 'status_changed'
-  | 'window_deleted';
+  | 'window_deleted'
+  | 'reminder'
+  | 'escalation';
 
 export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   window_created:          'Window Created',
@@ -126,6 +131,8 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   chg_linked:              'CHG Linked',
   status_changed:          'Status Changed',
   window_deleted:          'Window Deleted',
+  reminder:                'Reminder Email Sent',
+  escalation:              'Escalation Email Sent',
 };
 
 export interface AuditEntry {

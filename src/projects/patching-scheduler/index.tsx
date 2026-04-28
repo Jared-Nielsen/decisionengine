@@ -1,11 +1,12 @@
 import { CalendarClock } from 'lucide-react';
 import type { ProjectManifest } from '../types';
-import { PatchingSchedulerLayout } from './components/PatchingSchedulerLayout';
-import { DashboardPage } from './pages/DashboardPage';
-import { SchedulePage }  from './pages/SchedulePage';
-import { ApprovalsPage } from './pages/ApprovalsPage';
-import { ReportsPage }   from './pages/ReportsPage';
-import { AdminPage }     from './pages/AdminPage';
+import { PatchingSchedulerLayout }  from './components/PatchingSchedulerLayout';
+import { DashboardPage }     from './pages/DashboardPage';
+import { SchedulePage }      from './pages/SchedulePage';
+import { ApprovalsPage }     from './pages/ApprovalsPage';
+import { ReportsPage }       from './pages/ReportsPage';
+import { AdminPage }         from './pages/AdminPage';
+import { WindowDetailPage }  from './pages/WindowDetailPage';
 
 export const patchingSchedulerProject: ProjectManifest = {
   id: 'patching-scheduler',
@@ -20,10 +21,11 @@ export const patchingSchedulerProject: ProjectManifest = {
   defaultChild: 'dashboard',
   status: 'beta',
   routes: [
-    { path: 'dashboard', element: <DashboardPage /> },
-    { path: 'schedule',  element: <SchedulePage /> },
-    { path: 'approvals', element: <ApprovalsPage /> },
-    { path: 'reports',   element: <ReportsPage /> },
-    { path: 'admin',     element: <AdminPage /> },
+    { path: 'dashboard',    element: <DashboardPage /> },
+    { path: 'schedule',     element: <SchedulePage /> },
+    { path: 'approvals',    element: <ApprovalsPage /> },
+    { path: 'reports',      element: <ReportsPage /> },
+    { path: 'admin',        element: <AdminPage /> },
+    { path: 'windows/:id',  element: <WindowDetailPage /> },
   ],
 };

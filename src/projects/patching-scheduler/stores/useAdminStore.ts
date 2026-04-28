@@ -61,6 +61,45 @@ function defaultTemplates(): Record<EmailEventType, EmailTemplate> {
   return Object.fromEntries(entries) as Record<EmailEventType, EmailTemplate>;
 }
 
+// ── Default site seed data ────────────────────────────────────────────────────
+
+const COMPRESSOR_STATIONS = [
+  'Dryer', 'Fulton', 'Brigich', 'Johnson', 'Welling', 'McMichael', 'Timberlake',
+  'Shaw', 'Lowry', 'Hoskins', 'Royal Oak', 'Trillith', 'Three Brothers', 'Godwin',
+  'Baker', 'Tupta Day', 'Smith', 'Down Homes', 'Stewart', 'Imperial', 'Cibus Ranch',
+  'Redd', 'Carpenter', 'Larew', 'Arrowhead', 'Yoder', 'Humphrey', 'Tri-County',
+  'Barnsville', 'Morristown', 'Harrison West', 'Lake', 'Friendship', 'Morelli',
+  'Cameron', 'Holmes',
+];
+
+const GAS_PLANTS = [
+  'Cobb', 'Seneca', 'Sherwood', 'Bluestone', 'Smithburg', 'Harmon Creek',
+  'Majorsville', 'Mobley', 'Cadiz Cryo', 'Cadiz Condensate', 'Hopedale', 'Houston',
+];
+
+const DEFAULT_SITES: SiteConfig[] = [
+  ...COMPRESSOR_STATIONS.map((name) => ({
+    id: `site-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
+    name,
+    assetType: 'compressor_station' as AssetType,
+    systemTypes: ['emerson_deltav'] as SystemType[],
+    defaultApprovers: {},
+    stakeholderEmails: [],
+    snowAssignmentGroup: 'OT-Controls',
+    timezone: 'America/New_York',
+  })),
+  ...GAS_PLANTS.map((name) => ({
+    id: `site-${name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
+    name,
+    assetType: 'gas_plant' as AssetType,
+    systemTypes: ['aveva_wonderware'] as SystemType[],
+    defaultApprovers: {},
+    stakeholderEmails: [],
+    snowAssignmentGroup: 'OT-Controls',
+    timezone: 'America/New_York',
+  })),
+];
+
 const DEFAULT_SNOW: ServiceNowConfig = {
   instanceUrl: '',
   username: '',
@@ -126,12 +165,14 @@ export const useAdminStore = create<State>((set, get) => ({
     const saved = await idbGet<PersistedAdmin>(IDB_KEY);
     if (saved) {
       set({
-        siteConfigs: saved.siteConfigs ?? [],
+        siteConfigs: saved.siteConfigs ?? DEFAULT_SITES,
         userConfigs: saved.userConfigs ?? [],
         emailTemplates: { ...defaultTemplates(), ...saved.emailTemplates },
         snowConfig: { ...DEFAULT_SNOW, ...saved.snowConfig },
         escalationConfig: { ...DEFAULT_ESCALATION, ...saved.escalationConfig },
       });
+    } else {
+      set({ siteConfigs: DEFAULT_SITES });
     }
     set({ initialized: true });
   },

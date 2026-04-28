@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Plus, X, CalendarClock, ChevronDown, ChevronUp,
   Trash2, Send, CheckCircle2, AlertTriangle, Clock,
-  Zap, Building2, Info, CalendarRange,
+  Zap, Building2, Info, CalendarRange, ExternalLink,
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
+import { useAdminStore } from '../stores/useAdminStore';
 import type { NewWindowInput } from '../stores/usePatchingStore';
 import type {
   PatchWindow, WindowStatus, ApproverRole,
@@ -56,7 +58,7 @@ function ApprovalBar({ pct, approvals }: { pct: number; approvals: PatchWindow['
 
 // ── Row expand: approver detail ────────────────────────────────────────────────
 
-function ApproverDetail({ approvals }: { approvals: PatchWindow['approvals'] }) {
+function ApproverDetail({ approvals, controllerFlash }: { approvals: PatchWindow['approvals']; controllerFlash: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-1.5 pt-1 sm:grid-cols-3">
       {APPROVER_ROLES.map((role) => {
@@ -65,12 +67,23 @@ function ApproverDetail({ approvals }: { approvals: PatchWindow['approvals'] }) 
           rec.status === 'approved' ? <CheckCircle2 className="h-3.5 w-3.5 text-ok-400" /> :
           rec.status === 'rejected' ? <AlertTriangle className="h-3.5 w-3.5 text-danger-400" /> :
           <Clock className="h-3.5 w-3.5 text-slate-500" />;
+        const ieHighlight = controllerFlash && role === 'IE';
         return (
-          <div key={role} className="flex items-center gap-1.5 rounded-md bg-ink-800 px-2 py-1">
+          <div
+            key={role}
+            className={`flex items-center gap-1.5 rounded-md px-2 py-1 ${
+              ieHighlight ? 'bg-ok-950/60 border border-ok-700' : 'bg-ink-800'
+            }`}
+          >
             {icon}
-            <span className="text-xs text-slate-300">{ROLE_LABELS[role]}</span>
+            <span className={`text-xs ${ieHighlight ? 'font-semibold text-ok-300' : 'text-slate-300'}`}>
+              {ROLE_LABELS[role]}
+            </span>
+            {ieHighlight && <Zap className="h-3 w-3 text-ok-400 shrink-0" />}
             {rec.approverName && (
-              <span className="ml-auto text-[10px] text-slate-500 truncate">{rec.approverName}</span>
+              <span className={`ml-auto text-[10px] truncate ${ieHighlight ? 'text-ok-400' : 'text-slate-500'}`}>
+                {rec.approverName}
+              </span>
             )}
           </div>
         );
@@ -205,9 +218,9 @@ function WindowRow({
           <p className="text-xs text-slate-500">{w.arrivalTime}</p>
         </td>
         <td className="px-4 py-3 text-sm text-slate-300">{fmt(end)}</td>
-        <td className="px-4 py-3">
+        <td className={`px-4 py-3 ${w.controllerFlash ? 'bg-danger-950/70' : ''}`}>
           {w.controllerFlash ? (
-            <span className="pill bg-warn-900/50 text-warn-300 border border-warn-700 text-[11px]">
+            <span className="pill bg-danger-800 text-danger-200 border border-danger-600 text-[11px] font-semibold">
               <Zap className="h-3 w-3" /> Yes
             </span>
           ) : (
@@ -226,6 +239,13 @@ function WindowRow({
         </td>
         <td className="px-4 py-3">
           <div className="flex items-center gap-1">
+            <Link
+              to={`../windows/${w.id}`}
+              title="View detail"
+              className="rounded p-1 text-slate-500 hover:bg-ink-700 hover:text-accent-400"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
             {w.status === 'draft' && (
               <button type="button" onClick={onSubmit} title="Submit for approval"
                 className="rounded p-1 text-accent-400 hover:bg-ink-700">
@@ -258,7 +278,7 @@ function WindowRow({
               <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-500">
                 Approver Status
               </p>
-              <ApproverDetail approvals={w.approvals} />
+              <ApproverDetail approvals={w.approvals} controllerFlash={w.controllerFlash} />
             </div>
             {w.notes && (
               <p className="text-xs text-slate-400">
@@ -296,6 +316,8 @@ const EMPTY_FORM: NewWindowInput = {
 
 function NewWindowModal({ onClose }: { onClose: () => void }) {
   const createWindow = usePatchingStore((s) => s.createWindow);
+  const { siteConfigs, initialize: initAdmin } = useAdminStore();
+  useEffect(() => { void initAdmin(); }, [initAdmin]);
   const [form, setForm] = useState<NewWindowInput>(EMPTY_FORM);
   const [errors, setErrors] = useState<Partial<Record<keyof NewWindowInput, string>>>({});
 
@@ -316,9 +338,15 @@ function NewWindowModal({ onClose }: { onClose: () => void }) {
     return Object.keys(e).length === 0;
   }
 
-  function handleSave(_andSubmit: boolean) {
+  function handleSave(andSubmit: boolean) {
     if (!validate()) return;
     createWindow(form);
+    if (andSubmit) {
+      // createWindow always starts as draft; submitForApproval stamps submittedAt and transitions status
+      const store = usePatchingStore.getState();
+      const created = store.windows[store.windows.length - 1];
+      if (created) store.submitForApproval(created.id);
+    }
     onClose();
   }
 
@@ -344,13 +372,38 @@ function NewWindowModal({ onClose }: { onClose: () => void }) {
               Site & System
             </p>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Site Name *</label>
-              <input
+              <label className="mb-1 block text-xs text-slate-400">Site *</label>
+              <select
                 className="input-field w-full"
-                placeholder="e.g. Permian Basin Station 4"
                 value={form.site}
-                onChange={(e) => set('site', e.target.value)}
-              />
+                onChange={(e) => {
+                  const cfg = siteConfigs.find((s) => s.name === e.target.value);
+                  setForm((f) => ({
+                    ...f,
+                    site: e.target.value,
+                    assetType: cfg?.assetType ?? f.assetType,
+                  }));
+                  setErrors((er) => ({ ...er, site: undefined }));
+                }}
+              >
+                <option value="">— Select a site —</option>
+                {siteConfigs.filter((s) => s.assetType === 'compressor_station').length > 0 && (
+                  <optgroup label="Compressor Stations">
+                    {siteConfigs
+                      .filter((s) => s.assetType === 'compressor_station')
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+                  </optgroup>
+                )}
+                {siteConfigs.filter((s) => s.assetType === 'gas_plant').length > 0 && (
+                  <optgroup label="Gas Plants">
+                    {siteConfigs
+                      .filter((s) => s.assetType === 'gas_plant')
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+                  </optgroup>
+                )}
+              </select>
               {errors.site && <p className="mt-1 text-xs text-danger-400">{errors.site}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -498,20 +551,33 @@ function NewWindowModal({ onClose }: { onClose: () => void }) {
                 <span className="text-[10px] text-slate-500">Optional — enter names or leave blank</span>
               </div>
             </div>
+            {form.controllerFlash && (
+              <div className="flex items-center gap-2 rounded-md border border-ok-700 bg-ok-950/40 px-3 py-2">
+                <Zap className="h-3.5 w-3.5 shrink-0 text-ok-400" />
+                <p className="text-xs text-ok-300">
+                  Controller Flash requires an <strong>I&amp;E escort</strong> — assign an I&amp;E approver below.
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
-              {APPROVER_ROLES.map((role) => (
-                <div key={role}>
-                  <label className="mb-1 block text-xs text-slate-400">{ROLE_LABELS[role]}</label>
-                  <input
-                    className="input-field w-full"
-                    placeholder="Approver name"
-                    value={form.approverNames[role]}
-                    onChange={(e) =>
-                      set('approverNames', { ...form.approverNames, [role]: e.target.value })
-                    }
-                  />
-                </div>
-              ))}
+              {APPROVER_ROLES.map((role) => {
+                const ieHighlight = form.controllerFlash && role === 'IE';
+                return (
+                  <div key={role}>
+                    <label className={`mb-1 block text-xs ${ieHighlight ? 'font-semibold text-ok-300' : 'text-slate-400'}`}>
+                      {ROLE_LABELS[role]}{ieHighlight && ' *'}
+                    </label>
+                    <input
+                      className={`input-field w-full ${ieHighlight ? 'border-ok-600 bg-ok-950/30 text-ok-100 placeholder-ok-700 focus:border-ok-500 focus:ring-ok-500/20' : ''}`}
+                      placeholder="Approver name"
+                      value={form.approverNames[role]}
+                      onChange={(e) =>
+                        set('approverNames', { ...form.approverNames, [role]: e.target.value })
+                      }
+                    />
+                  </div>
+                );
+              })}
             </div>
           </section>
 
@@ -563,12 +629,14 @@ export function SchedulePage() {
   const { windows, initialize, deleteWindow, submitForApproval } = usePatchingStore();
   const [showForm, setShowForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState<WindowStatus | 'all'>('all');
+  const [assetFilter, setAssetFilter] = useState<AssetType | 'all'>('all');
   const [search, setSearch] = useState('');
 
   useEffect(() => { void initialize(); }, [initialize]);
 
   const filtered = windows.filter((w) => {
     if (statusFilter !== 'all' && w.status !== statusFilter) return false;
+    if (assetFilter !== 'all' && w.assetType !== assetFilter) return false;
     if (search && !w.site.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
@@ -592,11 +660,27 @@ export function SchedulePage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <input
-          className="input-field w-52"
+          className="input-field w-48"
           placeholder="Search site…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <div className="flex gap-1">
+          {(['all', 'compressor_station', 'gas_plant'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setAssetFilter(t)}
+              className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                assetFilter === t
+                  ? 'bg-accent-500 text-ink-950'
+                  : 'bg-ink-800 text-slate-400 hover:bg-ink-700 hover:text-white'
+              }`}
+            >
+              {t === 'all' ? 'All types' : t === 'compressor_station' ? 'Compressor' : 'Gas Plant'}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap gap-1">
           {STATUS_FILTERS.map((s) => (
             <button

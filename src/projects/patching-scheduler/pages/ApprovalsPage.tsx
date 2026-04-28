@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import {
   CheckCircle2, AlertTriangle, Clock, CheckSquare,
   ThumbsUp, ThumbsDown, X, ExternalLink, Zap,
+  Bell, BellRing,
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
+import { useSessionStore, APPROVER_PERSONAS } from '../stores/useSessionStore';
 import type { PatchWindow, ApproverRole } from '../types';
 import {
   APPROVER_ROLES, ROLE_LABELS, STATUS_LABELS,
@@ -22,6 +24,7 @@ function RoleRow({
   active,
   onOpen,
   onClose,
+  ieEscortRequired,
 }: {
   windowId: string;
   role: ApproverRole;
@@ -29,6 +32,7 @@ function RoleRow({
   active: ActiveForm;
   onOpen: (mode: 'approve' | 'reject') => void;
   onClose: () => void;
+  ieEscortRequired?: boolean;
 }) {
   const { approveWindow, rejectWindow } = usePatchingStore();
   const [name, setName]       = useState(rec.approverName);
@@ -67,9 +71,13 @@ function RoleRow({
     rec.status === 'rejected' ? <AlertTriangle className="h-4 w-4 shrink-0 text-danger-400" /> :
     <Clock className="h-4 w-4 shrink-0 text-slate-500" />;
 
+  const hasEscalation = rec.status === 'pending' && !!rec.escalationSentAt;
+  const hasReminder   = rec.status === 'pending' && !!rec.reminderSentAt && !rec.escalationSentAt;
+
   const rowBg =
-    rec.status === 'approved' ? 'border-ok-800/50 bg-ok-950/30'   :
-    rec.status === 'rejected' ? 'border-danger-800/50 bg-danger-950/30' :
+    rec.status === 'approved'             ? 'border-ok-800/50 bg-ok-950/30'        :
+    rec.status === 'rejected'             ? 'border-danger-800/50 bg-danger-950/30' :
+    ieEscortRequired && role === 'IE'     ? 'border-ok-700 bg-ok-950/40'           :
     'border-ink-700 bg-ink-800/60';
 
   return (
@@ -78,7 +86,16 @@ function RoleRow({
       <div className="flex items-center gap-3 px-3 py-2.5">
         {statusIcon}
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-slate-200">{ROLE_LABELS[role]}</p>
+          <div className="flex items-center gap-1.5">
+            <p className={`text-sm font-medium ${ieEscortRequired && role === 'IE' ? 'text-ok-300' : 'text-slate-200'}`}>
+              {ROLE_LABELS[role]}
+            </p>
+            {ieEscortRequired && role === 'IE' && (
+              <span className="flex items-center gap-0.5 rounded px-1 py-0.5 bg-ok-900/60 text-[9px] font-semibold text-ok-400 border border-ok-800">
+                <Zap className="h-2.5 w-2.5" /> ESCORT REQUIRED
+              </span>
+            )}
+          </div>
           {rec.approverName && (
             <p className="text-xs text-slate-500 truncate">{rec.approverName}</p>
           )}
@@ -91,6 +108,18 @@ function RoleRow({
           )}
           {rec.comment && (
             <p className="mt-0.5 text-[11px] italic text-slate-400">"{rec.comment}"</p>
+          )}
+          {hasEscalation && (
+            <p className="mt-0.5 flex items-center gap-1 text-[10px] text-danger-400">
+              <BellRing className="h-3 w-3" />
+              Escalation sent{rec.escalationSentAt ? ` · ${new Date(rec.escalationSentAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}
+            </p>
+          )}
+          {hasReminder && (
+            <p className="mt-0.5 flex items-center gap-1 text-[10px] text-warn-400">
+              <Bell className="h-3 w-3" />
+              Reminder sent{rec.reminderSentAt ? ` · ${new Date(rec.reminderSentAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}
+            </p>
           )}
         </div>
 
@@ -214,8 +243,21 @@ function RoleRow({
 function WindowCard({ w }: { w: PatchWindow }) {
   const { setStatus } = usePatchingStore();
   const [activeForm, setActiveForm] = useState<ActiveForm>(null);
-  const [chgInput, setChgInput]   = useState('');
+  const [chgInput, setChgInput]     = useState('');
   const [showChgForm, setShowChgForm] = useState(false);
+  const [chgCreating, setChgCreating] = useState(false);
+  const [chgCreated,  setChgCreated]  = useState<string | null>(null);
+
+  function simulateChgCreation() {
+    setChgCreating(true);
+    setChgCreated(null);
+    const chg = `CHG00${Math.floor(Math.random() * 90_000) + 10_000}`;
+    setTimeout(() => {
+      setStatus(w.id, 'scheduled', 'coordinator', chg);
+      setChgCreating(false);
+      setChgCreated(chg);
+    }, 1600);
+  }
 
   const approvedCount  = APPROVER_ROLES.filter((r) => w.approvals[r].status === 'approved').length;
   const rejectedCount  = APPROVER_ROLES.filter((r) => w.approvals[r].status === 'rejected').length;
@@ -298,21 +340,40 @@ function WindowCard({ w }: { w: PatchWindow }) {
               <CheckCircle2 className="h-5 w-5 text-ok-400 shrink-0" />
               <p className="font-medium text-ok-300">All approvals received — ready to schedule</p>
             </div>
-            {!showChgForm ? (
+            {chgCreated ? (
+              <div className="flex items-center gap-2 rounded-md border border-ok-700 bg-ok-900/30 px-3 py-2">
+                <CheckCircle2 className="h-4 w-4 text-ok-400 shrink-0" />
+                <p className="text-sm font-semibold text-ok-300">
+                  ServiceNow CHG created: <span className="font-mono">{chgCreated}</span>
+                </p>
+              </div>
+            ) : !showChgForm ? (
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowChgForm(true)}
-                  className="btn bg-ok-700 text-white hover:bg-ok-600 text-xs"
+                  onClick={simulateChgCreation}
+                  disabled={chgCreating}
+                  className="btn bg-ok-700 text-white hover:bg-ok-600 text-xs disabled:opacity-60"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" /> Mark Scheduled + Enter CHG #
+                  {chgCreating ? (
+                    <><span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" /> Creating CHG…</>
+                  ) : (
+                    <><ExternalLink className="h-3.5 w-3.5" /> Auto-Create ServiceNow CHG</>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowChgForm(true)}
+                  className="btn-ghost text-xs border border-ink-600"
+                >
+                  Enter CHG # manually
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatus(w.id, 'scheduled', 'coordinator')}
-                  className="btn-ghost text-xs border border-ink-600"
+                  className="btn-ghost text-xs"
                 >
-                  Mark as Scheduled (no CHG)
+                  No CHG
                 </button>
               </div>
             ) : (
@@ -324,18 +385,11 @@ function WindowCard({ w }: { w: PatchWindow }) {
                   onChange={(e) => setChgInput(e.target.value)}
                 />
                 <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSchedule}
-                    className="btn bg-ok-700 text-white hover:bg-ok-600 text-xs"
-                  >
+                  <button type="button" onClick={handleSchedule}
+                    className="btn bg-ok-700 text-white hover:bg-ok-600 text-xs">
                     Confirm &amp; Schedule
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowChgForm(false)}
-                    className="btn-ghost text-xs"
-                  >
+                  <button type="button" onClick={() => setShowChgForm(false)} className="btn-ghost text-xs">
                     Cancel
                   </button>
                 </div>
@@ -355,6 +409,7 @@ function WindowCard({ w }: { w: PatchWindow }) {
               active={activeForm?.role === role ? activeForm : null}
               onOpen={(mode) => setActiveForm({ role, mode })}
               onClose={() => setActiveForm(null)}
+              ieEscortRequired={w.controllerFlash}
             />
           ))}
         </div>
@@ -400,22 +455,39 @@ function CompletedRow({ w }: { w: PatchWindow }) {
 
 export function ApprovalsPage() {
   const { windows, initialize } = usePatchingStore();
+  const { persona } = useSessionStore();
   useEffect(() => { void initialize(); }, [initialize]);
 
-  const active    = windows.filter((w) =>
+  const isApproverRole = (APPROVER_PERSONAS as string[]).includes(persona);
+  const role = isApproverRole ? persona as ApproverRole : null;
+
+  const needsAction = windows.filter((w) =>
     w.status === 'pending_approval' || w.status === 'needs_reapproval',
   );
+
+  // When an approver persona is active, only show windows where that role is still pending
+  const active = role
+    ? needsAction.filter((w) => w.approvals[role].status === 'pending')
+    : needsAction;
+
   const approved  = windows.filter((w) => w.status === 'approved');
   const scheduled = windows.filter((w) =>
     w.status === 'scheduled' || w.status === 'in_progress' || w.status === 'completed',
   );
 
+  // Approver-role windows that are pending but not assigned to this role
+  const otherPending = role ? needsAction.filter((w) => w.approvals[role].status !== 'pending') : [];
+
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-xl font-semibold text-white">Approvals</h1>
+        <h1 className="text-xl font-semibold text-white">
+          {role ? `${role === 'IE' ? 'I&E' : role === 'IT' ? 'IT' : role.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())} Inbox` : 'Approvals'}
+        </h1>
         <p className="mt-1 text-sm text-slate-400">
-          Six roles must approve each patch window before it can be scheduled.
+          {role
+            ? `Showing patch windows awaiting your approval as ${role === 'IE' ? 'I&E' : role === 'IT' ? 'IT' : role.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}.`
+            : 'Six roles must approve each patch window before it can be scheduled.'}
         </p>
       </div>
 
@@ -423,10 +495,15 @@ export function ApprovalsPage() {
       {active.length === 0 && approved.length === 0 ? (
         <div className="panel p-10 text-center">
           <CheckSquare className="mx-auto h-12 w-12 text-ink-600" />
-          <p className="mt-4 font-medium text-slate-300">No pending approvals</p>
+          <p className="mt-4 font-medium text-slate-300">
+            {role ? 'No items waiting on you' : 'No pending approvals'}
+          </p>
           <p className="mt-1 text-sm text-slate-500">
-            Submit a patch window for approval from the{' '}
-            <Link to="../schedule" className="text-accent-400 hover:underline">Schedule</Link> page.
+            {role
+              ? 'All caught up — nothing needs your approval right now.'
+              : <>Submit a patch window for approval from the{' '}
+                  <Link to="../schedule" className="text-accent-400 hover:underline">Schedule</Link> page.</>
+            }
           </p>
         </div>
       ) : (
@@ -434,6 +511,20 @@ export function ApprovalsPage() {
           {[...active, ...approved].map((w) => (
             <WindowCard key={w.id} w={w} />
           ))}
+        </div>
+      )}
+
+      {/* Windows waiting on other roles (approver inbox context) */}
+      {role && otherPending.length > 0 && (
+        <div className="panel">
+          <p className="border-b border-ink-700 px-4 py-3 text-sm font-medium text-slate-400">
+            Waiting on other approvers ({otherPending.length})
+          </p>
+          <ul className="divide-y divide-ink-800">
+            {otherPending.map((w) => (
+              <CompletedRow key={w.id} w={w} />
+            ))}
+          </ul>
         </div>
       )}
 
