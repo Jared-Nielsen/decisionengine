@@ -13,6 +13,8 @@ export const projects: ProjectManifest[] = [
   compressorPdmProject,
   ipWatcherProject,
   tagGapProject,
+  iacGeneratorProject,
+  dldaProject
 ];
 
 export const projectsById: Record<string, ProjectManifest> = Object.fromEntries(
