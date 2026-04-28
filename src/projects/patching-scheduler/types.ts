@@ -102,3 +102,71 @@ export const PATCH_CATEGORY_LABELS: Record<PatchCategory, string> = {
   aveva_wonderware: 'AVEVA / Wonderware',
   multi_vendor: 'Multi-Vendor',
 };
+
+// ── Admin types ───────────────────────────────────────────────────────────────
+
+export interface SiteConfig {
+  id: string;
+  name: string;
+  assetType: AssetType;
+  systemTypes: SystemType[];
+  defaultApprovers: Partial<Record<ApproverRole, string>>;
+  stakeholderEmails: string[];
+  snowAssignmentGroup: string;
+  timezone: string;
+}
+
+export interface UserConfig {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  roles: ApproverRole[];
+  siteIds: string[];
+  managerId?: string;
+  isActive: boolean;
+}
+
+export type EmailEventType =
+  | 'approval_request'
+  | 'approval_received'
+  | 'rejection_received'
+  | 'all_approved'
+  | 'schedule_changed'
+  | 'reapproval_request'
+  | 'reminder'
+  | 'escalation'
+  | 'chg_created'
+  | 'cancelled';
+
+export const EMAIL_EVENT_LABELS: Record<EmailEventType, string> = {
+  approval_request:   'New Approval Request',
+  approval_received:  'Approval Received',
+  rejection_received: 'Rejection Received',
+  all_approved:       '100% Approved — Stakeholder Notification',
+  schedule_changed:   'Schedule Changed',
+  reapproval_request: 'Re-approval Request',
+  reminder:           'Pending Approver Reminder',
+  escalation:         'Escalation to Manager',
+  chg_created:        'CHG Created',
+  cancelled:          'Patch Window Cancelled',
+};
+
+export interface EmailTemplate {
+  event: EmailEventType;
+  subject: string;
+  body: string;
+}
+
+export interface ServiceNowConfig {
+  instanceUrl: string;
+  username: string;
+  assignmentGroup: string;
+  changeType: 'standard' | 'normal';
+  shortDescriptionTemplate: string;
+}
+
+export interface EscalationConfig {
+  reminderHours: number;
+  escalationHours: number;
+}
