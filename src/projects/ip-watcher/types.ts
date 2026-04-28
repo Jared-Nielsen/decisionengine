@@ -3,12 +3,14 @@ export type LocationTier = 'refinery' | 'midstream' | 'retail';
 export type PatchStatus = 'current' | 'outdated' | 'critical-vulns';
 export type RiskCategory = 'low' | 'medium' | 'high' | 'critical';
 export type DecisionAction = 'auto-quarantine' | 'escalate-48h' | 'scheduled-review' | 'log-only';
+export type RouterRole = 'primary' | 'secondary';
 
 export interface PublicIPRecord {
   id: string;
   address: string;
   hostname: string;
   deviceType: DeviceType;
+  role: RouterRole;
   location: string;
   locationTier: LocationTier;
   state: string;
