@@ -1,0 +1,185 @@
+Tracking corporate public ip addresses. These can be NATs on firewalls, SDWAN routers with public IPs on internet circuits,  or other external routers. Multiple vendors of circuits at multiple locations. Solarwinds is available for pulling data from Check Point and Cisco SDWAN to get the IP addresses. Synthesize data for Marathon Petroleum locations. Looking at cost and Cyber Security concerns. Give me 10 ideas for decision engines for this.Here are 10 practical ideas for decision engines (rule-based, automated, or semi-automated logic systems) to track, manage, and act on corporate public IP addresses at Marathon Petroleum. These focus on the company's large-scale operations (13 refineries across multiple states, extensive midstream/terminal assets, thousands of branded retail sites, and headquarters in Findlay, OH), with multiple circuit vendors, locations, NATs on Check Point firewalls, and Cisco SD-WAN routers exposing public IPs.
+SolarWinds already pulls relevant data (e.g., interface IPs from Check Point via SNMP and edge/orchestrator details from Cisco SD-WAN/Viptela), so these engines can ingest that data as a primary source, enrich it with location/vendor mappings, and drive actions. The emphasis balances cost (circuit optimization, avoiding over-provisioning, reducing manual effort) and cybersecurity (attack surface reduction, exposure monitoring, compliance in critical energy infrastructure).
+1. Change Detection & Alerting Engine
+Rules trigger on SolarWinds data pulls: if a public IP on a Check Point external interface or SD-WAN circuit changes (or a new one appears), cross-reference against known location/circuit inventory.
+Decisions: Auto-alert security/network teams; flag for review if change is unscheduled.
+Cost/Security: Reduces surprise outages or unauthorized changes (cost of downtime in refining ops); prevents shadow IT exposures. Add thresholds for "expected" dynamic vs. static behavior.
+2. Exposure Risk Scoring Engine
+Assign a risk score (0-100) to each public IP based on: device type (firewall NAT vs. SD-WAN edge), services exposed (port scans or known open ports from SolarWinds/NetFlow), location criticality (refinery vs. retail terminal), vendor reputation, and patch/vulnerability status.
+Decisions: Auto-quarantine high-score IPs (e.g., block non-essential inbound) or escalate for remediation.
+Cost/Security: Prioritizes efforts on high-impact refinery sites; lowers breach likelihood in OT-adjacent environments.
+3. Circuit Cost Optimization Engine
+Ingest SolarWinds bandwidth/utilization data per public IP/circuit + vendor contracts and location. Rules compare utilization vs. cost per Mbps across multiple vendors.
+Decisions: Recommend or auto-suggest circuit swaps/consolidation (e.g., move low-utilization retail sites to cheaper vendor); flag over-provisioned SD-WAN links at midstream terminals.
+Cost/Security: Directly targets spend in a multi-vendor, multi-location setup while ensuring failover paths don't increase exposure.
+4. Inventory Reconciliation & Drift Detection Engine
+Periodically reconcile SolarWinds-discovered public IPs against a master asset database (locations tied to refineries like Garyville, Catlettsburg, or Anacortes, plus terminals). Flag orphans or mismatches.
+Decisions: Auto-update CMDB; decommission stale NAT entries or circuits.
+Cost/Security: Prevents paying for unused circuits; closes security gaps from forgotten public exposures on decommissioned routers.
+5. Vendor Performance & Failover Decision Engine
+Track uptime, latency, and packet loss per vendor/circuit via SolarWinds, grouped by location type (e.g., high-availability needs at refineries).
+Decisions: Automatic or recommended failover rules (prefer primary vendor unless SLA breach); trigger procurement review for underperforming vendors at specific sites.
+Cost/Security: Optimizes multi-vendor spend; maintains resilient connectivity critical for operational technology (OT) environments.
+6. Automated Policy Enforcement Engine (for Firewalls/SD-WAN)
+Use SolarWinds data to feed rules that push configuration templates to Check Point (via API) or Cisco SD-WAN orchestrator.
+Decisions: Enforce least-privilege inbound rules on public IPs (e.g., only allow specific ports for VPN/management from trusted sources); auto-revoke rules for IPs inactive >30 days.
+Cost/Security: Reduces attack surface at scale across hundreds of sites; minimizes manual config errors that could expose energy infrastructure.
+7. Compliance & Audit Readiness Engine
+Map public IPs to regulatory requirements (e.g., NERC CIP for energy sector assets, or general cyber reporting). Rules check for required controls like logging, segmentation, or exposure limits.
+Decisions: Generate compliance reports; flag non-compliant IPs (e.g., public IP on a critical refinery asset without proper monitoring) for lockdown or exception approval.
+Cost/Security: Lowers audit costs and fines; ensures visibility required for critical infrastructure protection.
+8. Consolidation & NAT Optimization Engine
+Analyze patterns: group locations by proximity/vendor and evaluate if multiple public IPs can be consolidated behind fewer NATs or centralized SD-WAN hubs.
+Decisions: Recommend or simulate migrations (e.g., shift retail sites to carrier-grade NAT); calculate projected cost savings vs. security trade-offs.
+Cost/Security: Reduces the number of public attack surfaces (fewer IPs to defend) while cutting circuit redundancy costs.
+9. Predictive Trend & Capacity Planning Engine
+Use historical SolarWinds data (IP utilization trends, traffic growth) + location growth forecasts (e.g., expanding midstream or renewable fuel sites).
+Decisions: Forecast when new public IPs or circuits will be needed; trigger budget approvals or vendor negotiations proactively.
+Cost/Security: Avoids emergency provisioning (higher costs); prevents capacity-related security shortcuts like opening excessive ports.
+10. Incident Response & Attribution Engine
+On security events (e.g., from SIEM or SolarWinds alerts), correlate the involved public IP to its location, device, owner, and circuit details.
+Decisions: Auto-enrich tickets with context (e.g., "This IP is on SD-WAN edge at Detroit refinery – impact: high"); suggest containment actions like temporary circuit isolation or rule tightening.
+Cost/Security: Speeds mean-time-to-respond in a distributed environment; minimizes operational disruption at key Marathon Petroleum facilities.
+These decision engines can start simple (SolarWinds alerts + custom scripts or SolarWinds Orion Platform rules) and evolve to more advanced orchestration (e.g., integrating with ServiceNow, Ansible for config pushes, or dedicated rules engines). Prioritize based on quick wins: start with change detection and risk scoring, as they directly leverage existing SolarWinds Check Point and Cisco SD-WAN integrations.
+Key implementation tips: Maintain a central mapping of IPs to physical locations/vendors (refineries, terminals, retail support sites). Include human oversight gates for high-impact decisions (e.g., refinery circuits). Regularly validate data accuracy, as public IPs can be dynamic or behind CGNAT in some scenarios.
+This approach improves visibility, reduces manual tracking overhead, controls costs across diverse circuits, and strengthens the cybersecurity posture for a large energy operator like Marathon Petroleum. If you have specifics on current SolarWinds setup, additional data sources, or priority areas (e.g., refineries vs. retail), I can refine these further.18.3screate an SRD for Exposure Risk Scoring Engine
+Assign a risk score (0-100) to each public IP based on: device type (firewall NAT vs. SD-WAN edge), services exposed (port scans or known open ports from SolarWinds/NetFlow), location criticality (refinery vs. retail terminal), vendor reputation, and patch/vulnerability status. Decisions: Auto-quarantine high-score IPs (e.g., block non-essential inbound) or escalate for remediation. Cost/Security: Prioritizes efforts on high-impact refinery sites; lowers breach likelihood in OT-adjacent environments.Exposure Risk Scoring Engine
+Assign a risk score (0-100) to each public IP based on: device type (firewall NAT vs. SD-WAN edge), services exposed (port scans or known open ports from SolarWinds/NetFlow), location criticality (refinery vs. retail terminal), vendor reputation, and patch/vulnerability status. Decisions: Auto-quarantine high-score IPs (e.g., block non-essential inbound) or escalate for remediation. Cost/Security: Prioritizes efforts on high-impact refinery sites; lowers breach likelihood in OT-adjacent environments.Software Requirements Document (SRD)
+Exposure Risk Scoring Engine
+Document Version: 1.0
+Date: April 28, 2026
+Project: Public IP Address Tracking & Decision Engines for Marathon Petroleum
+Engine: Exposure Risk Scoring Engine (ERSE)
+Author: Grok (xAI) – synthesized based on requirements
+1. Introduction
+1.1 Purpose
+The Exposure Risk Scoring Engine (ERSE) automatically assigns a normalized risk score (0–100) to every discovered public IP address associated with Marathon Petroleum’s infrastructure. The score drives prioritization of security and network remediation efforts, with automated or semi-automated decisions for high-risk exposures.
+This engine directly addresses cybersecurity concerns in a critical energy infrastructure environment (subject to NERC CIP standards) and supports cost control by focusing expensive remediation resources on high-impact assets such as refineries rather than low-impact retail terminals.
+1.2 Scope
+
+In Scope: Risk scoring for public IPs on Check Point firewall NATs and Cisco SD-WAN edge routers/internet circuits; integration with SolarWinds as primary data source; automated decisioning for quarantine/escalation; reporting and dashboarding.
+Out of Scope: Initial discovery of public IPs (handled by SolarWinds polling); full vulnerability scanning platform; physical security controls.
+
+1.3 References
+
+Marathon Petroleum refinery and terminal locations (e.g., Garyville, Galveston Bay, Catlettsburg, Anacortes, Detroit, etc.)
+NERC CIP standards (particularly CIP-002 asset categorization, CIP-005 Electronic Security Perimeter, CIP-007 systems security management, and CIP-015 Internal Network Security Monitoring)
+SolarWinds integrations with Check Point (SNMP/Universal Device Pollers) and Cisco SD-WAN/Viptela orchestrator
+
+2. Business Objectives & Benefits
+
+Prioritize remediation on high-impact sites (refineries) over lower-impact ones (retail terminals, midstream assets).
+Reduce overall attack surface by identifying and acting on risky public exposures.
+Lower breach likelihood in OT-adjacent environments.
+Provide auditable, consistent risk-based decision making.
+Support cost efficiency by avoiding blanket remediation across thousands of locations.
+
+3. Functional Requirements
+3.1 Core Functionality – Risk Scoring
+The engine shall calculate a composite risk score (0–100) for each public IP using a weighted formula based on five primary factors:
+
+Device Type (Weight: 25%)
+Check Point Firewall NAT/external interface: Medium risk (base 40–60)
+Cisco SD-WAN Edge router with public circuit: Higher risk (base 60–80) due to direct internet exposure and routing functions
+Other (e.g., legacy router): configurable base
+
+Services Exposed / Open Ports (Weight: 30%)
+Derived from SolarWinds port monitoring, NetFlow data, or integrated port scan results.
+Scoring logic:
+No unnecessary services: 0–20
+Management ports (SSH, RDP, SNMP) open: 40–60
+High-risk services (SMB, RDP exposed publicly, database ports): 70–90
+Known vulnerable or non-business ports: +10–20 bonus
+
+Bonus/penalty based on volume and criticality of exposed services.
+
+Location Criticality (Weight: 25%)
+High (80–100 base impact): Refineries (e.g., Garyville LA, Galveston Bay TX, Catlettsburg KY, Detroit MI, Anacortes WA, etc.) and other BES/OT-critical assets.
+Medium (40–70): Midstream terminals, pipelines, major logistics hubs.
+Low (10–40): Branded retail sites, small support offices, non-operational locations.
+Mapping maintained in a central lookup table (location → criticality tier).
+
+Vendor Reputation & Circuit Risk (Weight: 10%)
+Score based on vendor track record, historical SLA performance, and known security incidents (maintained in a vendor risk database).
+Multiple circuit vendors at a single location increase score slightly due to complexity.
+
+Patch / Vulnerability Status (Weight: 10%)
+Pulled from SolarWinds asset inventory, vulnerability modules, or integrated scanners.
+Known critical/high vulnerabilities on the device: +30–50
+Outdated firmware/OS: +20–40
+Up-to-date and patched: 0–10
+
+
+Scoring Formula (configurable):
+textRisk Score = (Device_Type_Score × 0.25) + (Services_Exposed_Score × 0.30) + 
+             (Location_Criticality_Score × 0.25) + (Vendor_Risk_Score × 0.10) + 
+             (Vuln_Status_Score × 0.10)
+Final score clamped to 0–100 and categorized:
+
+Low: 0–39
+Medium: 40–69
+High: 70–89
+Critical: 90–100
+
+3.2 Decision Engine Rules
+Based on the final score and thresholds, the engine shall trigger actions:
+
+Critical (90–100): Immediate auto-quarantine where technically feasible (e.g., push dynamic firewall rule via Check Point API or SD-WAN policy to block all non-essential inbound traffic). Escalate via ticket (ServiceNow) to Security + Network teams with high priority.
+High (70–89): Escalate for remediation within 48–72 hours; suggest tightening ACLs or moving to more restrictive NAT/SD-WAN policies.
+Medium (40–69): Scheduled review + monitoring; quarterly re-assessment.
+Low: Log only; include in periodic reports.
+
+Additional contextual rules:
+
+Override capability for manual adjustment with audit trail.
+If location is a refinery + score ≥70, always escalate regardless of other factors.
+Trend detection: Rapid score increase (>20 points in 7 days) triggers alert.
+
+3.3 Data Sources & Integration
+
+Primary: SolarWinds (Check Point interface IPs, SD-WAN edge public IPs, port data, NetFlow, basic asset details).
+Enrichment:
+Central Location/Criticality Database (refineries vs. terminals).
+Vendor Risk Registry.
+Vulnerability Management feed (SolarWinds or third-party).
+
+Integration method: SolarWinds API / SDK, SQL queries, or scheduled exports + REST APIs for Check Point and Cisco SD-WAN orchestrator.
+
+4. Non-Functional Requirements
+
+Performance: Process all known public IPs (estimated hundreds to low thousands) within <15 minutes per cycle. Support daily or on-demand runs.
+Scalability: Handle growth in sites and circuits across 13+ refineries and extensive midstream/retail footprint.
+Availability: 99.5% uptime; fault-tolerant with retry logic for data pulls.
+Security: Engine itself must run in a secured environment; all actions logged with immutable audit trail (who, what, when, why). Role-based access (view vs. act).
+Usability: Dashboard showing score distribution, heat map by location type (refineries highlighted), drill-down per IP with factor breakdown.
+Audit & Compliance: Full logging to support NERC CIP evidence requirements (asset inventory, risk assessment, change control).
+
+5. Assumptions & Dependencies
+
+Accurate mapping of public IPs to physical locations and asset ownership is maintained.
+SolarWinds has sufficient visibility into ports/services and basic vulnerability data (may require additional UnDPs or modules).
+APIs or automation hooks exist for Check Point policy pushes and Cisco SD-WAN configuration changes.
+Team resources available for initial tuning of weights and thresholds.
+
+6. Risks & Mitigations
+
+Data Accuracy: Incomplete SolarWinds coverage → Mitigation: Periodic validation reports + manual override process.
+False Positives on Quarantine: Could impact operations → Mitigation: Staged rollout (alert-only first), refinery-specific approval gates, and rollback capability.
+Score Tuning: Initial weights may need refinement → Mitigation: Provide admin interface for weight adjustment with version history.
+
+7. Reporting & Outputs
+
+Daily/Weekly risk summary report (number of Critical/High IPs by site type).
+Executive dashboard: % of refinery public IPs in Low/Medium risk.
+Drill-down views with justification for each score component.
+Exportable evidence for audits.
+
+8. Future Enhancements (Phase 2+)
+
+Machine learning-based score adjustment using historical incident data.
+Integration with threat intelligence feeds for real-time vendor or exploit adjustments.
+Automated remediation playbooks via SOAR platform.
+Support for additional device types beyond Check Point and Cisco SD-WAN.
+
+This SRD provides a clear, actionable foundation for developing or configuring the Exposure Risk Scoring Engine. It can be implemented initially as custom scripts or SolarWinds alerts/rules and later matured into a dedicated rules engine (e.g., using Python + database, or a commercial decision platform).
+Would you like me to expand any section (e.g., detailed scoring tables with example calculations, data model/schema, or integration sequence diagrams)? Or create a companion document such as a technical design specification or implementation plan?
