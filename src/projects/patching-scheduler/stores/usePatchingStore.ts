@@ -60,6 +60,8 @@ export interface NewWindowInput {
   notes: string;
   approverNames: Record<ApproverRole, string>;
   vendorGroupId?: string;
+  patchCycle?: import('../types').PatchCycle;
+  cycleYear?: number;
 }
 
 export interface RescheduleInput {
@@ -126,6 +128,8 @@ export const usePatchingStore = create<State>((set, get) => ({
       approvals,
       approvalPct: 0,
       vendorGroupId: input.vendorGroupId,
+      patchCycle: input.patchCycle,
+      cycleYear: input.cycleYear,
       createdAt: now,
       updatedAt: now,
     };

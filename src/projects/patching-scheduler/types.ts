@@ -1,4 +1,5 @@
 export type AssetType = 'compressor_station' | 'gas_plant';
+export type PatchCycle = 'spring' | 'fall';
 export type SystemType = 'emerson_deltav' | 'aveva_wonderware' | 'foxboro' | 'both';
 export type PatchCategory =
   | 'microsoft_os'
@@ -38,12 +39,19 @@ export interface ApprovalRecord {
   escalationSentAt?: string;
 }
 
+export const PATCH_CYCLE_LABELS: Record<PatchCycle, string> = {
+  spring: 'Spring',
+  fall:   'Fall',
+};
+
 export interface PatchWindow {
   id: string;
   site: string;
   assetType: AssetType;
   systemType: SystemType;
   patchCategory: PatchCategory;
+  patchCycle?: PatchCycle;
+  cycleYear?: number;
   startDate: string;
   endDate: string;
   arrivalTime: ArrivalTime;

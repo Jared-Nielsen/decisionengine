@@ -8,11 +8,12 @@ import {
 import { usePatchingStore } from '../stores/usePatchingStore';
 import { useAuditStore } from '../stores/useAuditStore';
 import { useAdminStore } from '../stores/useAdminStore';
+import { useVendorFilter } from '../stores/useSessionStore';
 import type { PatchWindow, ApproverRole, ArrivalTime } from '../types';
 import {
   APPROVER_ROLES, ROLE_LABELS, STATUS_LABELS,
   ASSET_TYPE_LABELS, SYSTEM_TYPE_LABELS, PATCH_CATEGORY_LABELS,
-  AUDIT_EVENT_LABELS,
+  PATCH_CYCLE_LABELS, AUDIT_EVENT_LABELS,
 } from '../types';
 
 // ── Inline approve / reject (reused from ApprovalsPage pattern) ───────────────
@@ -271,12 +272,15 @@ export function WindowDetailPage() {
   const { windows, initialize, submitForApproval, setStatus } = usePatchingStore();
   const { entries, initialize: initAudit } = useAuditStore();
   const { siteConfigs, vendorGroups, initialize: initAdmin } = useAdminStore();
+  const { filterWindows } = useVendorFilter();
 
   useEffect(() => { void initialize(); }, [initialize]);
   useEffect(() => { void initAudit(); }, [initAudit]);
   useEffect(() => { void initAdmin(); }, [initAdmin]);
 
   const w = windows.find((x) => x.id === id);
+  const allowed = filterWindows(windows);
+  const accessDenied = w != null && !allowed.some((x) => x.id === id);
   const auditFeed = entries
     .filter((e) => e.windowId === id)
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
@@ -298,6 +302,24 @@ export function WindowDetailPage() {
       setChgCreating(false);
       setChgCreated(chg);
     }, 1600);
+  }
+
+  if (accessDenied) {
+    return (
+      <div className="space-y-4">
+        <button type="button" onClick={() => navigate(-1)}
+          className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-white">
+          <ArrowLeft className="h-4 w-4" /> Back
+        </button>
+        <div className="panel p-10 text-center">
+          <AlertTriangle className="mx-auto h-12 w-12 text-danger-400" />
+          <p className="mt-4 font-medium text-slate-200">Access Denied</p>
+          <p className="mt-1 text-sm text-slate-500">
+            This patch window belongs to a different vendor group.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (!w) {
@@ -453,6 +475,9 @@ export function WindowDetailPage() {
             </div>
             <div className="space-y-3 border-t border-ink-800 pt-3">
               <Field label="Patch Category" value={PATCH_CATEGORY_LABELS[w.patchCategory]} />
+              {w.patchCycle && (
+                <Field label="Patch Cycle" value={`${PATCH_CYCLE_LABELS[w.patchCycle]} ${w.cycleYear ?? ''}`} />
+              )}
               <Field label="Vendor Engineer" value={w.vendorEngineer || '—'} />
               <Field label="Contact Number"  value={w.contactNumber  || '—'} />
               {w.chgNumber && <Field label="ServiceNow CHG" value={w.chgNumber} />}

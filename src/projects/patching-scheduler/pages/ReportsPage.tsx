@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
   FileBarChart2, Download, CheckCircle2, AlertTriangle,
-  Clock, CalendarRange, FileText, ShieldCheck, Trash2, Printer,
+  Clock, CalendarRange, FileText, ShieldCheck, Trash2, Printer, Search,
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
+import { useVendorFilter } from '../stores/useSessionStore';
 import { useAuditStore } from '../stores/useAuditStore';
-import type { PatchWindow, WindowStatus, AuditEventType } from '../types';
+import type { PatchWindow, WindowStatus, AuditEventType, PatchCycle } from '../types';
 import {
   APPROVER_ROLES, ROLE_LABELS, STATUS_LABELS,
   ASSET_TYPE_LABELS, SYSTEM_TYPE_LABELS, PATCH_CATEGORY_LABELS,
-  AUDIT_EVENT_LABELS, AUDIT_RETENTION_YEARS,
+  PATCH_CYCLE_LABELS, AUDIT_EVENT_LABELS, AUDIT_RETENTION_YEARS,
 } from '../types';
 
 // ── CSV export ────────────────────────────────────────────────────────────────
@@ -57,6 +58,71 @@ function exportCSV(windows: PatchWindow[]) {
   });
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// ── PDF summary report ────────────────────────────────────────────────────────
+
+function printReport(windows: PatchWindow[], title: string) {
+  const fmtDate = (s: string) =>
+    new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  const rows = windows.map((w) => `
+    <tr>
+      <td>${w.site}</td>
+      <td>${ASSET_TYPE_LABELS[w.assetType]}</td>
+      <td>${SYSTEM_TYPE_LABELS[w.systemType]}</td>
+      <td>${PATCH_CATEGORY_LABELS[w.patchCategory]}</td>
+      <td>${w.patchCycle ? `${PATCH_CYCLE_LABELS[w.patchCycle]} ${w.cycleYear ?? ''}` : '—'}</td>
+      <td>${fmtDate(w.startDate)}</td>
+      <td>${fmtDate(w.endDate)}</td>
+      <td>${w.vendorEngineer || '—'}</td>
+      <td style="font-weight:600;color:${w.approvalPct === 100 ? '#166534' : w.approvalPct > 0 ? '#854d0e' : '#555'}">${w.approvalPct}%</td>
+      <td>${STATUS_LABELS[w.status]}</td>
+      <td>${w.chgNumber || '—'}</td>
+    </tr>`).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${title}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #111; padding: 32px 40px; }
+    h1 { font-size: 18px; margin-bottom: 4px; }
+    .meta { color: #666; font-size: 11px; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th { background: #f4f4f4; text-align: left; padding: 5px 8px; border: 1px solid #ddd;
+         font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #555; }
+    td { padding: 5px 8px; border: 1px solid #ddd; vertical-align: top; }
+    tr:nth-child(even) td { background: #fafafa; }
+    .footer { margin-top: 24px; font-size: 10px; color: #aaa; border-top: 1px solid #eee; padding-top: 10px; }
+    @media print { @page { margin: 0.5in; size: landscape; } }
+  </style>
+</head>
+<body>
+  <h1>${title}</h1>
+  <p class="meta">Generated ${new Date().toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${windows.length} record${windows.length !== 1 ? 's' : ''}</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Site</th><th>Asset Type</th><th>System</th><th>Category</th>
+        <th>Cycle</th><th>Start</th><th>End</th><th>Vendor</th>
+        <th>Approval</th><th>Status</th><th>CHG #</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <div class="footer">PatchDesk — OT Patch Scheduling & Approval Portal</div>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank', 'width=1100,height=750');
+  if (!win) return;
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 400);
 }
 
 // ── Approval certificate modal ────────────────────────────────────────────────
@@ -518,16 +584,30 @@ const STATUS_FILTER_OPTIONS: (WindowStatus | 'all')[] = [
 type ReportTab = 'summary' | 'audit';
 
 export function ReportsPage() {
-  const { windows, initialize } = usePatchingStore();
+  const { windows: allWindows, initialize } = usePatchingStore();
+  const { filterWindows } = useVendorFilter();
   useEffect(() => { void initialize(); }, [initialize]);
+
+  const windows = filterWindows(allWindows);
 
   const [activeTab, setActiveTab]       = useState<ReportTab>('summary');
   const [statusFilter, setStatusFilter] = useState<WindowStatus | 'all'>('all');
+  const [cycleFilter, setCycleFilter]   = useState<`${PatchCycle}-${number}` | 'all'>('all');
+  const [search, setSearch]             = useState('');
   const [certWindow, setCertWindow]     = useState<PatchWindow | null>(null);
 
-  const filtered = statusFilter === 'all'
-    ? windows
-    : windows.filter((w) => w.status === statusFilter);
+  const cycleOptions = [...new Set(
+    windows
+      .filter((w) => w.patchCycle && w.cycleYear)
+      .map((w) => `${w.patchCycle}-${w.cycleYear}` as `${PatchCycle}-${number}`),
+  )].sort();
+
+  const filtered = windows.filter((w) => {
+    if (statusFilter !== 'all' && w.status !== statusFilter) return false;
+    if (cycleFilter !== 'all' && `${w.patchCycle}-${w.cycleYear}` !== cycleFilter) return false;
+    if (search && !w.site.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
 
   const rescheduled = windows.filter((w) => w.status === 'needs_reapproval').length;
 
@@ -544,10 +624,17 @@ export function ReportsPage() {
           </p>
         </div>
         {activeTab === 'summary' && windows.length > 0 && (
-          <button type="button" onClick={() => exportCSV(filtered)}
-            className="btn-ghost border border-ink-600">
-            <Download className="h-4 w-4" /> Export CSV
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => exportCSV(filtered)}
+              className="btn-ghost border border-ink-600 text-sm">
+              <Download className="h-4 w-4" /> Export CSV
+            </button>
+            <button type="button"
+              onClick={() => printReport(filtered, `Patch Windows Report — ${new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`)}
+              className="btn-ghost border border-ink-600 text-sm">
+              <Printer className="h-4 w-4" /> Print / PDF
+            </button>
+          </div>
         )}
       </div>
 
@@ -601,6 +688,34 @@ export function ReportsPage() {
             </div>
           ) : (
             <>
+              {/* Search + cycle filter */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                  <input
+                    className="input-field pl-8 w-48 text-sm"
+                    placeholder="Search site…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+                {cycleOptions.length > 0 && (
+                  <select className="input-field text-sm" value={cycleFilter}
+                    onChange={(e) => setCycleFilter(e.target.value as typeof cycleFilter)}>
+                    <option value="all">All cycles</option>
+                    {cycleOptions.map((opt) => {
+                      const [cycle, year] = opt.split('-') as [PatchCycle, string];
+                      return (
+                        <option key={opt} value={opt}>
+                          {PATCH_CYCLE_LABELS[cycle]} {year}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+                <span className="text-xs text-slate-500">{filtered.length} of {windows.length} windows</span>
+              </div>
+
               {/* Status filter */}
               <div className="flex flex-wrap gap-1">
                 {STATUS_FILTER_OPTIONS.map((s) => (
@@ -625,6 +740,7 @@ export function ReportsPage() {
                       <th className="px-4 py-3">Site</th>
                       <th className="px-4 py-3">System</th>
                       <th className="px-4 py-3">Category</th>
+                      <th className="px-4 py-3">Cycle</th>
                       <th className="px-4 py-3">Start</th>
                       <th className="px-4 py-3">End</th>
                       <th className="px-4 py-3">Vendor</th>
@@ -643,6 +759,13 @@ export function ReportsPage() {
                         </td>
                         <td className="px-4 py-3 text-sm text-slate-300">{SYSTEM_TYPE_LABELS[w.systemType]}</td>
                         <td className="px-4 py-3 text-sm text-slate-300">{PATCH_CATEGORY_LABELS[w.patchCategory]}</td>
+                        <td className="px-4 py-3 text-xs text-slate-400">
+                          {w.patchCycle
+                            ? <span className={w.patchCycle === 'spring' ? 'text-ok-400' : 'text-warn-400'}>
+                                {PATCH_CYCLE_LABELS[w.patchCycle]} {w.cycleYear}
+                              </span>
+                            : <span className="text-slate-600">—</span>}
+                        </td>
                         <td className="px-4 py-3 text-sm text-slate-300">{fmtDate(w.startDate)}</td>
                         <td className="px-4 py-3 text-sm text-slate-300">{fmtDate(w.endDate)}</td>
                         <td className="px-4 py-3">

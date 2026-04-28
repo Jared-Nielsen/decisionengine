@@ -49,7 +49,7 @@ export function PatchingSchedulerLayout() {
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-ink-500">
           Patching Scheduler
         </p>
-        {NAV.map(({ to, label, icon: Icon }) => (
+        {NAV.filter(({ to }) => !(to === 'admin' && vendorGroupId)).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

@@ -7,8 +7,8 @@ import {
 import { usePatchingStore } from '../stores/usePatchingStore';
 import { useVendorFilter } from '../stores/useSessionStore';
 import { useAdminStore } from '../stores/useAdminStore';
-import type { PatchWindow, WindowStatus } from '../types';
-import { STATUS_LABELS, SYSTEM_TYPE_LABELS } from '../types';
+import type { PatchWindow, WindowStatus, PatchCycle } from '../types';
+import { STATUS_LABELS, SYSTEM_TYPE_LABELS, PATCH_CYCLE_LABELS } from '../types';
 
 // ── Gantt timeline ────────────────────────────────────────────────────────────
 
@@ -131,6 +131,89 @@ function GanttTimeline({ windows }: { windows: PatchWindow[] }) {
   );
 }
 
+// ── Cycle donut chart ─────────────────────────────────────────────────────────
+
+function Donut({ pct, color, size = 80 }: { pct: number; color: string; size?: number }) {
+  const r = (size - 12) / 2;
+  const circ = 2 * Math.PI * r;
+  const dash = (pct / 100) * circ;
+  return (
+    <svg width={size} height={size} className="-rotate-90">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor"
+        className="text-ink-700" strokeWidth={10} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor"
+        className={color} strokeWidth={10}
+        strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
+        style={{ transition: 'stroke-dasharray 0.6s ease' }} />
+    </svg>
+  );
+}
+
+function CycleProgressPanel({ windows }: { windows: PatchWindow[] }) {
+  const currentYear = new Date().getFullYear();
+  const cycles: { cycle: PatchCycle; year: number }[] = [
+    { cycle: 'spring', year: currentYear },
+    { cycle: 'fall',   year: currentYear },
+    { cycle: 'spring', year: currentYear + 1 },
+  ];
+
+  const siteSet = new Set(windows.map((w) => w.site));
+  const totalSites = siteSet.size;
+  if (totalSites === 0) return null;
+
+  const cycleData = cycles.map(({ cycle, year }) => {
+    const cycleWindows = windows.filter(
+      (w) => w.patchCycle === cycle && w.cycleYear === year,
+    );
+    const patchedSites = new Set(
+      cycleWindows
+        .filter((w) => w.status === 'completed' || w.status === 'scheduled' || w.status === 'approved')
+        .map((w) => w.site),
+    );
+    const remainingSites = totalSites - patchedSites.size;
+    const pct = totalSites > 0 ? Math.round((patchedSites.size / totalSites) * 100) : 0;
+    return { cycle, year, patched: patchedSites.size, remaining: remainingSites, pct, total: totalSites };
+  });
+
+  const hasCycleData = cycleData.some((d) => d.patched > 0);
+  if (!hasCycleData) return null;
+
+  const COLORS: Record<PatchCycle, string> = {
+    spring: 'text-ok-400',
+    fall:   'text-warn-400',
+  };
+
+  return (
+    <div className="panel overflow-hidden">
+      <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
+        <p className="text-sm font-medium text-white">Patch Cycle Progress</p>
+        <p className="text-xs text-slate-500">{totalSites} sites total</p>
+      </div>
+      <div className="grid grid-cols-3 divide-x divide-ink-800">
+        {cycleData.map(({ cycle, year, patched, remaining, pct }) => (
+          <div key={`${cycle}-${year}`} className="flex flex-col items-center gap-2 px-4 py-5">
+            <div className="relative">
+              <Donut pct={pct} color={COLORS[cycle]} size={88} />
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <p className={`text-lg font-bold leading-none ${COLORS[cycle]}`}>{pct}%</p>
+              </div>
+            </div>
+            <p className="text-sm font-semibold text-white">
+              {PATCH_CYCLE_LABELS[cycle]} {year}
+            </p>
+            <div className="text-center space-y-0.5">
+              <p className="text-xs text-slate-400">
+                <span className={`font-semibold ${COLORS[cycle]}`}>{patched}</span> patched
+              </p>
+              <p className="text-xs text-slate-500">{remaining} remaining</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export function DashboardPage() {
@@ -220,6 +303,8 @@ export function DashboardPage() {
           </div>
         ))}
       </div>
+
+      <CycleProgressPanel windows={windows} />
 
       {windows.length === 0 ? (
         <div className="panel p-10 text-center">

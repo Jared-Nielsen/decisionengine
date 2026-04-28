@@ -11,11 +11,11 @@ import { useVendorFilter } from '../stores/useSessionStore';
 import type { NewWindowInput } from '../stores/usePatchingStore';
 import type {
   PatchWindow, WindowStatus, ApproverRole,
-  AssetType, SystemType, PatchCategory, ArrivalTime,
+  AssetType, SystemType, PatchCategory, ArrivalTime, PatchCycle,
 } from '../types';
 import {
   APPROVER_ROLES, ROLE_LABELS, STATUS_LABELS,
-  ASSET_TYPE_LABELS, SYSTEM_TYPE_LABELS, PATCH_CATEGORY_LABELS,
+  ASSET_TYPE_LABELS, SYSTEM_TYPE_LABELS, PATCH_CATEGORY_LABELS, PATCH_CYCLE_LABELS,
 } from '../types';
 
 // ── Status badge ─────────────────────────────────────────────────────────────
@@ -210,7 +210,14 @@ function WindowRow({
         </td>
         <td className="px-4 py-3">
           <p className="font-medium text-white">{w.site}</p>
-          <p className="text-xs text-slate-500">{ASSET_TYPE_LABELS[w.assetType]}</p>
+          <p className="text-xs text-slate-500">
+            {ASSET_TYPE_LABELS[w.assetType]}
+            {w.patchCycle && (
+              <span className="ml-1.5 font-medium text-accent-400">
+                {PATCH_CYCLE_LABELS[w.patchCycle]} {w.cycleYear}
+              </span>
+            )}
+          </p>
         </td>
         <td className="px-4 py-3 text-sm text-slate-300">{SYSTEM_TYPE_LABELS[w.systemType]}</td>
         <td className="px-4 py-3 text-sm text-slate-300">{PATCH_CATEGORY_LABELS[w.patchCategory]}</td>
@@ -305,6 +312,8 @@ const EMPTY_FORM: NewWindowInput = {
   assetType: 'compressor_station',
   systemType: 'emerson_deltav',
   patchCategory: 'microsoft_os',
+  patchCycle: undefined,
+  cycleYear: new Date().getFullYear(),
   startDate: '',
   endDate: '',
   arrivalTime: 'AM',
@@ -447,6 +456,31 @@ function NewWindowModal({ onClose }: { onClose: () => void }) {
                 <option value="foxboro">Foxboro</option>
                 <option value="multi_vendor">Multi-Vendor</option>
               </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs text-slate-400">Patch Cycle</label>
+                <select
+                  className="input-field w-full"
+                  value={form.patchCycle ?? ''}
+                  onChange={(e) => set('patchCycle', (e.target.value || undefined) as PatchCycle | undefined)}
+                >
+                  <option value="">— Not assigned —</option>
+                  <option value="spring">Spring</option>
+                  <option value="fall">Fall</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-slate-400">Cycle Year</label>
+                <input
+                  type="number"
+                  min={2020}
+                  max={2099}
+                  className="input-field w-full"
+                  value={form.cycleYear ?? ''}
+                  onChange={(e) => set('cycleYear', e.target.value ? Number(e.target.value) : undefined)}
+                />
+              </div>
             </div>
           </section>
 

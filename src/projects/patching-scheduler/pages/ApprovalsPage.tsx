@@ -6,7 +6,7 @@ import {
   Bell, BellRing,
 } from 'lucide-react';
 import { usePatchingStore } from '../stores/usePatchingStore';
-import { useSessionStore, APPROVER_PERSONAS } from '../stores/useSessionStore';
+import { useSessionStore, useVendorFilter, APPROVER_PERSONAS } from '../stores/useSessionStore';
 import type { PatchWindow, ApproverRole } from '../types';
 import {
   APPROVER_ROLES, ROLE_LABELS, STATUS_LABELS,
@@ -454,9 +454,12 @@ function CompletedRow({ w }: { w: PatchWindow }) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export function ApprovalsPage() {
-  const { windows, initialize } = usePatchingStore();
+  const { windows: allWindows, initialize } = usePatchingStore();
   const { persona } = useSessionStore();
+  const { filterWindows } = useVendorFilter();
   useEffect(() => { void initialize(); }, [initialize]);
+
+  const windows = filterWindows(allWindows);
 
   const isApproverRole = (APPROVER_PERSONAS as string[]).includes(persona);
   const role = isApproverRole ? persona as ApproverRole : null;

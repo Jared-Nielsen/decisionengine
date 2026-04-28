@@ -78,6 +78,8 @@ const GAS_PLANTS = [
   'Tornado', 'Preakness 1', 'Hidalgo/Argo', 'Carthage East', 'Carthage West',
   'McAllister', 'Elk City', 'Arapaho', 'Belfield', 'Robinson Lake', 'Fryburg',
   'Siloam', 'Kenova', 'Langley',
+  'Sarsen', 'Preakness 2', 'Secretariat', 'Titan',
+  'Omega', 'Buffalo Creek',
 ];
 
 const DEFAULT_SITES: SiteConfig[] = [
@@ -131,14 +133,14 @@ const DEFAULT_VENDOR_GROUPS: VendorGroup[] = [
   },
   {
     id: 'vg-controls-dynamics',
-    name: 'Controls Dynamics Inc',
+    name: 'ECI',
     siteIds: [
       'site-shaw', 'site-royal-oak', 'site-cobb', 'site-harmon-creek',
       'site-lowry', 'site-fulton', 'site-mcmichael', 'site-seneca',
     ],
-    contactPerson: 'Lisa Chen',
-    contactEmail: 'lchen@controlsdynamics.com',
-    notes: 'Multi-vendor support contractor for mixed DeltaV/Wonderware sites. Handles both platforms.',
+    contactPerson: '',
+    contactEmail: '',
+    notes: '',
     isActive: true,
   },
   {
@@ -233,6 +235,17 @@ interface State extends PersistedAdmin {
   updateEscalation: (patch: Partial<EscalationConfig>) => void;
 }
 
+function snap(s: State): PersistedAdmin {
+  return {
+    siteConfigs:      s.siteConfigs,
+    userConfigs:      s.userConfigs,
+    vendorGroups:     s.vendorGroups,
+    emailTemplates:   s.emailTemplates,
+    snowConfig:       s.snowConfig,
+    escalationConfig: s.escalationConfig,
+  };
+}
+
 async function persist(s: PersistedAdmin) {
   await idbSet(IDB_KEY, s);
 }
@@ -267,73 +280,73 @@ export const useAdminStore = create<State>((set, get) => ({
   addSite(data) {
     const next = [...get().siteConfigs, { ...data, id: `site-${uid()}` }];
     set({ siteConfigs: next });
-    void persist({ ...get(), siteConfigs: next });
+    void persist({ ...snap(get()), siteConfigs: next });
   },
   updateSite(id, patch) {
     const next = get().siteConfigs.map((s) => s.id === id ? { ...s, ...patch } : s);
     set({ siteConfigs: next });
-    void persist({ ...get(), siteConfigs: next });
+    void persist({ ...snap(get()), siteConfigs: next });
   },
   removeSite(id) {
     const next = get().siteConfigs.filter((s) => s.id !== id);
     set({ siteConfigs: next });
-    void persist({ ...get(), siteConfigs: next });
+    void persist({ ...snap(get()), siteConfigs: next });
   },
 
   addVendorGroup(data) {
     const next = [...get().vendorGroups, { ...data, id: `vg-${uid()}` }];
     set({ vendorGroups: next });
-    void persist({ ...get(), vendorGroups: next });
+    void persist({ ...snap(get()), vendorGroups: next });
   },
   updateVendorGroup(id, patch) {
     const next = get().vendorGroups.map((g) => g.id === id ? { ...g, ...patch } : g);
     set({ vendorGroups: next });
-    void persist({ ...get(), vendorGroups: next });
+    void persist({ ...snap(get()), vendorGroups: next });
   },
   removeVendorGroup(id) {
     const next = get().vendorGroups.filter((g) => g.id !== id);
     set({ vendorGroups: next });
-    void persist({ ...get(), vendorGroups: next });
+    void persist({ ...snap(get()), vendorGroups: next });
   },
 
   addUser(data) {
     const next = [...get().userConfigs, { ...data, id: `user-${uid()}` }];
     set({ userConfigs: next });
-    void persist({ ...get(), userConfigs: next });
+    void persist({ ...snap(get()), userConfigs: next });
   },
   updateUser(id, patch) {
     const next = get().userConfigs.map((u) => u.id === id ? { ...u, ...patch } : u);
     set({ userConfigs: next });
-    void persist({ ...get(), userConfigs: next });
+    void persist({ ...snap(get()), userConfigs: next });
   },
   removeUser(id) {
     const next = get().userConfigs.filter((u) => u.id !== id);
     set({ userConfigs: next });
-    void persist({ ...get(), userConfigs: next });
+    void persist({ ...snap(get()), userConfigs: next });
   },
 
   updateTemplate(event, patch) {
     const next = { ...get().emailTemplates, [event]: { ...get().emailTemplates[event], ...patch } };
     set({ emailTemplates: next });
-    void persist({ ...get(), emailTemplates: next });
+    void persist({ ...snap(get()), emailTemplates: next });
   },
   resetTemplate(event) {
     const defaults = defaultTemplates();
     const next = { ...get().emailTemplates, [event]: defaults[event] };
     set({ emailTemplates: next });
-    void persist({ ...get(), emailTemplates: next });
+    void persist({ ...snap(get()), emailTemplates: next });
   },
 
   updateSnowConfig(patch) {
     const next = { ...get().snowConfig, ...patch };
     set({ snowConfig: next });
-    void persist({ ...get(), snowConfig: next });
+    void persist({ ...snap(get()), snowConfig: next });
   },
 
   updateEscalation(patch) {
     const next = { ...get().escalationConfig, ...patch };
     set({ escalationConfig: next });
-    void persist({ ...get(), escalationConfig: next });
+    void persist({ ...snap(get()), escalationConfig: next });
   },
 }));
 
