@@ -1,12 +1,114 @@
-node_modules
-dist
-dist-ssr
+# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+.pnpm-store/
+.yarn/cache/
+.yarn/install-state.gz
+.yarn/build-state.yml
+.yarn/unplugged/
+jspm_packages/
+bower_components/
+
+# ─── Build output ─────────────────────────────────────────────────────────────
+dist/
+dist-ssr/
+build/
+out/
+.next/
+.nuxt/
+.output/
+.svelte-kit/
+.turbo/
+.cache/
+.parcel-cache/
+.rollup.cache/
+.vite/
 *.local
-.vite
-.DS_Store
-coverage
-playwright-report
-test-results
-.env
-.env.local
+
+# TypeScript / build info
 *.tsbuildinfo
+.tscache/
+
+# ─── Test + coverage artifacts ────────────────────────────────────────────────
+coverage/
+.nyc_output/
+*.lcov
+
+# Vitest
+.vitest/
+
+# Playwright
+playwright-report/
+playwright/.cache/
+test-results/
+blob-report/
+
+# Storybook
+storybook-static/
+
+# ─── Environment / secrets ────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+.netrc
+.npmrc.local
+.secrets/
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ─── Editors / IDEs ───────────────────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.shared.json
+.idea/
+*.iml
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+*~
+.history/
+
+# ─── OS junk ──────────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ─── Tooling caches ───────────────────────────────────────────────────────────
+.eslintcache
+.stylelintcache
+.prettiercache
+
+# ─── Misc generated artifacts ─────────────────────────────────────────────────
+*.tgz
+*.zip
+*.tar
+*.tar.gz
+.DS_Store
+report.*.json
+
+# ─── Keep these patterns at the bottom so they aren't accidentally re-listed ──
