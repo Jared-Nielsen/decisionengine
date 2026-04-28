@@ -1,0 +1,14 @@
+import type { ProjectManifest } from './types';
+import { compressorPdmProject } from './compressor-pdm';
+
+/**
+ * Add new sub-projects here. Each project provides its own layout, routes,
+ * and metadata; the shell renders them under /p/<id>/<...children>.
+ */
+export const projects: ProjectManifest[] = [
+  compressorPdmProject,
+];
+
+export const projectsById: Record<string, ProjectManifest> = Object.fromEntries(
+  projects.map((p) => [p.id, p])
+);
