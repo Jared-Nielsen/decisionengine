@@ -8,11 +8,17 @@ import {
   diagramParseJobsFromDemo,
   documentParseJobsFromDemo,
   entityMatchingFromDemo,
+  equipmentDatapointsFromDemo,
+  equipmentTimeSeriesFromDemo,
   eventsFromDemo,
   filesFromDemo,
   functionsFromDemo,
   labelsFromDemo,
+  pidEdgeRelationshipExternalId,
+  pidEdgeRelationshipsFromDemo,
   relationshipsFromDemo,
+  richDatapointsFromDemo,
+  richTimeSeriesFromDemo,
   rulesetsFromDemo,
   sequencesFromDemo,
   timeSeriesFromDemo,
@@ -168,18 +174,29 @@ export function getCdfFixtures(): CdfFixtureSet {
 
   memo = {
     assets: assetsFromDemo(demo.stations, demo.compressors),
-    timeSeries: timeSeriesFromDemo(demo.compressors),
-    datapoints: datapointsFromDemo(demo.compressors),
+    timeSeries: [
+      ...timeSeriesFromDemo(demo.compressors),
+      ...equipmentTimeSeriesFromDemo(demo.stations, demo.compressors),
+      ...richTimeSeriesFromDemo(demo.stations, demo.compressors),
+    ],
+    datapoints: [
+      ...datapointsFromDemo(demo.compressors),
+      ...equipmentDatapointsFromDemo(demo.stations, demo.compressors),
+      ...richDatapointsFromDemo(demo.stations, demo.compressors),
+    ],
     sequences: sequencesBundle.sequences,
     sequenceRows: sequencesBundle.rows,
     events: eventsFromDemo(demo.alerts, maintenance, demo.compressors),
     files: filesFromDemo(demo.stations, demo.compressors),
-    relationships: relationshipsFromDemo(
-      demo.alerts,
-      maintenance,
-      demo.stations,
-      demo.compressors,
-    ),
+    relationships: [
+      ...relationshipsFromDemo(
+        demo.alerts,
+        maintenance,
+        demo.stations,
+        demo.compressors,
+      ),
+      ...pidEdgeRelationshipsFromDemo(demo.stations, demo.compressors),
+    ],
     labels: labelsFromDemo(),
     datasets: datasetsFromDemo(demo.stations),
     units: CDF_UNITS,
@@ -338,6 +355,72 @@ export function getCdfFixtureExtras(): CdfFixtureExtras {
   };
   return extrasMemo;
 }
+
+export interface PidEntityTimeSeriesSample {
+  ts: CdfTimeSeries;
+  latest?: { timestamp: number; value: number };
+  series: { timestamp: number; value: number }[];
+}
+
+export interface PidEntityTelemetry {
+  asset: CdfAsset;
+  timeSeries: PidEntityTimeSeriesSample[];
+  events: CdfEvent[];
+  relationships: CdfRelationship[];
+}
+
+export interface PidEdgeTelemetry {
+  rel: CdfRelationship;
+  source: CdfAsset | null;
+  target: CdfAsset | null;
+  flowSeries?: { ts: CdfTimeSeries; series: { timestamp: number; value: number }[] };
+}
+
+export function getPidEntityTelemetry(assetExternalId: string): PidEntityTelemetry | null {
+  const f = getCdfFixtures();
+  const asset = f.assets.find((a) => a.externalId === assetExternalId);
+  if (!asset) return null;
+  const tsList = f.timeSeries.filter(
+    (t) => t.assetId === asset.id || t.metadata?.parentCompressor === assetExternalId,
+  );
+  const dpByXid = new Map<string, CdfDatapointsResponse>();
+  for (const dp of f.datapoints) dpByXid.set(dp.externalId, dp);
+  const timeSeries: PidEntityTimeSeriesSample[] = tsList.map((ts) => {
+    const dp = dpByXid.get(ts.externalId);
+    const series = dp?.datapoints ?? [];
+    const latest = series.length ? series[series.length - 1] : undefined;
+    return { ts, latest, series };
+  });
+  const events = f.events.filter((e) => e.assetIds?.includes(asset.id) ?? false);
+  const relationships = f.relationships.filter(
+    (r) => r.sourceExternalId === assetExternalId || r.targetExternalId === assetExternalId,
+  );
+  return { asset, timeSeries, events, relationships };
+}
+
+export function getPidEdgeTelemetry(relationshipExternalId: string): PidEdgeTelemetry | null {
+  const f = getCdfFixtures();
+  const rel = f.relationships.find((r) => r.externalId === relationshipExternalId);
+  if (!rel) return null;
+  const source = f.assets.find((a) => a.externalId === rel.sourceExternalId) ?? null;
+  const target = f.assets.find((a) => a.externalId === rel.targetExternalId) ?? null;
+  // Pick a "flow-like" series from the target if it has one — gives the panel
+  // a representative throughput plot for the line.
+  const targetTs = target
+    ? f.timeSeries.find(
+        (t) =>
+          t.assetId === target.id &&
+          (t.metadata?.signal === 'flow_mmcfd' ||
+            t.metadata?.signal === 'recycle_flow_mmcfd' ||
+            t.metadata?.signal === 'vent_flow_slpm'),
+      )
+    : undefined;
+  const dp = targetTs ? f.datapoints.find((d) => d.externalId === targetTs.externalId) : undefined;
+  const flowSeries = targetTs && dp ? { ts: targetTs, series: dp.datapoints } : undefined;
+  return { rel, source, target, flowSeries };
+}
+
+export { pidEdgeRelationshipExternalId };
 
 export interface CdfFixtureSample {
   sample: unknown;
