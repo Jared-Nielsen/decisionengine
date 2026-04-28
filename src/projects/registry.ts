@@ -10,6 +10,7 @@ import { iacGeneratorProject }  from './iac-generator';
  */
 export const projects: ProjectManifest[] = [
   compressorPdmProject,
+  ipWatcherProject,
   tagGapProject,
   iacGeneratorProject,
 ];
