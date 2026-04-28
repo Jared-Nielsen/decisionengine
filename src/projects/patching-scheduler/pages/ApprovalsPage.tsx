@@ -229,10 +229,7 @@ function WindowCard({ w }: { w: PatchWindow }) {
 
   function handleSchedule() {
     const chg = chgInput.trim() || undefined;
-    setStatus(w.id, 'scheduled');
-    if (chg) {
-      usePatchingStore.getState().updateWindow(w.id, { chgNumber: chg });
-    }
+    setStatus(w.id, 'scheduled', 'coordinator', chg);
     setShowChgForm(false);
   }
 
@@ -312,7 +309,7 @@ function WindowCard({ w }: { w: PatchWindow }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStatus(w.id, 'scheduled')}
+                  onClick={() => setStatus(w.id, 'scheduled', 'coordinator')}
                   className="btn-ghost text-xs border border-ink-600"
                 >
                   Mark as Scheduled (no CHG)

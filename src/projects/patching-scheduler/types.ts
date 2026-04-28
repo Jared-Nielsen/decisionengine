@@ -103,6 +103,44 @@ export const PATCH_CATEGORY_LABELS: Record<PatchCategory, string> = {
   multi_vendor: 'Multi-Vendor',
 };
 
+// ── Audit log types ───────────────────────────────────────────────────────────
+
+export type AuditEventType =
+  | 'window_created'
+  | 'submitted_for_approval'
+  | 'role_approved'
+  | 'role_rejected'
+  | 'all_approved'
+  | 'rescheduled'
+  | 'chg_linked'
+  | 'status_changed'
+  | 'window_deleted';
+
+export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
+  window_created:          'Window Created',
+  submitted_for_approval:  'Submitted for Approval',
+  role_approved:           'Role Approved',
+  role_rejected:           'Role Rejected',
+  all_approved:            'All Approvals Received',
+  rescheduled:             'Schedule Changed',
+  chg_linked:              'CHG Linked',
+  status_changed:          'Status Changed',
+  window_deleted:          'Window Deleted',
+};
+
+export interface AuditEntry {
+  id: string;
+  timestamp: string;         // ISO — used for 3-year retention check
+  windowId: string;
+  site: string;
+  eventType: AuditEventType;
+  actor: string;             // name of person who triggered the action, or 'system'
+  role?: ApproverRole;
+  detail?: string;           // free-text: reason, comment, old→new status, CHG number, etc.
+}
+
+export const AUDIT_RETENTION_YEARS = 3;
+
 // ── Admin types ───────────────────────────────────────────────────────────────
 
 export interface SiteConfig {
