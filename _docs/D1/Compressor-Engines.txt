@@ -1,0 +1,423 @@
+Review of Compressors Likely Used in Marathon (MPLX) Gas Plants & Midstream Compressor StationsMarathon Petroleum Corporation’s midstream arm, MPLX, operates one of the largest natural gas gathering, processing, and pipeline networks in the U.S. (Bakken, Marcellus/Utica, Permian-adjacent, Rockies, etc.). Their facilities include gas processing plants and dozens of compressor stations that serve as throughput bottlenecks — exactly the use case for your PdM Decision Engine.MPLX (like most U.S. midstream operators) relies on a mix of reciprocating and centrifugal compressors. Here’s the current industry-standard picture based on MPLX permits, settlements, partnerships, and public documentation:1. Reciprocating Compressors (Dominant in Gathering & Booster Stations)Primary Manufacturer: Ariel Corporation (separable, high-speed units)  Ariel is the clear leader in U.S. midstream gas gathering and processing compression.  
+MPLX has direct, ongoing relationships with Ariel:  MPLX contacted Ariel in 2022 for low-emission rod-packing solutions and continues to specify Ariel low-emission packing on new units.  
+MPLX partnered with Ariel + Caterpillar on VR training programs for compressor mechanics.  
+Ariel has trained Marathon/MPLX field personnel.
+
+Typical Models/Frames: Ariel JGC, JGH, JG series (4–6 throws common).  
+Drivers:  Natural-gas engines (Caterpillar G3600 series most common pairing).  
+Electric motors (increasing trend for emissions compliance).
+
+Why they dominate MPLX gathering stations: Excellent for variable flow rates and pressures from wellhead gas.  
+Key PdM Parameters (perfect fit for your app):  Rod drop / rod runout / rod vibration  
+Valve performance (temperature & ΔP across suction/discharge valves)  
+Crosshead & frame vibration (overall + FFT)  
+Cylinder temperatures/pressures  
+Packing leakage (MPLX actively upgrading these)
+
+2. Centrifugal Compressors (Common in Pipeline/Transmission & Large Processing Plants)Typical Manufacturers:  Solar Turbines (Mars, Titan, Taurus series) — very common in midstream pipeline booster stations.  
+Sundyne (electric-driven, multi-stage) — explicitly listed in recent MPLX permit applications (e.g., Harmon Creek Gas Plant).  
+GE (Baker Hughes) / Siemens (former Dresser-Rand) also appear in larger transmission assets.
+
+Drivers: Gas turbines (Solar most frequent) or high-voltage electric motors.  
+Applications at MPLX: Residue-gas compression, high-volume pipeline boosting, and some processing-plant feed/export.  
+Key PdM Parameters:  Overall vibration + FFT spectra  
+Bearing temperatures  
+Surge / choke detection  
+Seal health (dry-gas seals now standard)  
+Polytropic efficiency & throughput impact
+
+3. Other Notes on MPLX FleetMixed fleets at many sites: A typical compressor station may have 4–12 units (recip for gathering + centrifugal for pipeline export).  
+Emissions focus drives upgrades: MPLX has consent decrees and LDAR programs specifically targeting recip rod packing, engine methane slip, and centrifugal seal vents. Your PdM engine’s prescriptive maintenance (valve replacement timing, rod-packing alerts, optimization scheduling) will directly support their ECHO (Equipment, Compression Health & Optimization) program.  
+Trends: Increasing electric-driven units (both recip and centrifugal) for lower emissions and easier integration with renewable power.
+
+How This Maps to Your PdM Decision EngineYour SRD already scoped both reciprocating and centrifugal perfectly.
+Recommended next steps for the app:Digital Twin Modes — Separate 3D models/templates: Ariel-style recip (with animated rod motion, valve pulsing, rod-drop overlay) vs. Solar-style centrifugal (impeller, bearing, seal visualization).  
+Sensor Templates — Pre-built Zustand stores and React Flow nodes for Ariel JGC/JGH vs. Solar centrifugal.  
+Prescriptive Rules — HiGHS optimization scenarios tuned to typical MPLX constraints (e.g., rod-packing replacement windows, valve delta-P thresholds, station throughput SLAs).  
+Demo Dataset — Include realistic MPLX-style data (Ariel recip with rod-drop events + centrifugal surge precursors).
+
+This fleet composition is extremely common across U.S. midstream (MPLX, Kinder Morgan, Williams, Energy Transfer, etc.), so your app will be highly reusable beyond just Marathon assets.
+
+SRD Addendum: Compressor Configurations
+Gas Compressor Station Health, Vibration & Performance PdM Decision Engine
+Version: 1.1 (Addendum to v1.0)
+Date: April 28, 2026
+Section Added: 3.3 Compressor Models & Failure-Mode Library  3.3 Compressor Configurations SupportedThe application explicitly supports the dominant compressor fleet observed in Marathon Petroleum / MPLX midstream gas plants and compressor stations (gathering, processing, and pipeline booster applications). Configurations are pre-loaded as selectable templates in the Zustand stores and 3D digital twins.3.3.1 Reciprocating Compressors (Primary in MPLX Gathering/Booster Stations)Manufacturer: Ariel Corporation (market leader in U.S. midstream; MPLX has ongoing partnerships for low-emission rod packing and training).  
+Common Models/Frames (pre-configured templates):  JGC / JGH / JG series (4–6 throws most common).  
+JGD-4, JGE/4, JGC/6 (explicitly referenced in MPLX-adjacent assets and field data).
+
+Typical Drivers: Caterpillar G3600-series gas engines or electric motors.  
+Key Monitored Parameters (mapped to sensors in app): rod drop/runout, crosshead vibration (overall + FFT), cylinder/valve temperatures & ΔP, packing leakage, frame vibration.
+
+3.3.2 Centrifugal Compressors (Primary in Pipeline Export & Large Processing Plants)Manufacturer: Solar Turbines (dominant in MPLX pipeline and high-volume applications).  
+Common Models/Frames (pre-configured templates):  Mars 90 / Mars 100 (paired with C61 compressor family).  
+Titan 130 / Titan 250 (paired with C31 / C61 families).  
+Taurus 60 / Taurus 70 (smaller booster units).
+
+Typical Drivers: Solar gas turbines or high-voltage electric motors.  
+Key Monitored Parameters: overall shaft vibration + FFT, radial/axial bearing temperatures, dry-gas seal health, polytropic efficiency, surge/choke precursors (pressure pulsation).
+
+3.3.3 Failure-Mode Library (Built-in Rule Base + HiGHS Optimization Inputs)Pre-loaded library used by the prescriptive decision engine. Each mode includes:Associated sensors
+Alert / Danger thresholds (API 670 / ISO 20816 / Ariel / Solar guidelines)
+Prescriptive actions (fed into HiGHS LP/MIP solver for scheduling)
+
+Reciprocating (Ariel-style) Failure Modes:Failure Mode
+Primary Sensors
+Alert Threshold
+Danger Threshold
+Prescriptive Action (HiGHS)
+Rider Band / Rod Drop
+Rod drop (vertical displacement)
+30 mils (0.76 mm)
+45–60 mils (1.14–1.52 mm)
+Schedule piston changeout within 14 days
+Valve Degradation
+Valve temp Δ, discharge ΔP
++15 °F Δ or +5 psi Δ
++30 °F or +12 psi
+Valve replacement + load-step optimization
+Crosshead / Frame Vib
+Overall vibration + FFT
+0.5 ips RMS
+1.0 ips RMS
+Re-balance / alignment check
+Packing Leakage
+Rod packing temp + acoustic
++20 °F or audible leak
+Rapid rise
+Low-emission packing upgrade (MPLX priority)
+
+Centrifugal (Solar-style) Failure Modes:Failure Mode
+Primary Sensors
+Alert Threshold
+Danger Threshold
+Prescriptive Action (HiGHS)
+Bearing Wear
+Radial/axial vibration + temp
+0.3 ips RMS or +20 °F
+0.6 ips RMS
+Bearing inspection / replacement
+Surge / Choke
+Pressure pulsation + efficiency drop
+5–10% efficiency loss
+Audible surge
+Surge margin recovery via speed / recycle
+Rotor Imbalance
+1× FFT peak
+>0.4 ips at 1×
+>0.8 ips
+Field balance or rotor overhaul
+Dry-Gas Seal Failure
+Seal ΔP + vibration
+Seal ΔP drop >10 psi
+Rapid leak
+Seal replacement + station isolation
+
+These configurations and thresholds are now part of the official SRD baseline.Task 1 Completed
+SRD has been updated with the Compressor Configurations Addendum above. You can copy-paste this directly into your repo’s docs/SRD.md.Task 2: Data Schema & Zustand Stores
+Here are the complete TypeScript definitions and Zustand store starter code (ready to drop into src/stores/).tsx
+
+// src/types/compressor.ts
+export type CompressorType = 'recip' | 'centrifugal';
+export type ArielModel = 'JGC' | 'JGH' | 'JGD-4' | 'JGE-4' | 'JGC-6';
+export type SolarModel = 'Mars-90' | 'Mars-100' | 'Titan-130' | 'Titan-250' | 'Taurus-60';
+
+export interface SensorReading {
+  timestamp: string; // ISO string
+  type: 'vibration_rms' | 'rod_drop' | 'fft' | 'temp' | 'pressure_dp' | 'efficiency';
+  value: number;
+  unit: string;
+  frequency?: number; // for FFT bins
+}
+
+export interface Compressor {
+  id: string;
+  stationId: string;
+  type: CompressorType;
+  model: ArielModel | SolarModel;
+  name: string;
+  healthScore: number; // 0–100
+  sensors: Record<string, SensorReading[]>;
+  lastUpdated: string;
+  failureModes: Array<{ mode: string; severity: 'low' | 'medium' | 'high'; estimatedRULDays: number }>;
+}
+
+// src/stores/compressorStore.ts
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { idbKeyval } from 'idb-keyval'; // already in stack
+
+interface CompressorState {
+  compressors: Compressor[];
+  selectedCompressorId: string | null;
+  loadDemoData: () => void;
+  updateSensorReading: (compId: string, type: string, reading: SensorReading) => void;
+  runPrescriptiveOptimization: () => void; // placeholder for HiGHS
+}
+
+export const useCompressorStore = create<CompressorState>()(
+  persist(
+    (set, get) => ({
+      compressors: [],
+      selectedCompressorId: null,
+      loadDemoData: () => { /* populated in Task 4 */ },
+      updateSensorReading: (compId, type, reading) =>
+        set((state) => ({
+          compressors: state.compressors.map((c) =>
+            c.id === compId
+              ? { ...c, sensors: { ...c.sensors, [type]: [...(c.sensors[type] || []), reading] } }
+              : c
+          ),
+        })),
+      runPrescriptiveOptimization: () => {
+        // HiGHS WASM call will go here (see SRD FR-06)
+        console.log('🚀 Running HiGHS optimization...');
+      },
+    }),
+    {
+      name: 'compressor-storage',
+      getStorage: () => idbKeyval,
+    }
+  )
+);
+
+Task 3: Storybook Components for 3D Digital Twins
+Create these files in src/components/digital-twins/ and stories in .storybook.tsx
+
+// src/components/digital-twins/RecipDigitalTwin.tsx (Ariel JGC-style)
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, Environment, useGLTF } from '@react-three/drei';
+import { motion } from 'framer-motion-3d'; // via Framer Motion + R3F
+
+export const RecipDigitalTwin = ({ rodDrop = 0, vibration = 0 }: { rodDrop: number; vibration: number }) => {
+  const { scene } = useGLTF('/models/ariel-jgc.glb'); // placeholder GLB (you’ll add later)
+  return (
+    <Canvas>
+      <ambientLight intensity={0.5} />
+      <Environment preset="warehouse" />
+      <motion.group animate={{ rotateZ: vibration * 2 }} transition={{ duration: 0.1 }}>
+        <primitive object={scene} scale={1.5} />
+      </motion.group>
+      {/* Animated rod with color based on rodDrop */}
+      <OrbitControls />
+    </Canvas>
+  );
+};
+
+// src/components/digital-twins/CentrifugalDigitalTwin.tsx (Solar Mars-style)
+export const CentrifugalDigitalTwin = ({ vibration = 0, surge = false }) => {
+  // Similar R3F setup with impeller rotation + pulsing on surge
+};
+
+Storybook files (RecipDigitalTwin.stories.tsx and CentrifugalDigitalTwin.stories.tsx):tsx
+
+import type { Meta, StoryObj } from '@storybook/react';
+import { RecipDigitalTwin } from './RecipDigitalTwin';
+
+const meta: Meta<typeof RecipDigitalTwin> = { component: RecipDigitalTwin };
+export default meta;
+
+export const RodDropWarning: StoryObj<typeof RecipDigitalTwin> = {
+  args: { rodDrop: 35, vibration: 0.6 },
+  parameters: { docs: { description: 'Ariel JGC with rod-drop alert (red highlight)' } },
+};
+
+(Repeat for centrifugal with surge animation.)Task 4: Sample Sensor Data Patterns for Demo Loader
+Add this to useCompressorStore.loadDemoData() or a separate demoData.ts.ts
+
+// src/data/demoData.ts
+export const demoArielJGC: Compressor = {
+  id: 'comp-001',
+  stationId: 'mplx-station-42',
+  type: 'recip',
+  model: 'JGC',
+  name: 'Unit 2 – Ariel JGC/6',
+  healthScore: 68,
+  sensors: {
+    rod_drop: [
+      { timestamp: '2026-04-27T08:00:00Z', type: 'rod_drop', value: 12, unit: 'mils' },
+      { timestamp: '2026-04-27T12:00:00Z', type: 'rod_drop', value: 28, unit: 'mils' },
+      { timestamp: '2026-04-27T18:00:00Z', type: 'rod_drop', value: 41, unit: 'mils' }, // alert
+    ],
+    vibration_rms: [
+      { timestamp: '2026-04-27T18:00:00Z', type: 'vibration_rms', value: 0.72, unit: 'ips' },
+    ],
+    fft: [ /* 512-bin array example – 1x at 0.45 ips, 2x at 0.18 ips */ ],
+    valve_delta_p: [
+      { timestamp: '2026-04-27T18:00:00Z', type: 'pressure_dp', value: 9, unit: 'psi' },
+    ],
+  },
+  lastUpdated: '2026-04-27T18:00:00Z',
+  failureModes: [{ mode: 'Rider Band Wear', severity: 'high', estimatedRULDays: 12 }],
+};
+
+// Similar demoCentrifugalMars100 with surge pulsation and bearing temp data
+
+1. Demo Data Loader (Complete & Ready to Copy)Create the file: src/data/demoData.tsts
+
+// src/data/demoData.ts
+import type { Compressor } from '../types/compressor';
+
+export const demoCompressors: Compressor[] = [
+  // === ARIEL JGC Reciprocating (MPLX Gathering Station - Unit 2) ===
+  {
+    id: 'comp-001',
+    stationId: 'mplx-station-42',
+    type: 'recip',
+    model: 'JGC',
+    name: 'Unit 2 – Ariel JGC/6 (Caterpillar G3600)',
+    healthScore: 68,
+    sensors: {
+      rod_drop: [
+        { timestamp: '2026-04-27T06:00:00Z', type: 'rod_drop', value: 12, unit: 'mils' },
+        { timestamp: '2026-04-27T10:00:00Z', type: 'rod_drop', value: 19, unit: 'mils' },
+        { timestamp: '2026-04-27T14:00:00Z', type: 'rod_drop', value: 28, unit: 'mils' },
+        { timestamp: '2026-04-27T18:00:00Z', type: 'rod_drop', value: 41, unit: 'mils' }, // ALERT
+        { timestamp: '2026-04-28T02:00:00Z', type: 'rod_drop', value: 47, unit: 'mils' }, // DANGER
+      ],
+      vibration_rms: [
+        { timestamp: '2026-04-27T18:00:00Z', type: 'vibration_rms', value: 0.72, unit: 'ips' },
+        { timestamp: '2026-04-28T02:00:00Z', type: 'vibration_rms', value: 0.91, unit: 'ips' },
+      ],
+      fft: [
+        // Simplified 1x & 2x peaks (real app would have full 512-bin array)
+        { timestamp: '2026-04-28T02:00:00Z', type: 'fft', value: 0.48, unit: 'ips', frequency: 1 },
+        { timestamp: '2026-04-28T02:00:00Z', type: 'fft', value: 0.22, unit: 'ips', frequency: 2 },
+      ],
+      valve_delta_p: [
+        { timestamp: '2026-04-27T18:00:00Z', type: 'pressure_dp', value: 9, unit: 'psi' },
+        { timestamp: '2026-04-28T02:00:00Z', type: 'pressure_dp', value: 14, unit: 'psi' }, // ALERT
+      ],
+      temp_cylinder: [
+        { timestamp: '2026-04-28T02:00:00Z', type: 'temp', value: 312, unit: '°F' },
+      ],
+    },
+    lastUpdated: '2026-04-28T02:00:00Z',
+    failureModes: [
+      { mode: 'Rider Band / Rod Drop', severity: 'high', estimatedRULDays: 12 },
+      { mode: 'Valve Degradation', severity: 'medium', estimatedRULDays: 28 },
+    ],
+  },
+
+  // === ARIEL JGH Reciprocating (MPLX Gathering Station - Unit 4 - Healthy) ===
+  {
+    id: 'comp-002',
+    stationId: 'mplx-station-42',
+    type: 'recip',
+    model: 'JGH',
+    name: 'Unit 4 – Ariel JGH/4',
+    healthScore: 94,
+    sensors: {
+      rod_drop: [
+        { timestamp: '2026-04-28T02:00:00Z', type: 'rod_drop', value: 8, unit: 'mils' },
+      ],
+      vibration_rms: [
+        { timestamp: '2026-04-28T02:00:00Z', type: 'vibration_rms', value: 0.31, unit: 'ips' },
+      ],
+      valve_delta_p: [
+        { timestamp: '2026-04-28T02:00:00Z', type: 'pressure_dp', value: 3, unit: 'psi' },
+      ],
+    },
+    lastUpdated: '2026-04-28T02:00:00Z',
+    failureModes: [],
+  },
+
+  // === SOLAR MARS Centrifugal (MPLX Pipeline Booster - Unit 1) ===
+  {
+    id: 'comp-003',
+    stationId: 'mplx-station-42',
+    type: 'centrifugal',
+    model: 'Mars-100',
+    name: 'Unit 1 – Solar Mars 100 (C61)',
+    healthScore: 77,
+    sensors: {
+      vibration_rms: [
+        { timestamp: '2026-04-27T12:00:00Z', type: 'vibration_rms', value: 0.28, unit: 'ips' },
+        { timestamp: '2026-04-28T02:00:00Z', type: 'vibration_rms', value: 0.55, unit: 'ips' }, // ALERT
+      ],
+      bearing_temp: [
+        { timestamp: '2026-04-28T02:00:00Z', type: 'temp', value: 168, unit: '°F' },
+      ],
+      efficiency: [
+        { timestamp: '2026-04-27T12:00:00Z', type: 'efficiency', value: 82, unit: '%' },
+        { timestamp: '2026-04-28T02:00:00Z', type: 'efficiency', value: 71, unit: '%' }, // Surge precursor
+      ],
+      fft: [
+        { timestamp: '2026-04-28T02:00:00Z', type: 'fft', value: 0.42, unit: 'ips', frequency: 1 }, // 1x imbalance
+      ],
+    },
+    lastUpdated: '2026-04-28T02:00:00Z',
+    failureModes: [
+      { mode: 'Radial Bearing Wear', severity: 'medium', estimatedRULDays: 35 },
+      { mode: 'Impending Surge', severity: 'low', estimatedRULDays: 21 },
+    ],
+  },
+];
+
+// Update your compressorStore.ts loadDemoData() to use this:
+export const loadDemoData = () => {
+  return demoCompressors;
+};
+
+How to hook it in (update in compressorStore.ts):ts
+
+loadDemoData: () => set({ compressors: demoCompressors }),
+
+2. HiGHS WASM Optimization Wrapper – Specifications Prompt for ClaudeCopy and paste the entire block below directly into Claude (Claude 3.5 Sonnet or Opus recommended).PROMPT FOR CLAUDE:You are an expert TypeScript + WASM engineer. Generate a complete, production-ready HiGHS WASM optimization wrapper for a React 18 + Vite + TypeScript + Zustand application.Project Context (must follow exactly):We already have a Zustand store useCompressorStore with an array of Compressor objects (see type below).
+We use highs-js (or @highs-js/wasm – choose the current best React-friendly binding) for client-side linear and mixed-integer programming.
+The wrapper must be an async Zustand action called runPrescriptiveOptimization.
+Goal: Prescriptive maintenance scheduling for gas compressor stations (MPLX-style). Optimize maintenance timing to minimize total station downtime cost while respecting crew availability, parts inventory, and throughput SLAs.
+
+Required Type Definitions (include these in the file):ts
+
+export interface MaintenanceJob {
+  compressorId: string;
+  failureMode: string;
+  estimatedRULDays: number;
+  downtimeHours: number;
+  cost: number; // USD
+  crewRequired: number;
+  partsRequired: string[];
+}
+
+export interface OptimizationConstraints {
+  maxCrewPerDay: number;
+  maxDowntimePerWeekHours: number;
+  stationThroughputSLA: number; // minimum % throughput
+  planningHorizonDays: number; // default 90
+}
+
+export interface OptimizationResult {
+  schedule: Array<{
+    compressorId: string;
+    job: string;
+    scheduledDay: number; // days from today
+    expectedDowntimeHours: number;
+    totalCost: number;
+  }>;
+  totalDowntimeHours: number;
+  totalCost: number;
+  stationThroughputImpactPercent: number;
+  status: 'optimal' | 'infeasible' | 'suboptimal';
+}
+
+Technical Requirements:Create a new file: src/lib/highsOptimizer.ts
+Export a Zustand-integrated hook or action that can be added to useCompressorStore.
+Load the HiGHS WASM module asynchronously (lazy load on first call).
+Build a Mixed-Integer Linear Program (MILP) model:Objective: Minimize (downtimeHours × throughputLossCost) + maintenanceCost
+Variables: Binary decision for each possible maintenance day (0..planningHorizon)
+Constraints: Crew limits, parts availability, no overlapping critical jobs, throughput SLA
+
+Return OptimizationResult with clear, human-readable schedule.
+Include full TypeScript types, JSDoc, error handling, and console logging for WASM load status.
+Provide a realistic example model using 3 compressors (Ariel JGC rod-drop, Ariel JGH healthy, Solar Mars bearing) and sample constraints.
+Make the API simple: runPrescriptiveOptimization(constraints?: Partial<OptimizationConstraints>)
+
+Output Format:Return ONLY the complete code file(s) with comments.
+Include usage example for the Zustand store.
+Do NOT add any explanatory text outside the code.
+
+Stack Constraints:React 18, Vite, TypeScript (strict), Zustand, idb-keyval already in use.
+No Node.js – pure browser WASM.
+Keep bundle size in mind (lazy load WASM).
+

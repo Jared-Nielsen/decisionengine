@@ -1,0 +1,152 @@
+System Requirements Document (SRD)
+Gas Compressor Station Health, Vibration & Performance PdM Decision Engine  Version: 1.0
+Date: April 28, 2026
+Prepared by: Grok (on behalf of Pop Culture USA / popculturegames)
+Project Name: Compressor PdM Decision Engine (internal codename: "Midstream Guardian")  1. Introduction1.1 PurposeThis SRD defines the functional and non-functional requirements for a web-based Predictive Maintenance (PdM) Decision Engine tailored to gas compressor stations in midstream operations. The application provides real-time and historical monitoring of reciprocating and centrifugal compressors, early failure prediction, and prescriptive maintenance recommendations. It addresses compressors as critical throughput bottlenecks by delivering actionable insights to minimize unplanned downtime, optimize performance, and support data-driven decisions.  The system is a client-side, offline-capable web dashboard built entirely with the specified modern React stack, enabling rich visualizations, 3D digital twins, interactive process flows, optimization-driven prescriptions, and voice-enabled alerts.1.2 ScopeIn Scope:Interactive dashboard for compressor health monitoring (vibration, rod drop/runout, temperatures, pressures, valve performance).
+3D digital twin visualization of compressors and stations.
+Process/P&ID and decision workflow diagrams.
+Client-side predictive analytics (trending, anomaly detection, simple RUL estimation).
+Prescriptive maintenance engine using optimization (scheduling, resource allocation).
+Voice alerts and reports.
+Local data persistence for offline use and demo/simulated data.
+Full testing, component stories, and e2e automation.
+
+Out of Scope (Phase 1):Backend API / cloud integration (real IoT sensor ingestion will be via future import/API layer).
+Enterprise user authentication/authorization (can be added later).
+Mobile-native deployment (PWA support is acceptable).
+Full ML model training (client-side inference or rule-based only).
+
+1.3 Definitions, Acronyms, and ReferencesPdM: Predictive Maintenance  
+RUL: Remaining Useful Life  
+Recip: Reciprocating Compressor  
+FFT: Fast Fourier Transform (vibration spectra)  
+HiGHS: High-performance open-source linear/MIP solver (via highs-js WASM)  
+P&ID: Piping and Instrumentation Diagram  
+References: Industry standards (ISO 20816-1 vibration, API 618 for recip compressors, typical PdM sensor suites from Bently Nevada, Metrix, etc.).
+
+2. System OverviewThe application is a single-page React 18 app (Vite + TypeScript) that simulates or imports compressor sensor data and provides a unified decision engine.  Core Capabilities:Health Monitoring: Multi-parameter trending and alerts.
+Visualization: 3D digital twins (React Three Fiber + Drei) and flow diagrams (React Flow).
+Analytics: Client-side trending, anomaly detection, performance KPIs (efficiency, throughput impact).
+Decision Engine: Rule-based + optimization (HiGHS WASM) for prescriptive actions (e.g., "Schedule valve replacement in 14 days to minimize station downtime").
+Alerts: Visual + voice (ElevenLabs TTS).
+Data Layer: IndexedDB via idb-keyval for stations, compressors, historical readings, and maintenance logs.
+
+High-Level Architecture (client-only):State: Zustand stores (sensors, alerts, optimization results).
+UI: Tailwind CSS + Lucide React icons, Framer Motion animations.
+Heavy Compute: Highs WASM for LP/MIP optimization (maintenance scheduling, bottleneck resolution).
+Visualization: React Flow (diagrams), React Three Fiber (3D models), custom charts.
+Testing: Vitest (unit), Storybook (components), Playwright (E2E).
+
+3. Functional Requirements3.1 User RolesOperator/Technician: View dashboards, acknowledge alerts, log inspections.
+Reliability Engineer: Analyze trends, run optimizations, export reports.
+Demo/User: Load sample datasets.
+
+3.2 Core FeaturesFR-01: Dashboard & Overview  Station-level summary (throughput impact, overall health score, active alerts).  
+Compressor list with color-coded health status.  
+Real-time/historical KPI cards (vibration RMS, rod drop mm, discharge temp delta, valve delta-P, efficiency %).
+
+FR-02: Sensor Monitoring & Trending
+Supported parameters (recip + centrifugal):  Vibration (overall, FFT spectra, crosshead/crankcase).  
+Rod drop / rod runout / rod vibration.  
+Temperatures (bearing, cylinder, valve, discharge).  
+Pressures (suction/discharge, differential).  
+Valve performance (temp/pressure differential, inferred health).  
+Performance (RPM, flow, polytropic efficiency).
+Features: Time-series charts, FFT viewer, trend overlays, anomaly highlighting.
+
+FR-03: 3D Digital Twin Visualization  Interactive 3D model of reciprocating/centrifugal compressors (React Three Fiber + Drei).  
+Color-coded highlighting of failing components (e.g., red rod, pulsing valve).  
+Clickable parts showing sensor data and diagnostics.  
+Animations for vibration/rod motion (Framer Motion integration).
+
+FR-04: Interactive Diagrams  React Flow-based P&ID / station layout with live sensor overlays.  
+Fault tree / decision workflow diagrams for prescriptive logic.  
+Drag-and-drop simulation of maintenance actions.
+
+FR-05: Predictive Analytics  Trending with thresholds (ISO/API based).  
+Simple anomaly detection and RUL estimation (rule-based + statistical).  
+Early warning for common failures: valve leak, bearing wear, rod drop, misalignment, surge (centrifugal).
+
+FR-06: Prescriptive Decision Engine  Generates prioritized maintenance recommendations.  
+Uses HiGHS WASM solver for optimization problems (e.g., minimize downtime/cost subject to resource constraints, multiple compressors, throughput SLAs).  
+Scenario modeling ("What-if" maintenance timing impact on station throughput).
+
+FR-07: Alerts & Notifications  Visual alerts with severity.  
+ElevenLabs TTS for spoken alerts/reports (e.g., "Critical rod drop detected on Unit 2 – recommend immediate inspection").  
+Alert history and acknowledgment.
+
+FR-08: Data Management  Import/export CSV/JSON sensor data.  
+Local persistence (idb-keyval): stations, compressors, time-series, maintenance logs.  
+Demo dataset loader (pre-populated recip + centrifugal examples).
+
+FR-09: Reporting & Export  PDF/CSV export of dashboards, trends, optimization results.  
+Voice report generation (ElevenLabs).
+
+4. Non-Functional RequirementsPerformance:  Smooth 60fps 3D rendering and animations on mid-range hardware.  
+HiGHS WASM optimization < 5s for typical station models.  
+Responsive UI (desktop-first, mobile PWA optional).
+
+Usability:  Modern, clean industrial UI (Tailwind + Lucide).  
+Dark/light mode support.  
+Accessibility (WCAG 2.1 AA where feasible).
+
+Reliability & Offline:  Full functionality offline via IndexedDB.  
+Graceful degradation if WASM fails to load.
+
+Security:  Client-side only (no auth in v1; data stays local).  
+Input sanitization for imported data.
+
+Scalability:  Support 1–10 compressor stations (client-side limits apply).
+
+Maintainability:  TypeScript strict mode.  
+Storybook for all components.  
+Comprehensive Vitest + Playwright test coverage (>80% target).
+
+5. Technical Stack (Confirmed)Layer
+Technology
+Framework
+React 18 + Vite
+Language
+TypeScript
+State
+Zustand
+Diagrams
+React Flow
+3D
+React Three Fiber + Drei
+Animation
+Framer Motion
+Styling
+Tailwind CSS
+Icons
+Lucide React
+Storage
+idb-keyval
+Optimization
+HiGHS WASM (highs-js)
+Voice
+ElevenLabs (TTS)
+Testing
+Vitest, Storybook, Playwright
+
+6. Data RequirementsSample schema: Station → Compressors → Sensor Readings (timestamp, type, value, unit).  
+Historical data retention: configurable (default 90 days local).  
+Optimization model inputs: constraints (resources, SLAs), costs, failure probabilities.
+
+7. Interface RequirementsModern single-page dashboard layout (sidebar nav, top bar with station selector).  
+Responsive grid-based UI.
+
+8. Assumptions & ConstraintsPhase 1 is client-only (real sensor integration via future API).  
+Demo/simulated data sufficient for MVP.  
+User has modern browser with WASM support.  
+No real-time IoT in v1.
+
+9. Testing & QualityUnit tests (Vitest).  
+Component stories (Storybook).  
+E2E flows (Playwright).  
+Performance benchmarks for 3D and optimization.
+
+10. Risks & MitigationPerformance on low-end hardware → optimize 3D models, lazy-load WASM.  
+Complex optimization models → start with simple LP, expand.  
+ElevenLabs API key management → secure storage or env vars.
+
