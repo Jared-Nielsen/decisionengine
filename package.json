@@ -6,7 +6,8 @@
   "description": "Multi-project portal. First sub-project: Compressor PdM Decision Engine (Midstream Guardian).",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
+    "build:strict": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
