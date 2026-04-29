@@ -5,6 +5,11 @@ const config: Config = {
   darkMode: 'class',
   theme: {
     extend: {
+      screens: {
+        '3xl': '1920px',
+        '4xl': '2560px',
+        ultrawide: '3440px',
+      },
       colors: {
         ink: {
           950: '#070b14',
