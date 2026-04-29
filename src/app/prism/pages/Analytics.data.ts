@@ -130,13 +130,19 @@ export interface SiteMeta {
 }
 
 export const SITES: SiteMeta[] = [
-  { id: 'refinery-galveston-bay', short: 'GB',  full: 'Galveston Bay' },
-  { id: 'refinery-garyville',     short: 'GVL', full: 'Garyville' },
-  { id: 'refinery-catlettsburg',  short: 'CAT', full: 'Catlettsburg' },
-  { id: 'refinery-robinson',      short: 'ROB', full: 'Robinson' },
-  { id: 'refinery-detroit',       short: 'DET', full: 'Detroit' },
-  { id: 'refinery-los-angeles',   short: 'LAR', full: 'Los Angeles' },
-  { id: 'refinery-anacortes',     short: 'ANA', full: 'Anacortes' },
+  { id: 'refinery-galveston-bay',  short: 'GB',  full: 'Galveston Bay' },
+  { id: 'refinery-garyville',      short: 'GVL', full: 'Garyville' },
+  { id: 'refinery-catlettsburg',   short: 'CAT', full: 'Catlettsburg' },
+  { id: 'refinery-robinson',       short: 'ROB', full: 'Robinson' },
+  { id: 'refinery-detroit',        short: 'DET', full: 'Detroit' },
+  { id: 'refinery-canton',         short: 'CAN', full: 'Canton' },
+  { id: 'refinery-st-paul-park',   short: 'SPP', full: 'St. Paul Park' },
+  { id: 'refinery-mandan',         short: 'MAN', full: 'Mandan' },
+  { id: 'refinery-los-angeles',    short: 'LAR', full: 'Los Angeles' },
+  { id: 'refinery-anacortes',      short: 'ANA', full: 'Anacortes' },
+  { id: 'refinery-martinez',       short: 'MTZ', full: 'Martinez RFF' },
+  { id: 'refinery-salt-lake-city', short: 'SLC', full: 'Salt Lake City' },
+  { id: 'refinery-el-paso',        short: 'ELP', full: 'El Paso' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -928,14 +934,99 @@ export interface FreshnessRow {
   tone: Tone;
 }
 
-let cached: AnalyticsModel | null = null;
+// ---------------------------------------------------------------------------
+// PER-REFINERY PROFILE MODIFIERS
+// Shape synthetic KPI starting values to reflect each refinery's character.
+// Values are multipliers applied to the KPI_SEED start before walking.
+// ---------------------------------------------------------------------------
 
-export function buildAnalytics(): AnalyticsModel {
-  if (cached) return cached;
-  const rng = makeRng(SEED);
+const REFINERY_PROFILES: Partial<Record<string, Partial<Record<KpiGroup, number>>>> = {
+  'refinery-galveston-bay':  { margin: 1.10, yield: 1.05, energy: 0.96, reliability: 1.04, capture: 1.08 },
+  'refinery-garyville':      { margin: 1.12, yield: 1.08, energy: 0.97, reliability: 1.02, capture: 1.09 },
+  'refinery-catlettsburg':   { margin: 1.03, yield: 0.99, energy: 1.01, reliability: 0.97 },
+  'refinery-robinson':       { margin: 0.96, energy: 1.01, capture: 0.97 },
+  'refinery-detroit':        { margin: 0.94, energy: 1.05, reliability: 0.95, capture: 0.95 },
+  'refinery-canton':         { margin: 0.87, yield: 0.94, reliability: 1.04, capture: 0.88 },
+  'refinery-st-paul-park':   { margin: 0.91, yield: 0.96, energy: 1.02, capture: 0.91 },
+  'refinery-mandan':         { margin: 0.84, yield: 0.93, energy: 1.03, reliability: 1.03, capture: 0.86 },
+  'refinery-los-angeles':    { margin: 1.04, yield: 1.06, energy: 1.07, reliability: 0.99, capture: 1.03 },
+  'refinery-anacortes':      { margin: 0.93, energy: 1.05, reliability: 1.04 },
+  'refinery-martinez':       { margin: 0.76, yield: 0.88, energy: 0.90, capture: 0.80 },
+  'refinery-salt-lake-city': { margin: 0.86, yield: 0.94, energy: 1.04, capture: 0.88 },
+  'refinery-el-paso':        { margin: 0.89, yield: 0.96, reliability: 0.95, capture: 0.90 },
+};
+
+// ---------------------------------------------------------------------------
+// PER-REFINERY KPI BUILDER
+// Generates a deterministic, refinery-specific Kpi[] using:
+//   seed = hashString(refineryId) XOR quarterSeed
+// Each refinery gets an independent random walk shaped by its profile.
+// ---------------------------------------------------------------------------
+
+const _refineryCache = new Map<string, Kpi[]>();
+
+export function buildRefineryKpis(refineryId: string, quarterSeed: number): Kpi[] {
+  const cacheKey = `${refineryId}:${quarterSeed}`;
+  if (_refineryCache.has(cacheKey)) return _refineryCache.get(cacheKey)!;
+
+  const profile = REFINERY_PROFILES[refineryId] ?? {};
+  const refineryHash = hashString(refineryId);
+  const seed = (refineryHash ^ quarterSeed) >>> 0;
 
   const kpis: Kpi[] = KPI_SEEDS.map((s, idx) => {
-    const sub = makeRng(SEED + idx * 7919 + 1);
+    const groupMod = profile[s.group] ?? 1.0;
+    const adjustedStart = Math.max(s.min, Math.min(s.max, s.start * groupMod));
+    const sub = makeRng(seed + idx * 7919 + 1);
+    const spark = walk(sub, {
+      start: adjustedStart,
+      drift: s.drift,
+      vol: s.vol,
+      min: s.min,
+      max: s.max,
+      n: 90,
+    });
+    const value = +spark[spark.length - 1].toFixed(s.decimals ?? 2);
+    const tone = classifyTone(value, s.target, s.higherBetter, s.warnFrac, s.dangerFrac);
+    const sites = siteSpread(sub, value, s.spreadAbs, s.decimals ?? 2);
+    const delta30 = +pctDelta(spark, 30).toFixed(2);
+    return {
+      id: s.id,
+      label: s.label,
+      group: s.group,
+      value,
+      unit: s.unit,
+      target: s.target,
+      higherBetter: s.higherBetter,
+      warnFrac: s.warnFrac,
+      dangerFrac: s.dangerFrac,
+      tone,
+      spark,
+      delta30,
+      primaryDriver: s.primaryDriver,
+      crossLinks: s.crossLinks,
+      sites,
+      drivers: s.drivers,
+      upliftPerDay: s.upliftPerDay,
+      decimals: s.decimals,
+    };
+  });
+
+  _refineryCache.set(cacheKey, kpis);
+  return kpis;
+}
+
+// ---------------------------------------------------------------------------
+// FLEET MODEL (benchmark heatmap + fleet-wide reference)
+// ---------------------------------------------------------------------------
+
+const _cache = new Map<number, AnalyticsModel>();
+
+export function buildAnalytics(seed = SEED): AnalyticsModel {
+  if (_cache.has(seed)) return _cache.get(seed)!;
+  const rng = makeRng(seed);
+
+  const kpis: Kpi[] = KPI_SEEDS.map((s, idx) => {
+    const sub = makeRng(seed + idx * 7919 + 1);
     const spark = walk(sub, {
       start: s.start,
       drift: s.drift,
@@ -978,7 +1069,7 @@ export function buildAnalytics(): AnalyticsModel {
     .slice(0, 12);
 
   const freshness: FreshnessRow[] = [
-    { source: 'PI AF',         detail: 'OSIsoft AF tags · 7 sites',     ago: '1.4 s ago',   tone: 'ok' },
+    { source: 'PI AF',         detail: 'OSIsoft AF tags · 13 sites',    ago: '1.4 s ago',   tone: 'ok' },
     { source: 'Cognite CDF',   detail: 'Time-series + assets',           ago: '3.2 s ago',   tone: 'ok' },
     { source: 'SAP S/4HANA',   detail: 'Movements, inventory, pricing',  ago: '5 min ago',   tone: 'ok' },
     { source: 'Lab LIMS',      detail: 'Crude assays + product specs',   ago: '38 min ago',  tone: 'warn' },
@@ -987,8 +1078,9 @@ export function buildAnalytics(): AnalyticsModel {
     { source: 'Solver fleet',  detail: 'Stochastic optimizer (gpu-fleet)', ago: '8 s ago',  tone: 'ok' },
   ];
 
-  cached = { kpis, benchmark, alerts, pareto, freshness };
-  return cached;
+  const model = { kpis, benchmark, alerts, pareto, freshness };
+  _cache.set(seed, model);
+  return model;
 }
 
 // ---------------------------------------------------------------------------
