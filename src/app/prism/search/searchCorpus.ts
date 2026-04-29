@@ -1,6 +1,5 @@
 // Static knowledge base compiled from all PRISM documentation.
-// Used exclusively by SearchDropdown — do NOT import elsewhere.
-// Do NOT add internet-sourced content here.
+// Shared by SearchDropdown and CopilotPanel — do NOT add internet-sourced content here.
 
 export const PRISM_CORPUS = `
 === PRISM PLATFORM OVERVIEW ===
