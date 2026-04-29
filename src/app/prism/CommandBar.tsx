@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Bell,
@@ -11,6 +11,8 @@ import {
 import { ReferenceDropdown } from './reference/ReferenceDropdown';
 import { useCopilot } from './copilot/CopilotContext';
 import { useRefinery, MPC_REFINERIES, REGION_ORDER } from './refinery/RefineryContext';
+import { useQuarter } from './quarter/QuarterContext';
+import { SearchDropdown } from './search/SearchDropdown';
 import prismLogo from '@/assets/brand/logoHeaderPrism.jpg';
 
 interface CommandBarProps {
@@ -21,9 +23,25 @@ interface CommandBarProps {
 export function CommandBar({ onOpenLenses, lensesActive }: CommandBarProps) {
   const { isOpen: copilotOpen, open: openCopilot } = useCopilot();
   const { refinery, setRefineryId } = useRefinery();
+  const quarter = useQuarter();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Search state
+  const [searchInput, setSearchInput] = useState('');
+  const [activeQuery, setActiveQuery] = useState<string | null>(null);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+
+  const submitSearch = useCallback(() => {
+    const q = searchInput.trim();
+    if (!q) return;
+    setActiveQuery(q);
+  }, [searchInput]);
+
+  const closeSearch = useCallback(() => {
+    setActiveQuery(null);
+  }, []);
 
   // Close on outside click
   useEffect(() => {
@@ -163,14 +181,31 @@ export function CommandBar({ onOpenLenses, lensesActive }: CommandBarProps) {
         )}
       </div>
 
-      {/* Global search */}
-      <div className="relative ml-1 hidden flex-1 max-w-xl lg:block">
+      {/* Global search — Claude-powered */}
+      <div ref={searchWrapRef} className="relative ml-1 hidden flex-1 max-w-xl lg:block">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
         <input
           type="text"
-          placeholder='Search refinery jargon  e.g. "FCC severity", "DA-201 reliability", "diesel crack"'
-          className="w-full rounded-md border border-ink-700 bg-ink-950/60 py-1.5 pl-8 pr-3 text-sm text-slate-200 placeholder-slate-500 outline-none transition focus:border-amber-400/50"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); submitSearch(); }
+            if (e.key === 'Escape') { closeSearch(); setSearchInput(''); }
+          }}
+          placeholder='Ask PRISM…  e.g. "FCC severity impact", "GB margin gap drivers", "Mandan crude slate"'
+          className={[
+            'w-full rounded-md border bg-ink-950/60 py-1.5 pl-8 pr-3 text-sm text-slate-200 placeholder-slate-500 outline-none transition',
+            activeQuery ? 'border-amber-400/50' : 'border-ink-700 focus:border-amber-400/50',
+          ].join(' ')}
         />
+        {activeQuery && (
+          <SearchDropdown
+            query={activeQuery}
+            refinery={refinery}
+            quarter={quarter}
+            onClose={closeSearch}
+          />
+        )}
       </div>
 
       {/* Spacer for small screens so right-side controls hug the right edge. */}
