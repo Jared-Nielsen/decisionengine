@@ -7,6 +7,9 @@ import {
   Sparkles,
   UserRound,
 } from 'lucide-react';
+import { ReferenceDropdown } from './reference/ReferenceDropdown';
+import { useCopilot } from './copilot/CopilotContext';
+import prismLogo from '@/assets/brand/logoHeaderPrism.jpg';
 
 interface CommandBarProps {
   onOpenLenses: () => void;
@@ -14,20 +17,21 @@ interface CommandBarProps {
 }
 
 export function CommandBar({ onOpenLenses, lensesActive }: CommandBarProps) {
+  const { isOpen: copilotOpen, open: openCopilot } = useCopilot();
   return (
     <header className="relative z-[1000] flex h-[52px] flex-shrink-0 items-center gap-3 border-b border-ink-800 bg-ink-900/80 px-4 backdrop-blur">
-      {/* Logo */}
+      {/* Logo — canonical PRISM lockup (gold pyramid + wordmark) */}
       <Link
         to="/prism"
-        className="flex items-center gap-2 pl-1 pr-2"
+        className="flex items-center pl-1 pr-2"
         aria-label="PRISM home"
       >
-        <span className="grid h-7 w-7 place-items-center rounded-md bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/30">
-          <span className="block rotate-45 text-base font-bold leading-none">&#9651;</span>
-        </span>
-        <span className="hidden text-sm font-semibold tracking-[0.18em] text-white sm:inline">
-          PRISM
-        </span>
+        <img
+          src={prismLogo}
+          alt="PRISM"
+          className="h-8 w-auto select-none"
+          draggable={false}
+        />
       </Link>
 
       {/* Refinery / Enterprise selector (placeholder combobox) */}
@@ -58,6 +62,9 @@ export function CommandBar({ onOpenLenses, lensesActive }: CommandBarProps) {
 
       {/* Right cluster */}
       <div className="ml-auto flex items-center gap-1.5">
+        {/* Reference dropdown — formula + data-source dictionary */}
+        <ReferenceDropdown />
+
         {/* Lenses Hub quick access */}
         <button
           type="button"
@@ -78,9 +85,13 @@ export function CommandBar({ onOpenLenses, lensesActive }: CommandBarProps) {
         {/* GenAI Copilot orb */}
         <button
           type="button"
+          onClick={openCopilot}
           aria-label="Open GenAI Copilot"
           title="GenAI Copilot"
-          className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-400/40 bg-gradient-to-br from-amber-400/30 via-amber-300/10 to-cyan-400/20 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)] transition hover:from-amber-400/50 hover:text-amber-100"
+          className={[
+            'relative inline-flex h-9 w-9 items-center justify-center rounded-full border bg-gradient-to-br from-amber-400/30 via-amber-300/10 to-cyan-400/20 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)] transition hover:from-amber-400/50 hover:text-amber-100',
+            copilotOpen ? 'border-amber-300 ring-2 ring-amber-300/50' : 'border-amber-400/40',
+          ].join(' ')}
         >
           <Sparkles className="h-4 w-4" />
           <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-amber-400/30" />

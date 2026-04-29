@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Beaker, Droplets, BarChart3, Compass } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   buildAssays,
   buildKpis,
@@ -25,30 +27,40 @@ import {
 // ============================================================================
 
 export function FeedstockIntelligence() {
-  const assays = useMemo(() => buildAssays(11), []);
-  const kpis = useMemo(() => buildKpis(assays, 23), [assays]);
-  const heatmap = useMemo(() => buildHeatmap(41), []);
-  const spreads = useMemo(() => buildSpreads(97), []);
-  const optionality = useMemo(() => buildOptionality(113), []);
+  const { key, seedFor } = useQuarter();
+  const assays = useMemo(() => buildAssays(seedFor(11)), [seedFor]);
+  const kpis = useMemo(() => buildKpis(assays, seedFor(23)), [assays, seedFor]);
+  const heatmap = useMemo(() => buildHeatmap(seedFor(41)), [seedFor]);
+  const spreads = useMemo(() => buildSpreads(seedFor(97)), [seedFor]);
+  const optionality = useMemo(() => buildOptionality(seedFor(113)), [seedFor]);
 
   return (
     <PageScaffold
       title="Feedstock Intelligence"
       subtitle="Crude / feed evaluation, assay-driven economics, and supply optionality."
     >
-      <div className="space-y-4">
-        <KpiStrip kpis={kpis} />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <AssayRadar assays={assays} />
-          <BasketScatter assays={assays} />
-        </div>
-        <DistillationCurves assays={assays} />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <SourceHeatmap cells={heatmap} />
-          <SpreadMonitor spreads={spreads} />
-        </div>
-        <OptionalityTree graph={optionality} />
-      </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-4"
+        >
+          <KpiStrip kpis={kpis} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <AssayRadar assays={assays} />
+            <BasketScatter assays={assays} />
+          </div>
+          <DistillationCurves assays={assays} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <SourceHeatmap cells={heatmap} />
+            <SpreadMonitor spreads={spreads} />
+          </div>
+          <OptionalityTree graph={optionality} />
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }

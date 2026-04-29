@@ -8,3 +8,14 @@ export { CrudeStochastic } from './CrudeStochastic';
 export { MarginMonteCarlo } from './MarginMonteCarlo';
 export { RlSetpoint } from './RlSetpoint';
 export { MultiSiteDecomp } from './MultiSiteDecomp';
+// Layer 2 — additional high-impact analyses.
+export { SteamBalance } from './SteamBalance';
+export { CatalystCycle } from './CatalystCycle';
+export { FuelGasBalance } from './FuelGasBalance';
+export { DemurrageMc } from './DemurrageMc';
+export { OutageMc } from './OutageMc';
+export { HedgingPortfolio } from './HedgingPortfolio';
+export { InventoryRl } from './InventoryRl';
+export { ColumnGeneration } from './ColumnGeneration';
+export { MpcRolling } from './MpcRolling';
+export { DecarbonizationPortfolio } from './DecarbonizationPortfolio';

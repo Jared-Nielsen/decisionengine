@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { Truck, Ship, Anchor, Train, Network } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   buildHeat,
   buildKpis,
@@ -28,40 +30,50 @@ import {
 // ----------------------------------------------------------------------------
 
 export function LogisticsMplx() {
-  const kpis = useMemo(() => buildKpis(), []);
-  const schematic = useMemo(() => buildPipelineSchematic(), []);
-  const vessels = useMemo(() => buildVessels(), []);
-  const rail = useMemo(() => buildRail(), []);
+  const { key, seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(11)), [seedFor]);
+  const schematic = useMemo(() => buildPipelineSchematic(seedFor(23)), [seedFor]);
+  const vessels = useMemo(() => buildVessels(seedFor(41)), [seedFor]);
+  const rail = useMemo(() => buildRail(seedFor(53)), [seedFor]);
   const modeMix = useMemo(() => buildModeMix(), []);
-  const heat = useMemo(() => buildHeat(), []);
-  const onTime = useMemo(() => buildOnTime(), []);
+  const heat = useMemo(() => buildHeat(seedFor(67)), [seedFor]);
+  const onTime = useMemo(() => buildOnTime(seedFor(89)), [seedFor]);
 
   return (
     <PageScaffold
       title="Integrated Logistics & MPLX"
       subtitle="Pipeline, marine, rail, and truck flows aligned to refinery economics."
     >
-      <div className="space-y-4">
-        <KpiStrip kpis={kpis} />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-4"
+        >
+          <KpiStrip kpis={kpis} />
 
-        <PipelineSchematicPanel schematic={schematic} />
+          <PipelineSchematicPanel schematic={schematic} />
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <VesselGanttPanel vessels={vessels} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <VesselGanttPanel vessels={vessels} />
+            </div>
+            <RailTrackerPanel trains={rail.trains} mapW={rail.mapW} mapH={rail.mapH} />
           </div>
-          <RailTrackerPanel trains={rail.trains} mapW={rail.mapW} mapH={rail.mapH} />
-        </div>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <ModeMixPanel slices={modeMix.slices} cost={modeMix.cost} />
-          <div className="xl:col-span-2">
-            <ConstraintHeatmapPanel rows={heat} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <ModeMixPanel slices={modeMix.slices} cost={modeMix.cost} />
+            <div className="xl:col-span-2">
+              <ConstraintHeatmapPanel rows={heat} />
+            </div>
           </div>
-        </div>
 
-        <OnTimeTrendPanel series={onTime} />
-      </div>
+          <OnTimeTrendPanel series={onTime} />
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }

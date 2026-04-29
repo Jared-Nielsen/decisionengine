@@ -14,7 +14,9 @@ import {
   TrendingUp,
   Waves,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   GRADE_COLORS,
   STATUS_COLORS,
@@ -43,13 +45,14 @@ import {
 // Page
 // =============================================================================
 export function CrudeScheduling() {
-  const kpis = useMemo(() => buildKpis(), []);
-  const flow = useMemo(() => buildFlow(), []);
-  const vessels = useMemo(() => buildVessels(), []);
-  const slate = useMemo(() => buildSlate(), []);
+  const { key, seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(7)), [seedFor]);
+  const flow = useMemo(() => buildFlow(seedFor(17)), [seedFor]);
+  const vessels = useMemo(() => buildVessels(seedFor(31)), [seedFor]);
+  const slate = useMemo(() => buildSlate(seedFor(53)), [seedFor]);
   const waterfall = useMemo(() => buildWaterfall(), []);
-  const rail = useMemo(() => buildRail(), []);
-  const spreads = useMemo(() => buildSpreads(), []);
+  const rail = useMemo(() => buildRail(seedFor(71)), [seedFor]);
+  const spreads = useMemo(() => buildSpreads(seedFor(97)), [seedFor]);
   const scenarios = useMemo(() => buildScenarios(), []);
 
   return (
@@ -57,29 +60,38 @@ export function CrudeScheduling() {
       title="Crude Scheduling & Trading Integration"
       subtitle="Tank-to-unit scheduling tightly coupled to trading exposure, vessel logistics, and cargo economics."
     >
-      <div className="space-y-4">
-        <KpiStrip kpis={kpis} />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-4"
+        >
+          <KpiStrip kpis={kpis} />
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <TankFlowPanel flow={flow} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <TankFlowPanel flow={flow} />
+            </div>
+            <SlatePanel slate={slate} />
           </div>
-          <SlatePanel slate={slate} />
-        </div>
 
-        <VesselGanttPanel vessels={vessels} />
+          <VesselGanttPanel vessels={vessels} />
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <WaterfallPanel steps={waterfall} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <WaterfallPanel steps={waterfall} />
+            </div>
+            <SpreadGridPanel spreads={spreads} />
           </div>
-          <SpreadGridPanel spreads={spreads} />
-        </div>
 
-        <RailPanel trains={rail} />
+          <RailPanel trains={rail} />
 
-        <ScenarioPanel scenarios={scenarios} />
-      </div>
+          <ScenarioPanel scenarios={scenarios} />
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }

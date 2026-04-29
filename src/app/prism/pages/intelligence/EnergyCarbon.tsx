@@ -9,7 +9,10 @@ import {
   ArrowUpRight,
   Minus,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import {
   buildKpis,
   buildSankey,
@@ -36,44 +39,118 @@ import {
 
 const FUEL_ORDER: FuelType[] = ['RFG', 'NG', 'FuelOil', 'Electricity'];
 
+// =============================================================================
+// Voice tour steps
+// -----------------------------------------------------------------------------
+// See MarginIntelligence.tsx for the canonical pattern. To extend tour
+// coverage to another lens, copy this block, retag the viz containers with
+// `data-voice-tour="<id>"`, and drop a <VoiceTourButton/> next to the title.
+// =============================================================================
+const ENERGY_CARBON_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="energy-kpis"]',
+    title: 'Site energy + carbon KPIs',
+    narration:
+      'Six headline metrics roll up the site energy footprint: total firing rate, electricity draw, scope-one and scope-two emissions, fuel-mix shift, and the cost-of-carbon shadow price. Each card plots a thirty-day spark for trend.',
+  },
+  {
+    selector: '[data-voice-tour="energy-sankey"]',
+    title: 'Site energy flow Sankey',
+    narration:
+      'A four-fuel left column flows into right-side consumers. Strip width represents MMBTU per hour, so the thickest streams are where energy and carbon actually concentrate. Use this to spot which units dominate firing.',
+  },
+  {
+    selector: '[data-voice-tour="energy-fuelmix"]',
+    title: 'Fuel mix · 30-day stacked',
+    narration:
+      'Stacked area of percent share by fuel type over the last thirty days. Refinery fuel-gas substitution against natural gas, fuel oil, and grid power is visible as the bands swap dominance day to day.',
+  },
+  {
+    selector: '[data-voice-tour="energy-heatmap"]',
+    title: 'Energy intensity heatmap',
+    narration:
+      'Per-unit deviation from target energy intensity, in kilo-BTU per barrel, by twelve-hour shift. Green cells are running below target; amber and red flag shifts that wasted energy and need root-cause review.',
+  },
+  {
+    selector: '[data-voice-tour="energy-carbon"]',
+    title: 'Carbon trajectory · Scope 1+2',
+    narration:
+      'Ninety-day daily emissions totals against the dashed target line and an uncertainty band. The readout in the corner tells you whether the site is currently ahead of or behind the carbon plan in tonnes per day.',
+  },
+  {
+    selector: '[data-voice-tour="energy-levers"]',
+    title: 'Top efficiency levers',
+    narration:
+      'Tornado of dollar savings per year from each identified energy lever, with the carbon-equivalent reduction shown in green. Difficulty pills and payback periods help triage which projects to launch first.',
+  },
+  {
+    selector: '[data-voice-tour="energy-furnaces"]',
+    title: 'Furnace efficiency vs firing rate',
+    narration:
+      'Bubble plot of every fired heater. Firing rate on the x-axis, thermal efficiency on the y, bubble size proportional to duty. Anything below the eighty-percent line lands in the danger zone and is a candidate for cleaning or retubing.',
+  },
+];
+
 export function EnergyCarbon() {
-  const kpis = useMemo(() => buildKpis(), []);
-  const sankey = useMemo(() => buildSankey(), []);
-  const fuelMix = useMemo(() => buildFuelMix(), []);
-  const heatmap = useMemo(() => buildHeatmap(), []);
-  const carbon = useMemo(() => buildCarbon(), []);
+  const { key, seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(11)), [seedFor]);
+  const sankey = useMemo(() => buildSankey(seedFor(23)), [seedFor]);
+  const fuelMix = useMemo(() => buildFuelMix(seedFor(41)), [seedFor]);
+  const heatmap = useMemo(() => buildHeatmap(seedFor(59)), [seedFor]);
+  const carbon = useMemo(() => buildCarbon(seedFor(73)), [seedFor]);
   const levers = useMemo(() => buildLevers(), []);
-  const furnaces = useMemo(() => buildFurnaces(), []);
+  const furnaces = useMemo(() => buildFurnaces(seedFor(89)), [seedFor]);
 
   return (
     <PageScaffold
       title="Energy & Carbon Intelligence"
       subtitle="Live energy balance, carbon attribution, and dollar-valued efficiency levers."
     >
-      <div className="space-y-4">
-        <KpiStrip items={kpis} />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-4"
+        >
+          <div className="flex items-center justify-end">
+            <VoiceTourButton steps={ENERGY_CARBON_TOUR_STEPS} />
+          </div>
+
+          <div data-voice-tour="energy-kpis">
+            <KpiStrip items={kpis} />
+          </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="energy-sankey" className="xl:col-span-2">
             <SankeyPanel nodes={sankey.nodes} links={sankey.links} />
           </div>
-          <FuelMixPanel data={fuelMix} />
+          <div data-voice-tour="energy-fuelmix">
+            <FuelMixPanel data={fuelMix} />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="energy-heatmap" className="xl:col-span-2">
             <HeatmapPanel cells={heatmap} />
           </div>
-          <CarbonPanel data={carbon} />
+          <div data-voice-tour="energy-carbon">
+            <CarbonPanel data={carbon} />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="energy-levers" className="xl:col-span-2">
             <LeversPanel rows={levers} />
           </div>
-          <FurnacePanel rows={furnaces} />
+          <div data-voice-tour="energy-furnaces">
+            <FurnacePanel rows={furnaces} />
+          </div>
         </div>
-      </div>
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }

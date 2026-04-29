@@ -209,62 +209,19 @@ function spark(seed: number, base: number, amp: number, n = 30): number[] {
   return out;
 }
 
-export const kpis: KpiPoint[] = [
-  {
-    label: 'Octane Giveaway',
-    value: '0.21',
-    unit: '(R+M)/2 above spec',
-    trend: spark(11, 0.34, 0.05),
-    delta: -18.6,
-    tone: 'ok',
-    hint: 'Volume-weighted excess octane vs sales spec, last 7 days',
-  },
-  {
-    label: 'RVP Giveaway',
-    value: '0.13',
-    unit: 'psi below max',
-    trend: spark(13, 0.28, 0.04),
-    delta: -9.2,
-    tone: 'ok',
-    hint: 'Headroom to summer RVP cap — lower is better, 0 is optimal',
-  },
-  {
-    label: 'Sulfur Margin',
-    value: '3.1',
-    unit: 'ppm to spec',
-    trend: spark(17, 4.0, 0.5),
-    delta: 4.4,
-    tone: 'accent',
-    hint: 'Average headroom against 10 ppm Tier-3 spec',
-  },
-  {
-    label: 'Optimizer Hit-Rate',
-    value: '94.7',
-    unit: '% recipes solved < 30 s',
-    trend: spark(19, 92, 1.5),
-    delta: 1.8,
-    tone: 'accent',
-    hint: 'Share of recipes returning a feasible solve within 30 s SLA',
-  },
-  {
-    label: '$/bbl Recovered',
-    value: '$0.46',
-    unit: 'vs last-period giveaway',
-    trend: spark(23, 0.4, 0.05),
-    delta: 12.1,
-    tone: 'ok',
-    hint: 'Margin captured back from giveaway reduction this month',
-  },
-  {
-    label: 'Tank Utilization',
-    value: '73',
-    unit: '% live capacity',
-    trend: spark(29, 71, 2),
-    delta: 2.7,
-    tone: 'warn',
-    hint: 'Composite tank fill across gasoline, distillate, jet pools',
-  },
-];
+export function buildKpis(seed?: number): KpiPoint[] {
+  const s = seed ?? 0;
+  return [
+    { label: 'Octane Giveaway', value: '0.21', unit: '(R+M)/2 above spec', trend: spark(11 ^ s, 0.34, 0.05), delta: -18.6, tone: 'ok', hint: 'Volume-weighted excess octane vs sales spec, last 7 days' },
+    { label: 'RVP Giveaway', value: '0.13', unit: 'psi below max', trend: spark(13 ^ s, 0.28, 0.04), delta: -9.2, tone: 'ok', hint: 'Headroom to summer RVP cap — lower is better, 0 is optimal' },
+    { label: 'Sulfur Margin', value: '3.1', unit: 'ppm to spec', trend: spark(17 ^ s, 4.0, 0.5), delta: 4.4, tone: 'accent', hint: 'Average headroom against 10 ppm Tier-3 spec' },
+    { label: 'Optimizer Hit-Rate', value: '94.7', unit: '% recipes solved < 30 s', trend: spark(19 ^ s, 92, 1.5), delta: 1.8, tone: 'accent', hint: 'Share of recipes returning a feasible solve within 30 s SLA' },
+    { label: '$/bbl Recovered', value: '$0.46', unit: 'vs last-period giveaway', trend: spark(23 ^ s, 0.4, 0.05), delta: 12.1, tone: 'ok', hint: 'Margin captured back from giveaway reduction this month' },
+    { label: 'Tank Utilization', value: '73', unit: '% live capacity', trend: spark(29 ^ s, 71, 2), delta: 2.7, tone: 'warn', hint: 'Composite tank fill across gasoline, distillate, jet pools' },
+  ];
+}
+
+export const kpis: KpiPoint[] = buildKpis();
 
 // ---------- Tank farm ----------------------------------------------------
 

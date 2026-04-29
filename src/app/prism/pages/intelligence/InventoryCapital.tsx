@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import { Boxes, Database, Calendar, TrendingDown, Layers } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   AGING_BUCKETS,
   PRODUCT_COLOR,
@@ -26,20 +28,29 @@ import {
 // Top-level page
 // ---------------------------------------------------------------------------
 export function InventoryCapital() {
-  const kpis = useMemo(() => buildKpis(), []);
-  const tanks = useMemo(() => buildTanks(), []);
-  const doi = useMemo(() => buildDoiTrend(), []);
-  const aging = useMemo(() => buildAging(), []);
+  const { key, seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(0x1f55e1)), [seedFor]);
+  const tanks = useMemo(() => buildTanks(seedFor(0x21a7c0)), [seedFor]);
+  const doi = useMemo(() => buildDoiTrend(seedFor(0x2cf701)), [seedFor]);
+  const aging = useMemo(() => buildAging(seedFor(0x37d2b9)), [seedFor]);
   const waterfall = useMemo(() => buildWaterfall(), []);
-  const obligations = useMemo(() => buildObligations(), []);
-  const forecast = useMemo(() => buildForecast(), []);
+  const obligations = useMemo(() => buildObligations(seedFor(0x4498aa)), [seedFor]);
+  const forecast = useMemo(() => buildForecast(seedFor(0x5fa20c)), [seedFor]);
 
   return (
     <PageScaffold
       title="Inventory & Working Capital Optimization"
       subtitle="Tank levels, term obligations, and capital efficiency across the chain."
     >
-      <div className="flex flex-col gap-6">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="flex flex-col gap-6"
+        >
         <KpiStrip kpis={kpis} />
 
         <SectionHeading
@@ -93,7 +104,8 @@ export function InventoryCapital() {
             <ForecastChart days={forecast} />
           </div>
         </div>
-      </div>
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }

@@ -11,9 +11,14 @@ import {
   TrendingUp,
   TrendingDown,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
-  kpis,
+  buildKpis,
+  buildVarianceHeatmap,
+  buildClosureTrend,
+  buildCustodyTickets,
   type KpiCard,
   sankeyNodes,
   sankeyLinks,
@@ -23,14 +28,11 @@ import {
   type SankeyNode,
   waterfall,
   type WaterfallStep,
-  varianceHeatmap,
   varianceThresholdPct,
   heatStreams,
-  closureTrend,
   closureTargetLow,
   closureTargetHigh,
   unitYields,
-  custodyTickets,
   type CustodyStatus,
   toneAccent,
   statusColor,
@@ -44,32 +46,42 @@ import {
 // Page entry
 // ---------------------------------------------------------------------------
 export function ProductionAccounting() {
+  const { key } = useQuarter();
   return (
     <PageScaffold
       title="Production Accounting & Reconciliation"
       subtitle="Mass balance closure, custody allocation, and certified yield reporting."
     >
-      <div className="space-y-4">
-        <KpiStrip />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <SankeyPanel />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-4"
+        >
+          <KpiStrip />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <SankeyPanel />
+            </div>
+            <WaterfallPanel />
           </div>
-          <WaterfallPanel />
-        </div>
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <VarianceHeatmapPanel />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <VarianceHeatmapPanel />
+            </div>
+            <ClosureTrendPanel />
           </div>
-          <ClosureTrendPanel />
-        </div>
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <UnitYieldPanel />
-          <div className="xl:col-span-2">
-            <CustodyTicketsPanel />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <UnitYieldPanel />
+            <div className="xl:col-span-2">
+              <CustodyTicketsPanel />
+            </div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }
@@ -90,6 +102,8 @@ const kpiIconFor = (id: string) => {
 };
 
 function KpiStrip() {
+  const { seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(0xb411a)), [seedFor]);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {kpis.map((k) => (
@@ -515,6 +529,11 @@ function wrapLabel(s: string): string[] {
 // 4. Reconciliation variance heatmap
 // ---------------------------------------------------------------------------
 function VarianceHeatmapPanel() {
+  const { seedFor } = useQuarter();
+  const varianceHeatmap = useMemo(
+    () => buildVarianceHeatmap(seedFor(0xb411b)),
+    [seedFor],
+  );
   const W = 760;
   const cols = 14;
   const rows = heatStreams.length;
@@ -523,6 +542,9 @@ function VarianceHeatmapPanel() {
   const padL = 92;
   const padT = 28;
   const H = padT + rows * cellH + 70;
+  const overThreshold = varianceHeatmap.filter(
+    (c) => Math.abs(c.variancePct) > varianceThresholdPct,
+  ).length;
 
   return (
     <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
@@ -537,7 +559,7 @@ function VarianceHeatmapPanel() {
           </div>
         </div>
         <div className="font-mono text-[11px] text-slate-400">
-          {countOver(varianceThresholdPct)} cells over threshold
+          {overThreshold} cells over threshold
         </div>
       </div>
 
@@ -623,14 +645,16 @@ function VarianceHeatmapPanel() {
   );
 }
 
-function countOver(threshold: number): number {
-  return varianceHeatmap.filter((c) => Math.abs(c.variancePct) > threshold).length;
-}
 
 // ---------------------------------------------------------------------------
 // 5. Daily closure trend
 // ---------------------------------------------------------------------------
 function ClosureTrendPanel() {
+  const { seedFor } = useQuarter();
+  const closureTrend = useMemo(
+    () => buildClosureTrend(seedFor(0xb411c)),
+    [seedFor],
+  );
   const W = 520;
   const H = 380;
   const padL = 44;
@@ -816,6 +840,11 @@ function UnitYieldPanel() {
 // 7. Custody-transfer table
 // ---------------------------------------------------------------------------
 function CustodyTicketsPanel() {
+  const { seedFor } = useQuarter();
+  const custodyTickets = useMemo(
+    () => buildCustodyTickets(seedFor(0xb411d)),
+    [seedFor],
+  );
   return (
     <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
       <div className="mb-3 flex items-baseline justify-between">
