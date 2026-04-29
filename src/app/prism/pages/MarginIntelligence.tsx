@@ -23,7 +23,6 @@ import {
   ListChecks,
   Minus,
   Sparkles,
-  Target,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -1414,7 +1413,3 @@ function ReconciliationPanel({ model }: { model: ReconciliationModel }) {
   );
 }
 
-// Suppress unused-icon warnings for icons reserved for future iterations.
-// (Some lucide icons are imported above as part of the visual vocabulary but
-// only used conditionally.)
-void Target;
