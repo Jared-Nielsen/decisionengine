@@ -366,7 +366,7 @@ export function buildHeatmap(seed = 41): HeatmapModel {
     }
   }
   // Pick current near suboptimal, optimal at peak.
-  const current = { api: 30, cutF: 340, margin: cells.find((c) => c.api === 30 && c.cutF === 340)!.margin };
+  const current = { api: 30, cutF: 330, margin: cells.find((c) => c.api === 30 && c.cutF === 330)!.margin };
   // Optimal = max-margin cell.
   const opt = cells.reduce((best, c) => (c.margin > best.margin ? c : best));
   return {
