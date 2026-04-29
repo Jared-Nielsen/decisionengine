@@ -15,7 +15,20 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: false,
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          three: ['three', '@react-three/fiber', '@react-three/drei'],
+          leaflet: ['leaflet', 'react-leaflet'],
+          flow: ['reactflow'],
+          motion: ['framer-motion'],
+          highs: ['highs'],
+        },
+      },
+    },
   },
   optimizeDeps: {
     exclude: ['highs'],
