@@ -2,6 +2,47 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Layout } from './Layout';
 import { HomePage } from './HomePage';
 import { NotFoundPage } from './NotFoundPage';
+import { PrismLandingPage } from './PrismLandingPage';
+import { PrismLayout } from './prism/PrismLayout';
+import { CommandCenter } from './prism/pages/CommandCenter';
+import { MissionControl } from './prism/pages/MissionControl';
+import { SatelliteView } from './prism/pages/SatelliteView';
+import { MarginIntelligence } from './prism/pages/MarginIntelligence';
+import { StochasticHub } from './prism/stochastic/StochasticHub';
+import {
+  RefineryLp,
+  PoolingBlend,
+  MultiPeriod,
+  YieldMinlp,
+  HydrogenNetwork,
+  HenCleaning,
+  CrudeStochastic,
+  MarginMonteCarlo,
+  RlSetpoint,
+  MultiSiteDecomp,
+} from './prism/stochastic/pages';
+import { TurnaroundCapex } from './prism/pages/TurnaroundCapex';
+import { WhatIfSimulator } from './prism/pages/WhatIfSimulator';
+import { Analytics } from './prism/pages/Analytics';
+import { DataFoundation } from './prism/pages/DataFoundation';
+import { Reports } from './prism/pages/Reports';
+import {
+  FeedstockIntelligence,
+  CrudeScheduling,
+  YieldSlate,
+  EnergyCarbon,
+  BlendingOffsites,
+  DigitalTwin,
+  AssetReliability,
+  ProcessSafety,
+  LogisticsMplx,
+  InventoryCapital,
+  Decarbonization,
+  ModelExplainability,
+  CybersecurityOt,
+  ProductionAccounting,
+} from './prism/pages/intelligence';
+import { DigitalTwin3D } from './prism/pages/intelligence/DigitalTwin3D';
 import { ReferenceLayout } from './reference/ReferenceLayout';
 import { ReferenceIndexPage } from './reference/IndexPage';
 import {
@@ -20,11 +61,62 @@ import { CdfMapPage } from './reference/CdfMapPage';
 import { projects } from '@/projects/registry';
 
 export const router = createBrowserRouter([
+  { path: '/', element: <PrismLandingPage /> },
+  { path: '/prism/mission-control', element: <MissionControl /> },
   {
-    path: '/',
+    path: '/prism',
+    element: <PrismLayout />,
+    children: [
+      { index: true, element: <CommandCenter /> },
+      { path: 'satellite-view',       element: <SatelliteView /> },
+      { path: 'margin-intelligence',  element: <MarginIntelligence /> },
+      {
+        path: 'stochastic-optimizer',
+        children: [
+          { index: true,                element: <StochasticHub /> },
+          { path: 'refinery-lp',        element: <RefineryLp /> },
+          { path: 'pooling-blend',      element: <PoolingBlend /> },
+          { path: 'multi-period',       element: <MultiPeriod /> },
+          { path: 'yield-minlp',        element: <YieldMinlp /> },
+          { path: 'hydrogen-network',   element: <HydrogenNetwork /> },
+          { path: 'hen-cleaning',       element: <HenCleaning /> },
+          { path: 'crude-stochastic',   element: <CrudeStochastic /> },
+          { path: 'margin-montecarlo',  element: <MarginMonteCarlo /> },
+          { path: 'rl-setpoint',        element: <RlSetpoint /> },
+          { path: 'multi-site-decomp',  element: <MultiSiteDecomp /> },
+        ],
+      },
+      { path: 'turnaround-capex',     element: <TurnaroundCapex /> },
+      { path: 'what-if',              element: <WhatIfSimulator /> },
+      { path: 'analytics',            element: <Analytics /> },
+      { path: 'data-foundation',      element: <DataFoundation /> },
+      { path: 'reports',              element: <Reports /> },
+      {
+        path: 'intelligence',
+        children: [
+          { path: 'feedstock-intelligence', element: <FeedstockIntelligence /> },
+          { path: 'crude-scheduling',       element: <CrudeScheduling /> },
+          { path: 'yield-slate',            element: <YieldSlate /> },
+          { path: 'energy-carbon',          element: <EnergyCarbon /> },
+          { path: 'blending-offsites',      element: <BlendingOffsites /> },
+          { path: 'digital-twin',           element: <DigitalTwin /> },
+          { path: 'digital-twin/3d',        element: <DigitalTwin3D /> },
+          { path: 'asset-reliability',      element: <AssetReliability /> },
+          { path: 'process-safety',         element: <ProcessSafety /> },
+          { path: 'logistics-mplx',         element: <LogisticsMplx /> },
+          { path: 'inventory-capital',      element: <InventoryCapital /> },
+          { path: 'decarbonization',        element: <Decarbonization /> },
+          { path: 'model-explainability',   element: <ModelExplainability /> },
+          { path: 'cybersecurity-ot',       element: <CybersecurityOt /> },
+          { path: 'production-accounting',  element: <ProductionAccounting /> },
+        ],
+      },
+    ],
+  },
+  {
     element: <Layout />,
     children: [
-      { index: true, element: <HomePage /> },
+      { path: '/midstream', element: <HomePage /> },
       ...projects.map((p) => ({
         path: `p/${p.id}`,
         children: [

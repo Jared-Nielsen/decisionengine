@@ -1,0 +1,114 @@
+1. Core Design Principle: “Minimal Persistent + Instant Pop-Out”Default state: Extremely thin icon-only sidebar (64px wide) — barely noticeable.  
+On-demand expansion: Hover (or click a pin icon) expands to full 240px with labels.  
+Intelligence Lenses are not permanently expanded in the sidebar. Instead, they live behind a single dedicated “Lenses” icon that opens a clean, searchable side drawer / popover hub.  
+Every major workspace has a prominent “Pop Out to New Window” button (or right-click context menu). These windows are fully tethered via WebSockets (live data syncs across all windows).  
+Up to 4 monitors supported natively — users can drag individual modules (Satellite View, Stochastic Optimizer, Digital Twin, Scheduler, Margin Intelligence, etc.) onto separate screens while keeping the main window focused on their current task.
+
+This gives operators/planners maximum data density on every monitor while keeping the full power of the platform one click/hover away.2. Final Layout (Main Window – Data-First)
+
+[ 64px Icon Sidebar (persistent) ]  [ Full-screen Content Area – 98% of screen ]
+
+Top Command Bar (slim, 52px high – always visible):PRISM logo (small △)
+Current Refinery / Enterprise selector
+Global Search (understands refinery jargon)
+GenAI Copilot orb (Silo 6)
+Notifications + User avatar
+“Lenses Hub” quick-access button (the only place where the full grouped lenses appear)
+
+Left Icon Sidebar (64px default – hover expands to 240px):Icons only in collapsed mode (with tooltips): Command Center
+ Satellite View Analyzer
+ Margin Intelligence
+ Stochastic Optimizer
+ Turnaround & Capex Scheduler
+ What-If Simulator
+◇ Intelligence Lenses ← special icon (opens drawer)
+ Analytics & KPIs
+ Data Foundation
+ Reports & Exports
+
+When expanded (hover or pinned), it shows full text + the grouped structure you approved earlier.3. How Intelligence Lenses Are Accessed (Zero Clutter)Clicking the ◇ Intelligence Lenses icon opens a beautiful right-side drawer (or centered popover on smaller screens) containing the full grouped structure you defined:
+
+Intelligence Lenses
+├── Supply & Feedstock
+│   ├── Feedstock Intelligence Lens
+│   └── Crude Scheduling & Trading Integration
+├── Production Optimization
+│   ├── Yield & Product Slate Maximizer Lens
+│   ├── Energy & Carbon Intelligence Lens
+│   ├── Blending & Offsites Optimization
+│   └── Digital Twin & Closed-Loop Execution   ← highlighted as highest ROI
+├── Asset Performance
+│   ├── Asset Reliability & Predictive Maintenance
+│   └── Process Safety & Operational Risk Management
+├── Logistics Network
+│   ├── Integrated Logistics & MPLX
+│   └── Inventory & Working Capital Optimization
+├── Sustainability & Transition
+│   └── Decarbonization & Transition Simulator
+└── Governance & Trust
+    ├── Model Explainability & Audit Trail
+    ├── Cybersecurity & OT Resilience Monitoring
+    └── Production Accounting & Reconciliation
+
+Each item is a direct link that loads the lens in the current window or offers “Open in New Window” for multi-monitor use.4. Multi-Monitor Workstation Support (True Tethered Windows)Every page/workspace includes a top-right toolbar button:Pop Out → (icon: external link + monitor)
+How it works (web-native + progressive):Clicking “Pop Out” uses window.open() to create a new browser window with the exact same view (URL-based).
+All windows stay tethered via WebSockets (same session, real-time updates propagate everywhere — margins, stochastic results, satellite overlays, etc.).
+Recommended for production: Use Electron / Tauri wrapper (or Progressive Web App + desktop PWA install) for native multi-window behavior, better performance, and true multi-monitor dragging.
+Users can have:Monitor 1: Main window → Stochastic Optimizer + What-If
+Monitor 2: Satellite View Analyzer (full screen map)
+Monitor 3: Digital Twin & Closed-Loop Execution + Margin Intelligence
+Monitor 4: Turnaround Scheduler + Lenses drawer open
+
+Navigation automatically adapts:In pop-out windows the sidebar becomes even thinner or can be hidden completely (via a toggle).
+Global header is minimized in detached windows to maximize content.
+
+5. Ready-to-Use Code Snippet (Icon Sidebar + Hover Expand)html
+
+<div class="flex h-screen bg-[#0A1729] text-slate-100">
+  <!-- ICON SIDEBAR -->
+  <div id="sidebar" class="w-16 hover:w-60 transition-all duration-300 bg-[#16213E] border-r border-slate-700 flex flex-col overflow-hidden group">
+    <!-- Logo -->
+    <div class="p-4 flex justify-center group-hover:justify-start">
+      <div class="flex items-center gap-x-3">
+        <div class="text-4xl rotate-45">△</div>
+        <span class="hidden group-hover:inline text-2xl font-black tracking-tighter">PRISM</span>
+      </div>
+    </div>
+
+    <!-- Nav items (icon + label) -->
+    <nav class="flex-1 px-2 py-2 space-y-1 text-sm">
+      <!-- Example item -->
+      <a href="/prism/command" class="flex items-center gap-x-3 px-3 py-4 hover:bg-slate-700 rounded-3xl group-hover:pl-4">
+        <span class="text-2xl">🏠</span>
+        <span class="hidden group-hover:inline">Command Center</span>
+      </a>
+      <!-- Repeat for all top-level items... -->
+
+      <!-- Intelligence Lenses trigger -->
+      <button onclick="openLensesDrawer()" class="flex items-center gap-x-3 px-3 py-4 hover:bg-slate-700 rounded-3xl group-hover:pl-4 w-full text-left">
+        <span class="text-2xl">◇</span>
+        <span class="hidden group-hover:inline">Intelligence Lenses</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col">
+    <!-- Top bar with Pop Out button, refinery selector, etc. -->
+    <div class="h-14 border-b border-slate-700 flex items-center px-6 justify-between bg-[#16213E]/80 backdrop-blur">
+      <div class="flex items-center gap-4">
+        <!-- Context title -->
+      </div>
+      <button onclick="popOutCurrentView()" 
+              class="flex items-center gap-x-2 px-5 py-2 bg-cyan-400 hover:bg-cyan-300 text-[#0A1729] rounded-2xl text-sm font-semibold">
+        <i class="fa-solid fa-up-right-from-square"></i>
+        POP OUT TO NEW WINDOW
+      </button>
+    </div>
+
+    <!-- Actual dashboard / map / optimizer content goes here – now almost full screen -->
+  </div>
+</div>
+
+Lenses Drawer (simple Tailwind drawer – can be made with Headless UI or plain JS).This design is battle-tested in industrial SCADA / control systems and will feel instantly natural to Marathon operators while giving executives full multi-monitor command capability.
+
