@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useSearchParams } from 'react-router-dom';
 import {
   Layers3,
   Pin,
@@ -13,12 +13,27 @@ import { LensesDrawer } from './LensesDrawer';
 import { ReferenceProvider } from './reference/ReferenceContext';
 import { ReferencePanel } from './reference/ReferencePanel';
 import { QuarterProvider } from './quarter/QuarterContext';
-import { CopilotProvider } from './copilot/CopilotContext';
+import { CopilotProvider, useCopilot } from './copilot/CopilotContext';
+import { RefineryProvider } from './refinery/RefineryContext';
+import { RefineryDataProvider } from './refinery/RefineryDataContext';
 import { CopilotPanel } from './copilot/CopilotPanel';
 import { VoiceTourProvider } from './voice-tour';
 import { VoiceTourOverlay } from './voice-tour/VoiceTourOverlay';
 
 const PIN_KEY = 'prism.sidebar.pinned';
+
+function AutoOpenCopilot() {
+  const [params] = useSearchParams();
+  const { open } = useCopilot();
+  useEffect(() => {
+    if (params.get('openCopilot') === '1') {
+      const prompt = params.get('copilotPrompt') ?? undefined;
+      open(prompt);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
 
 export function PrismLayout() {
   const isPopout = useIsPopout();
@@ -51,7 +66,9 @@ export function PrismLayout() {
   // Popout: render the page bare (PageScaffold renders PopoutChrome itself).
   if (isPopout) {
     return (
+      <RefineryProvider>
       <QuarterProvider>
+      <RefineryDataProvider>
         <ReferenceProvider>
           <CopilotProvider>
             <VoiceTourProvider>
@@ -64,7 +81,9 @@ export function PrismLayout() {
             </VoiceTourProvider>
           </CopilotProvider>
         </ReferenceProvider>
+      </RefineryDataProvider>
       </QuarterProvider>
+      </RefineryProvider>
     );
   }
 
@@ -72,10 +91,13 @@ export function PrismLayout() {
   const sidebarFlowWidth = pinned ? 240 : 64;
 
   return (
+    <RefineryProvider>
     <QuarterProvider>
+    <RefineryDataProvider>
     <ReferenceProvider>
     <CopilotProvider>
     <VoiceTourProvider>
+    <AutoOpenCopilot />
     <div className="flex h-screen flex-col overflow-hidden bg-ink-950 text-slate-100">
       <CommandBar
         onOpenLenses={() => setLensesOpen(true)}
@@ -192,7 +214,9 @@ export function PrismLayout() {
     </VoiceTourProvider>
     </CopilotProvider>
     </ReferenceProvider>
+    </RefineryDataProvider>
     </QuarterProvider>
+    </RefineryProvider>
   );
 }
 

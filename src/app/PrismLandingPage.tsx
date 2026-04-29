@@ -12,6 +12,7 @@ import {
   type LucideIcon,
   Monitor,
   Network,
+  Play,
   Satellite,
   Sparkles,
 } from 'lucide-react';
@@ -199,6 +200,22 @@ export function PrismLandingPage() {
                 Enter PRISM
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  const w = window.screen.width;
+                  const h = window.screen.height;
+                  window.open(
+                    '/prism/pitch',
+                    'prism-pitch-deck',
+                    `width=${w},height=${h},left=0,top=0,toolbar=no,menubar=no,location=no,status=no,scrollbars=no`,
+                  );
+                }}
+                className="inline-flex items-center gap-2 rounded-md border border-amber-400/50 bg-amber-400/10 px-5 py-2.5 text-sm font-semibold text-amber-200 shadow-[0_0_24px_rgba(251,191,36,0.15)] backdrop-blur transition hover:border-amber-300/70 hover:bg-amber-400/20 hover:text-amber-100"
+              >
+                <Play className="h-4 w-4 fill-amber-300 text-amber-300" />
+                Present PRISM
+              </button>
               <a
                 href="#command-surface"
                 className="inline-flex items-center gap-2 rounded-md border border-ink-600 bg-ink-900/60 px-5 py-2.5 text-sm font-medium text-slate-200 backdrop-blur transition hover:border-ink-500 hover:text-white"

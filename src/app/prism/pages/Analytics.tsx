@@ -28,6 +28,8 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../PageScaffold';
 import { useQuarter } from '../quarter/QuarterContext';
+import { useRefinery } from '../refinery/RefineryContext';
+import { useRefineryData } from '../refinery/RefineryDataContext';
 import { VoiceTourButton, type VoiceTourStep } from '../voice-tour';
 import { FormulaIcon } from '../reference';
 import {
@@ -78,7 +80,7 @@ const ANALYTICS_TOUR_STEPS: VoiceTourStep[] = [
     selector: '[data-voice-tour="analytics-benchmark"]',
     title: 'Site benchmark heatmap',
     narration:
-      'Seven refineries by eight KPI groups. Cells are Z-score versus fleet, so emerald cells are leading sites and rose cells are laggards. Hover the cells to read the underlying score.',
+      'Thirteen MPC refineries by eight KPI groups. Cells are Z-score versus fleet, so emerald cells are leading sites and rose cells are laggards. The selected refinery row is highlighted in amber. Hover the cells to read the underlying score.',
   },
   {
     selector: '[data-voice-tour="analytics-pareto"]',
@@ -205,7 +207,12 @@ function makeLocalRng(seed: number): () => number {
 export function Analytics() {
   const { key, seedFor } = useQuarter();
   const seed = seedFor(BASE_SEED);
-  const baseModel = useMemo(() => buildAnalytics(), [seed]);
+  // Fleet model — used only for the benchmark heatmap (cross-refinery Z-scores).
+  const baseModel = useMemo(() => buildAnalytics(seed), [seed]);
+  const { refinery } = useRefinery();
+  // Pre-loaded per-refinery KPIs from RefineryDataContext (computed on mount).
+  const { getKpis } = useRefineryData();
+  const refineryBaseKpis = useMemo(() => getKpis(refinery.id), [getKpis, refinery.id]);
 
   // Custom KPI specs (persisted) + their hydrated Kpi rows.
   const [customSpecs, setCustomSpecs] = useState<PersistedCustomKpi[]>([]);
@@ -218,13 +225,13 @@ export function Analytics() {
     [customSpecs],
   );
 
-  // Combined KPI universe = built-in + custom.
+  // All KPIs for the selected refinery = pre-loaded refinery data + custom.
   const allKpis = useMemo(
-    () => [...baseModel.kpis, ...customKpis],
-    [baseModel.kpis, customKpis],
+    () => [...refineryBaseKpis, ...customKpis],
+    [refineryBaseKpis, customKpis],
   );
 
-  // Recompute alerts + pareto including customs.
+  // Alerts and pareto derived from refinery-specific allKpis.
   const alerts = useMemo(
     () => allKpis.filter((k) => k.tone === 'warn' || k.tone === 'danger'),
     [allKpis],
@@ -408,10 +415,10 @@ export function Analytics() {
               <SectionHeader
                 icon={<Layers className="h-3.5 w-3.5 text-amber-300" />}
                 title="Site benchmark heatmap"
-                subtitle="Z-score per group across the seven anchor refineries."
+                subtitle="Z-score per group across all 13 active MPC refineries."
                 vizId="analytics:site-benchmark"
               />
-              <BenchmarkHeatmap rows={baseModel.benchmark} />
+              <BenchmarkHeatmap rows={baseModel.benchmark} selectedSiteId={refinery.id} />
             </section>
 
             <section data-voice-tour="analytics-pareto">
@@ -1014,8 +1021,10 @@ function DriverList({ kpi }: { kpi: Kpi }) {
 
 function BenchmarkHeatmap({
   rows,
+  selectedSiteId,
 }: {
   rows: ReturnType<typeof buildAnalytics>['benchmark'];
+  selectedSiteId?: string;
 }) {
   const cols = KPI_GROUPS;
   const cellW = 72;
@@ -1064,13 +1073,28 @@ function BenchmarkHeatmap({
           </text>
         ))}
         {/* Rows */}
-        {rows.map((r, ri) => (
+        {rows.map((r, ri) => {
+          const isSelected = r.siteId === selectedSiteId;
+          return (
           <g key={r.siteId}>
+            {isSelected && (
+              <rect
+                x={0}
+                y={padT + ri * cellH}
+                width={W}
+                height={cellH}
+                fill="rgba(251,191,36,0.07)"
+                stroke="rgba(251,191,36,0.35)"
+                strokeWidth={1}
+                rx={2}
+              />
+            )}
             <text
               x={padL - 8}
               y={padT + ri * cellH + cellH / 2 + 4}
-              fill="#cbd5e1"
+              fill={isSelected ? '#fbbf24' : '#cbd5e1'}
               fontSize="11"
+              fontWeight={isSelected ? 'bold' : 'normal'}
               textAnchor="end"
             >
               {r.siteFull}
@@ -1101,7 +1125,8 @@ function BenchmarkHeatmap({
               </g>
             ))}
           </g>
-        ))}
+          );
+        })}
       </svg>
       <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-500">
         <span>laggard</span>

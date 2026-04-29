@@ -17,6 +17,7 @@ jobs:
     vmImage: ubuntu-latest
   variables:
   - group: Azure-Static-Web-Apps-purple-beach-0eab7b50f-variable-group
+  - group: eli-vg
   steps:
   - checkout: self
     submodules: true
@@ -28,5 +29,9 @@ jobs:
       app_location: "/" # App source code path
       api_location: "" # Api source code path - optional
       output_location: "dist" # Built app content directory - optional
+    env:
+      VITE_ANTHROPIC_API_KEY: $(VITE_ANTHROPIC_API_KEY)
+      VITE_ELEVENLABS_API_KEY: $(VITE_ELEVENLABS_API_KEY)
+
 ###### End of Repository/Build Configurations ######
 

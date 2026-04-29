@@ -1,0 +1,167 @@
+D90 — Asset Lifecycle & TAR Scheduler
+Software Requirements Document
+Generated: 2026-04-29
+========================================
+
+ARTIFACT: D90SRD.html (single-file interactive application)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. ASSET LIFECYCLE MODULE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1.1 Full Lifecycle Stages (animated flow)
+  Acquisition → Commissioning → Preventive Maintenance
+  → Inspection → Repair/Overhaul → Decommission
+
+1.2 Visual Asset Registry
+  - 24 refinery assets across: FCC, CDU, Coker, HDT, Amine,
+    CCR, SRU, Treating, Power, Storage, Utilities
+  - Status indicators: Active (ok), At-Risk (warn),
+    Overdue Inspection (danger), Decommissioned (muted)
+  - Per-asset: failure probability bar, criticality level,
+    TAR candidate flag, lifecycle stage badge
+
+1.3 KPI Strip
+  - Active Assets, At-Risk, Overdue Inspection, TAR Candidates
+  - Animated counter roll-up on load
+
+1.4 Filtering
+  - By status (All / At-Risk / TAR Candidates)
+  - By lifecycle stage (click lifecycle flow node)
+  - Push-to-TAR button surfaces candidates in TAR Scheduler
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. WORK ORDER FLOW MODULE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2.1 State Machine (9 nodes)
+  Detection → Assessment → Approval → Planning
+  → Resource Assignment → Execution → QC/Testing
+  → Close-Out → Archive
+  + Rejection loop: Assessment → Detection
+
+2.2 Animated Flow
+  - Simulate button steps through nodes at 1.8s intervals
+  - Active node glows with cyan border
+  - SVG dashed animated lines between nodes
+  - Click any node → Stage Detail panel populates
+
+2.3 Stage Detail
+  Per-stage: description, approver role, SLA target,
+  system inputs (CMMS, SAP, PTW, NDT)
+
+2.4 Queue Snapshot
+  Count of work orders per stage with progress bars
+
+2.5 Active WO Timeline
+  Chronological list of in-progress work orders with
+  stage indicators (active, pending, done)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+3. TAR SCHEDULER MODULE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+3.1 Spring 2026 Turnaround (42-day execution)
+  Kick-off: 2026-03-15 | Total window: 90 days
+
+3.2 Three Phases
+  - Pre-TAR Preparation (Days 0–45)
+    Engineering, procurement, scaffold, contractor mob
+  - Execution Weeks 1–6 (Days 45–87)
+    FCC, CDU, Coker, HDT, Power unit work
+  - Startup & Commissioning (Days 75–90)
+    PSSR, catalyst load, full-rate achievement
+
+3.3 Gantt Chart
+  - 24 work packages across unit and phase rows
+  - Color-coded: Pre-TAR (cyan), Execution (red), Startup (green)
+  - Critical Path bars (purple ★CP) toggle on/off
+  - Animated progress fill bars (▶ Animate Progress button)
+  - Overall % complete KPI
+
+3.4 Unit Breakdown
+  FCC · CDU · Coker · Hydrotreater · Amine · Power · Utilities
+
+3.5 TAR Scope Candidates Panel (Risk Integration)
+  - Auto-flagged assets from risk module appear here
+  - Shows risk score, failure probability, criticality
+  - "Add to Scope" action per candidate
+  - "TAR Candidates" button reveals panel
+
+3.6 Contractor Crew Board
+  8 crews: Mechanical, NDT, Scaffold, E&I, Insulation,
+  Welding, QA/QC, Rigging
+  - Utilization bar per crew (color-coded ok/warn/danger)
+  - OVERLOADED flag for crews >90% utilized
+  - Unit assignments displayed
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+4. RISK PRIORITIZATION MODULE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+4.1 Scoring Formula
+  Risk Score = (Criticality × 0.35)
+             + (FailureProb × 0.40)
+             + (AgeIndex × 0.25)
+  AgeIndex = min(age / design_life, 1.0)
+  design_life assumed = 30 years
+
+4.2 Risk Matrix
+  5×5 Consequence × Likelihood matrix
+  Color bands: Low (green) / Medium (amber) / High / Critical (red, pulsing)
+
+4.3 Escalation Rules
+  - Risk Score > 70 → Auto TAR candidate + Manager alert
+  - Failure Prob > 75% → Immediate engineering review
+  - Overdue Inspection > 12 months → Next TAR scope + throughput restrict
+  - Age > 80% design life → Fitness-for-service study
+  - Critical + Age > 20 yrs → Auto TAR long-list + RBI update
+
+4.4 Risk Escalation Queue
+  Top 10 assets by risk score with score bars, badges,
+  TAR and Overdue indicators
+
+4.5 Risk ↔ TAR Integration
+  Assets flagged as high-risk or overdue for inspection
+  automatically surface in TAR Scope Candidates panel.
+  Risk score displayed alongside each candidate.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+5. INTEGRATION TOUCHPOINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+5.1 Systems
+  - Maximo CMMS: WO lifecycle, asset master, PM schedules
+    Key fields: WORKORDER, ASSET, STATUS, SCHEDSTART,
+                SCHEDFINISH, ACTLABHRS, DESCRIPTION
+  - SAP Plant Maintenance: PM orders, FuncLocs, costs
+    Key fields: AUFNR, TPLNR, QMNUM, KTEXT, ISTAT,
+                ARBPL, KOSTL, GSTRP
+  - Inspection Database (API 510/570/653, RBI)
+    Key fields: EQUIP_ID, INSP_DATE, FINDINGS,
+                CORR_RATE, RBI_SCORE, NEXT_DUE
+  - PHD Historian: real-time sensor, vibration, temp
+    Key fields: TAG_ID, TIMESTAMP, VALUE, QUALITY
+  - DCS / PAS: alarms, trips, deviations
+  - Document Management: P&IDs, datasheets, reports
+
+5.2 Data Flow Diagram
+  All systems feed bidirectionally into D90 Decision Engine
+  (animated SVG flow visualization)
+
+5.3 Sync Status
+  Live sync timestamps per system; "Sync All" button
+  triggers animated sync cycle
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+6. TECHNICAL NOTES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  - Single-file HTML artifact (no external dependencies)
+  - Vanilla JS + CSS animations (CSS custom properties)
+  - Design tokens match D90 project palette:
+    ink-950 (#0a0e1a), accent (#00d4ff), ok (#22c55e),
+    warn (#f59e0b), danger (#ef4444), tar (#a855f7)
+  - Responsive layout; sticky top nav
+  - Draggable crew cards (HTML5 drag)
+  - Live clock updates every 30 seconds
+========================================

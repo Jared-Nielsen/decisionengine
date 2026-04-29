@@ -9,6 +9,7 @@ import { MissionControl } from './prism/pages/MissionControl';
 import { SatelliteView } from './prism/pages/SatelliteView';
 import { MarginIntelligence } from './prism/pages/MarginIntelligence';
 import { StochasticHub } from './prism/stochastic/StochasticHub';
+import { PitchDeck } from './prism/PitchDeck';
 import {
   RefineryLp,
   PoolingBlend,
@@ -20,6 +21,16 @@ import {
   MarginMonteCarlo,
   RlSetpoint,
   MultiSiteDecomp,
+  CrudeTransportNetwork,
+  SteamBalance,
+  FuelGasBalance,
+  CatalystCycle,
+  OutageMc,
+  HedgingPortfolio,
+  InventoryRl,
+  DecarbonizationPortfolio,
+  ColumnGeneration,
+  DemurrageMc,
 } from './prism/stochastic/pages';
 import { TurnaroundCapex } from './prism/pages/TurnaroundCapex';
 import { WhatIfSimulator } from './prism/pages/WhatIfSimulator';
@@ -64,6 +75,7 @@ import { projects } from '@/projects/registry';
 export const router = createBrowserRouter([
   { path: '/', element: <PrismLandingPage /> },
   { path: '/prism/mission-control', element: <MissionControl /> },
+  { path: '/prism/pitch', element: <PitchDeck /> },
   {
     path: '/prism',
     element: <PrismLayout />,
@@ -85,6 +97,17 @@ export const router = createBrowserRouter([
           { path: 'margin-montecarlo',  element: <MarginMonteCarlo /> },
           { path: 'rl-setpoint',        element: <RlSetpoint /> },
           { path: 'multi-site-decomp',  element: <MultiSiteDecomp /> },
+          // Layer 2 — impact-pack additions
+          { path: 'crude-transport-network',  element: <CrudeTransportNetwork /> },
+          { path: 'steam-balance',            element: <SteamBalance /> },
+          { path: 'fuel-gas-balance',         element: <FuelGasBalance /> },
+          { path: 'catalyst-cycle',           element: <CatalystCycle /> },
+          { path: 'outage-mc',                element: <OutageMc /> },
+          { path: 'hedging-portfolio',        element: <HedgingPortfolio /> },
+          { path: 'inventory-rl',             element: <InventoryRl /> },
+          { path: 'decarbonization-portfolio',element: <DecarbonizationPortfolio /> },
+          { path: 'column-generation',        element: <ColumnGeneration /> },
+          { path: 'demurrage-mc',             element: <DemurrageMc /> },
         ],
       },
       { path: 'turnaround-capex',     element: <TurnaroundCapex /> },
