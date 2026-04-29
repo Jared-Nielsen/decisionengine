@@ -9,6 +9,7 @@ import { MissionControl } from './prism/pages/MissionControl';
 import { SatelliteView } from './prism/pages/SatelliteView';
 import { MarginIntelligence } from './prism/pages/MarginIntelligence';
 import { StochasticHub } from './prism/stochastic/StochasticHub';
+import { PitchDeck } from './prism/PitchDeck';
 import {
   RefineryLp,
   PoolingBlend,
@@ -64,6 +65,7 @@ import { projects } from '@/projects/registry';
 export const router = createBrowserRouter([
   { path: '/', element: <PrismLandingPage /> },
   { path: '/prism/mission-control', element: <MissionControl /> },
+  { path: '/prism/pitch', element: <PitchDeck /> },
   {
     path: '/prism',
     element: <PrismLayout />,
