@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/staticwebapp.config.json",
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": [
+      "/assets/*",
+      "/*.{ico,png,jpg,jpeg,gif,svg,webp,avif,bmp}",
+      "/*.{css,js,map,json,txt,xml,wasm}",
+      "/*.{woff,woff2,ttf,otf,eot}",
+      "/*.{mp4,webm,mp3,wav,ogg,pdf}",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/favicon.ico"
+    ]
+  },
+  "mimeTypes": {
+    ".json": "application/json",
+    ".wasm": "application/wasm"
+  },
+  "responseOverrides": {
+    "404": {
+      "rewrite": "/index.html",
+      "statusCode": 200
+    }
+  }
+}

@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
   ChevronRight,
   ChevronsRight,
   Layers,
+  Maximize2,
   PanelRightOpen,
   Pause,
+  Pencil,
   Play,
+  Plus,
   X,
 } from 'lucide-react';
 import {
@@ -18,27 +22,40 @@ import {
   type NavLeaf,
 } from '../nav';
 import {
-  DynamicSchedule,
-  GeoCommandPost,
-  LivePulse,
-  MarginCapture,
-  ScenarioCarousel,
+  LOCATIONS,
+  getLocation,
+  type LocationId,
 } from '../widgets';
+import {
+  SCALE_OPTIONS,
+  cellPx,
+  gapPx,
+  getWidgetMeta,
+  type ScaleOption,
+  useMissionControlStore,
+} from './MissionControl.layout';
+import { MissionControlGrid } from './MissionControl.grid';
+import { MissionControlPalette } from './MissionControl.palette';
 import prismLogo from '@/assets/brand/logoHeaderPrism.jpg';
 
-// Order matters: it drives the auto-cycle highlight and the ultrawide stack.
-type WidgetKey = 'pulse' | 'geo' | 'margin' | 'schedule' | 'scenarios';
-const WIDGET_ORDER: WidgetKey[] = ['pulse', 'geo', 'margin', 'schedule', 'scenarios'];
 const ROTATE_MS = 12_000;
-
-const TENANTS = ['MPC Enterprise', 'Gulf Coast Region', 'Midwest Region', 'West Coast Region'];
 
 export function MissionControl() {
   const [now, setNow] = useState(() => new Date());
   const [autoRotate, setAutoRotate] = useState(true);
   const [navOpen, setNavOpen] = useState(false);
-  const [tenant, setTenant] = useState(TENANTS[0]);
+  const [locationId, setLocationId] = useState<LocationId>('enterprise');
   const [focusIdx, setFocusIdx] = useState(0);
+
+  const editMode = useMissionControlStore((s) => s.editMode);
+  const setEditMode = useMissionControlStore((s) => s.setEditMode);
+  const paletteOpen = useMissionControlStore((s) => s.paletteOpen);
+  const setPaletteOpen = useMissionControlStore((s) => s.setPaletteOpen);
+  const scale = useMissionControlStore((s) => s.scale);
+  const setScale = useMissionControlStore((s) => s.setScale);
+  const layout = useMissionControlStore((s) => s.layout);
+  const removeWidgets = useMissionControlStore((s) => s.removeWidgets);
+  const resetLayout = useMissionControlStore((s) => s.resetLayout);
 
   // Live clock — tick every second.
   useEffect(() => {
@@ -46,47 +63,146 @@ export function MissionControl() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Auto-cycle the highlighted widget when enabled.
+  // Auto-cycle the highlighted widget, iterating the *current* layout.
   useEffect(() => {
-    if (!autoRotate) return;
+    if (!autoRotate || layout.length === 0) return;
     const id = window.setInterval(() => {
-      setFocusIdx((i) => (i + 1) % WIDGET_ORDER.length);
+      setFocusIdx((i) => (i + 1) % Math.max(1, layout.length));
     }, ROTATE_MS);
     return () => window.clearInterval(id);
-  }, [autoRotate]);
+  }, [autoRotate, layout.length]);
 
-  const focused = WIDGET_ORDER[focusIdx];
-  const isFocused = (k: WidgetKey) => autoRotate && k === focused;
+  // If the layout shrinks below the focused index, snap back to 0.
+  useEffect(() => {
+    if (focusIdx >= layout.length) setFocusIdx(0);
+  }, [focusIdx, layout.length]);
+
+  const focused = layout[focusIdx] ?? null;
+  const focusedId = autoRotate && focused ? focused.id : null;
 
   const clock = useMemo(() => formatClock(now), [now]);
+  const loc = getLocation(locationId);
+
+  // Grid ref + viewport-too-small detection.
+  const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
+  const handleGridReady = useCallback((el: HTMLDivElement | null) => setGridEl(el), []);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [resizing, setResizing] = useState(false);
+  const [evictionOpen, setEvictionOpen] = useState(false);
+
+  // Watch the visible grid container width with a ResizeObserver.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      for (const e of entries) {
+        setContainerWidth(e.contentRect.width);
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Eviction trigger: required minimum footprint (max widget minW * cellPx)
+  // exceeds the available container width. Suppress while actively resizing.
+  useEffect(() => {
+    if (resizing || evictionOpen || layout.length === 0 || containerWidth === 0) return;
+    const cell = cellPx(scale);
+    const gap = gapPx(scale);
+    const widestMinW = layout.reduce((m, i) => Math.max(m, i.minW), 0);
+    const required = widestMinW * cell + Math.max(0, widestMinW - 1) * gap;
+    if (required > containerWidth) {
+      setEvictionOpen(true);
+    }
+  }, [containerWidth, scale, layout, resizing, evictionOpen]);
 
   return (
     <div className="relative flex h-screen w-screen overflow-hidden bg-ink-950 text-slate-100">
       <main className="flex flex-1 flex-col overflow-hidden">
         <ControlRail
           clock={clock}
-          tenant={tenant}
-          tenants={TENANTS}
-          onTenantChange={setTenant}
+          locationId={locationId}
+          onLocationChange={setLocationId}
           autoRotate={autoRotate}
           onAutoRotate={setAutoRotate}
           navOpen={navOpen}
           onNavToggle={setNavOpen}
+          editMode={editMode}
+          onEditToggle={(v) => {
+            setEditMode(v);
+            // Open the palette by default the first time someone enters edit mode.
+            if (v && !paletteOpen) setPaletteOpen(true);
+          }}
+          paletteOpen={paletteOpen}
+          onPaletteToggle={() => setPaletteOpen(!paletteOpen)}
+          onResetLayout={resetLayout}
+          scale={scale}
+          onScaleChange={setScale}
         />
 
-        <div className="flex-1 overflow-hidden p-3 sm:p-4 4xl:p-6">
-          <WallGrid focusedKey={focused} autoRotate={autoRotate} isFocused={isFocused} />
+        {/* Subtitle line under the title showing the active region context */}
+        <div className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-ink-800 bg-ink-900/40 px-4 py-1.5 text-[11px] text-slate-400">
+          <span>
+            Currently:{' '}
+            <span className="font-semibold text-amber-200">{loc.label}</span>
+            {' · '}
+            <span className="text-slate-300">{loc.sites} sites</span>
+            {' · '}
+            <span className="text-slate-300">{loc.nameplate}</span>
+          </span>
+          <span className="hidden truncate text-[10px] uppercase tracking-[0.18em] text-slate-500 md:inline">
+            {loc.blurb}
+          </span>
+        </div>
+
+        {/* Grid container — palette is rendered absolutely-positioned inside it */}
+        <div ref={containerRef} className="relative flex-1 overflow-auto p-3 sm:p-4 4xl:p-6">
+          <MissionControlPalette
+            open={paletteOpen}
+            scale={scale}
+            getGridEl={() => gridEl}
+            onClose={() => setPaletteOpen(false)}
+          />
+
+          <MissionControlGrid
+            scale={scale}
+            editMode={editMode}
+            highlightedId={focusedId}
+            locationId={locationId}
+            onResizeStart={() => setResizing(true)}
+            onResizeEnd={() => setResizing(false)}
+            onGridReady={handleGridReady}
+          />
+
+          {layout.length === 0 && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-500">
+              <Maximize2 className="h-8 w-8" />
+              <span className="text-sm">Wall is empty</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditMode(true);
+                  setPaletteOpen(true);
+                }}
+                className="rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-400/20"
+              >
+                Open palette
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Bottom progress strip when auto-rotate is active */}
-        {autoRotate && (
+        {autoRotate && focused && (
           <div className="border-t border-ink-800 bg-ink-900/60 px-4 py-1.5 text-[10px] uppercase tracking-[0.18em] text-slate-500">
             <div className="flex items-center justify-between">
               <span>
-                Focus · <span className="text-amber-300">{labelFor(focused)}</span>
+                Focus ·{' '}
+                <span className="text-amber-300">{getWidgetMeta(focused.kind).label}</span>
               </span>
               <span>
-                {focusIdx + 1} / {WIDGET_ORDER.length}
+                {focusIdx + 1} / {layout.length}
               </span>
             </div>
             <div className="mt-1 h-0.5 w-full overflow-hidden rounded-full bg-ink-800">
@@ -105,71 +221,21 @@ export function MissionControl() {
       {/* Side drawer with full PRISM nav */}
       <NavDrawer open={navOpen} onClose={() => setNavOpen(false)} />
 
+      {/* Eviction modal */}
+      <AnimatePresence>
+        {evictionOpen && (
+          <EvictionModal
+            onCancel={() => setEvictionOpen(false)}
+            onConfirm={(ids) => {
+              removeWidgets(ids);
+              setEvictionOpen(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
       {/* Inline keyframes for the rotate progress bar */}
       <style>{`@keyframes mc-fill { from { width: 0% } to { width: 100% } }`}</style>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Wall grid
-// ---------------------------------------------------------------------------
-
-function WallGrid({
-  focusedKey,
-  autoRotate,
-  isFocused,
-}: {
-  focusedKey: WidgetKey;
-  autoRotate: boolean;
-  isFocused: (k: WidgetKey) => boolean;
-}) {
-  // Layout strategy
-  //   default        : single column stack
-  //   md/lg         : 6-col grid with mixed widget spans
-  //   3xl (1920+)   : 12-col grid, denser
-  //   ultrawide     : single horizontal row of all 5 widgets
-  void focusedKey; // surfaced via `isFocused` — kept on signature for clarity
-  void autoRotate;
-
-  return (
-    <div
-      className={[
-        'grid h-full gap-3 4xl:gap-4',
-        // Phone / small
-        'grid-cols-1 grid-rows-[auto_auto_auto_auto_auto]',
-        // ≥ md — 6 col
-        'md:grid-cols-6 md:grid-rows-[auto_minmax(0,1fr)_minmax(0,1fr)]',
-        // ≥ 3xl (1920) — 12 col
-        '3xl:grid-cols-12 3xl:grid-rows-[auto_minmax(0,1fr)_minmax(0,1fr)]',
-        // ≥ ultrawide (3440) — single row of 5
-        'ultrawide:grid-cols-[1.4fr_1fr_1fr_1.3fr_1fr] ultrawide:grid-rows-1',
-      ].join(' ')}
-    >
-      {/* LivePulse — full-width banner across top */}
-      <div className="md:col-span-6 3xl:col-span-12 ultrawide:col-auto ultrawide:row-auto">
-        <LivePulse highlighted={isFocused('pulse')} />
-      </div>
-
-      {/* GeoCommandPost — left, taller */}
-      <div className="md:col-span-3 md:row-span-2 3xl:col-span-5 3xl:row-span-2 ultrawide:col-auto ultrawide:row-auto">
-        <GeoCommandPost highlighted={isFocused('geo')} />
-      </div>
-
-      {/* MarginCapture — top right */}
-      <div className="md:col-span-3 3xl:col-span-4 ultrawide:col-auto ultrawide:row-auto">
-        <MarginCapture highlighted={isFocused('margin')} />
-      </div>
-
-      {/* DynamicSchedule — bottom right of upper row, also wide */}
-      <div className="md:col-span-3 3xl:col-span-3 ultrawide:col-auto ultrawide:row-auto">
-        <DynamicSchedule highlighted={isFocused('schedule')} />
-      </div>
-
-      {/* ScenarioCarousel — full-width bottom */}
-      <div className="md:col-span-6 3xl:col-span-12 ultrawide:col-auto ultrawide:row-auto">
-        <ScenarioCarousel highlighted={isFocused('scenarios')} />
-      </div>
     </div>
   );
 }
@@ -178,25 +244,39 @@ function WallGrid({
 // Top control rail
 // ---------------------------------------------------------------------------
 
-function ControlRail({
-  clock,
-  tenant,
-  tenants,
-  onTenantChange,
-  autoRotate,
-  onAutoRotate,
-  navOpen,
-  onNavToggle,
-}: {
+interface ControlRailProps {
   clock: { time: string; date: string };
-  tenant: string;
-  tenants: string[];
-  onTenantChange: (t: string) => void;
+  locationId: LocationId;
+  onLocationChange: (id: LocationId) => void;
   autoRotate: boolean;
   onAutoRotate: (v: boolean) => void;
   navOpen: boolean;
   onNavToggle: (v: boolean) => void;
-}) {
+  editMode: boolean;
+  onEditToggle: (v: boolean) => void;
+  paletteOpen: boolean;
+  onPaletteToggle: () => void;
+  onResetLayout: () => void;
+  scale: ScaleOption;
+  onScaleChange: (s: ScaleOption) => void;
+}
+
+function ControlRail({
+  clock,
+  locationId,
+  onLocationChange,
+  autoRotate,
+  onAutoRotate,
+  navOpen,
+  onNavToggle,
+  editMode,
+  onEditToggle,
+  paletteOpen,
+  onPaletteToggle,
+  onResetLayout,
+  scale,
+  onScaleChange,
+}: ControlRailProps) {
   return (
     <header className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-ink-800 bg-ink-900/80 px-4 py-2 backdrop-blur">
       <div className="flex items-center gap-3">
@@ -206,32 +286,39 @@ function ControlRail({
         <span className="hidden rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-200 sm:inline-flex">
           Mission Control
         </span>
-      </div>
-
-      <div className="flex items-center gap-2">
-        {/* Clock */}
-        <div className="flex flex-col items-end leading-tight">
+        <div className="ml-1 hidden flex-col items-end leading-tight sm:flex">
           <span className="font-mono text-base tabular-nums text-white">{clock.time}</span>
           <span className="text-[10px] uppercase tracking-[0.16em] text-slate-500">{clock.date}</span>
         </div>
+      </div>
 
-        <div className="mx-2 hidden h-8 w-px bg-ink-700 sm:block" />
+      {/* Location chip group — horizontal, amber-tinted active chip */}
+      <div className="flex flex-1 items-center justify-center gap-1 overflow-x-auto px-3">
+        {LOCATIONS.map((l) => {
+          const active = l.id === locationId;
+          return (
+            <button
+              key={l.id}
+              type="button"
+              onClick={() => onLocationChange(l.id)}
+              className={[
+                'whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                active
+                  ? 'border-amber-400/60 bg-amber-400/15 text-amber-200 shadow-[0_0_0_1px_rgba(251,191,36,0.25)]'
+                  : 'border-ink-700 bg-ink-850 text-slate-300 hover:border-amber-400/30 hover:text-amber-200',
+              ].join(' ')}
+              title={l.blurb}
+              aria-pressed={active}
+            >
+              {l.label}
+            </button>
+          );
+        })}
+      </div>
 
-        {/* Tenant / site selector */}
-        <label className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-slate-500">
-          Site
-          <select
-            value={tenant}
-            onChange={(e) => onTenantChange(e.target.value)}
-            className="rounded-md border border-ink-700 bg-ink-850 px-2 py-1 text-xs font-medium text-slate-200 focus:border-amber-400/40 focus:outline-none"
-          >
-            {tenants.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="flex items-center gap-2">
+        {/* Scale slider */}
+        <ScaleSlider scale={scale} onChange={onScaleChange} />
 
         <div className="mx-1 hidden h-8 w-px bg-ink-700 sm:block" />
 
@@ -248,8 +335,51 @@ function ControlRail({
           title="Auto-rotate the focused widget"
         >
           {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-          {autoRotate ? 'Auto-rotate · on' : 'Auto-rotate · off'}
+          <span className="hidden sm:inline">{autoRotate ? 'Auto-rotate · on' : 'Auto-rotate · off'}</span>
         </button>
+
+        {/* Edit toggle */}
+        <button
+          type="button"
+          onClick={() => onEditToggle(!editMode)}
+          className={[
+            'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition',
+            editMode
+              ? 'border-amber-400/60 bg-amber-400/15 text-amber-200 shadow-[0_0_0_1px_rgba(251,191,36,0.25)]'
+              : 'border-ink-700 bg-ink-850 text-slate-300 hover:border-amber-400/40 hover:text-amber-200',
+          ].join(' ')}
+          title={editMode ? 'Exit edit mode' : 'Enter edit mode'}
+        >
+          <Pencil className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">{editMode ? 'Editing' : 'Edit'}</span>
+        </button>
+
+        {editMode && (
+          <>
+            <button
+              type="button"
+              onClick={onPaletteToggle}
+              className={[
+                'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition',
+                paletteOpen
+                  ? 'border-amber-400/40 bg-amber-400/10 text-amber-200'
+                  : 'border-ink-700 bg-ink-850 text-slate-300 hover:border-amber-400/40 hover:text-amber-200',
+              ].join(' ')}
+              title="Toggle widget palette"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Palette</span>
+            </button>
+            <button
+              type="button"
+              onClick={onResetLayout}
+              className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-850 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-rose-400/40 hover:text-rose-200"
+              title="Reset to default layout"
+            >
+              Reset
+            </button>
+          </>
+        )}
 
         {/* Show navigation toggle */}
         <button
@@ -264,7 +394,7 @@ function ControlRail({
           title="Show PRISM navigation"
         >
           <PanelRightOpen className="h-3.5 w-3.5" />
-          {navOpen ? 'Hide nav' : 'Show nav'}
+          <span className="hidden sm:inline">{navOpen ? 'Hide nav' : 'Show nav'}</span>
         </button>
       </div>
     </header>
@@ -272,11 +402,166 @@ function ControlRail({
 }
 
 // ---------------------------------------------------------------------------
-// Side nav drawer
+// Scale slider
+// ---------------------------------------------------------------------------
+
+function ScaleSlider({ scale, onChange }: { scale: ScaleOption; onChange: (s: ScaleOption) => void }) {
+  return (
+    <div className="hidden items-center gap-1 rounded-md border border-ink-700 bg-ink-850 px-1 py-0.5 sm:flex">
+      <span className="px-1 text-[9px] font-semibold uppercase tracking-wider text-slate-500">Scale</span>
+      {SCALE_OPTIONS.map((s) => {
+        const active = s === scale;
+        return (
+          <button
+            key={s}
+            type="button"
+            onClick={() => onChange(s)}
+            className={[
+              'rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums transition',
+              active ? 'bg-amber-400/20 text-amber-200' : 'text-slate-400 hover:bg-ink-800 hover:text-amber-200',
+            ].join(' ')}
+            aria-pressed={active}
+          >
+            {Math.round(s * 100)}%
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Eviction modal
+// ---------------------------------------------------------------------------
+
+function EvictionModal({
+  onCancel,
+  onConfirm,
+}: {
+  onCancel: () => void;
+  onConfirm: (ids: string[]) => void;
+}) {
+  const layout = useMissionControlStore((s) => s.layout);
+
+  // Pre-check the largest widgets by area (descending) so the user has a
+  // sensible starter selection to remove.
+  const initialChecked = useMemo(() => {
+    const ranked = [...layout].sort((a, b) => b.w * b.h - a.w * a.h);
+    const slice = Math.max(1, Math.ceil(ranked.length / 3));
+    return new Set(ranked.slice(0, slice).map((i) => i.id));
+  }, [layout]);
+
+  const [checked, setChecked] = useState<Set<string>>(initialChecked);
+
+  const toggle = (id: string) => {
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink-950/70 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+    >
+      <motion.div
+        initial={{ y: 24, scale: 0.97, opacity: 0 }}
+        animate={{ y: 0, scale: 1, opacity: 1 }}
+        exit={{ y: 24, scale: 0.97, opacity: 0 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+        className="w-[480px] max-w-[92vw] overflow-hidden rounded-xl border border-amber-400/40 bg-ink-900 shadow-2xl"
+      >
+        <header className="flex items-start justify-between gap-3 border-b border-ink-800 px-4 py-3">
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-300">
+              Action required
+            </div>
+            <h2 className="mt-0.5 text-base font-semibold text-white">Display too small</h2>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="Cancel"
+            className="rounded p-1 text-slate-400 hover:bg-ink-800 hover:text-amber-200"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+
+        <div className="px-4 py-3 text-sm text-slate-300">
+          Your viewport can&apos;t fit the current layout at this scale. Select widgets to remove.
+          Removed widgets remain in the palette and can be re-added later.
+        </div>
+
+        <div className="max-h-[40vh] overflow-y-auto border-t border-b border-ink-800 px-4 py-2">
+          <ul className="flex flex-col gap-1">
+            {layout
+              .slice()
+              .sort((a, b) => b.w * b.h - a.w * a.h)
+              .map((it) => {
+                const meta = getWidgetMeta(it.kind);
+                const on = checked.has(it.id);
+                return (
+                  <li key={it.id}>
+                    <label
+                      className={[
+                        'flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-[12px]',
+                        on
+                          ? 'border-rose-400/40 bg-rose-400/5 text-rose-100'
+                          : 'border-ink-700 bg-ink-850 text-slate-300 hover:border-amber-400/30',
+                      ].join(' ')}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-3.5 w-3.5 accent-rose-400"
+                        checked={on}
+                        onChange={() => toggle(it.id)}
+                      />
+                      <span className="flex-1 truncate font-medium">{meta.label}</span>
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {it.w}×{it.h}
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+
+        <footer className="flex items-center justify-end gap-2 px-4 py-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-md border border-ink-700 bg-ink-850 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-amber-400/40 hover:text-amber-200"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={checked.size === 0}
+            onClick={() => onConfirm(Array.from(checked))}
+            className="inline-flex items-center gap-1.5 rounded-md border border-rose-400/60 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Remove selected{checked.size > 0 ? ` (${checked.size})` : ''}
+          </button>
+        </footer>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Side nav drawer (unchanged from original)
 // ---------------------------------------------------------------------------
 
 function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  // Default-open the first intelligence category.
   const [openCats, setOpenCats] = useState<Record<IntelligenceCategoryId, boolean>>(() =>
     Object.fromEntries(
       intelligenceNav.map((c, i) => [c.id, i === 0]),
@@ -285,7 +570,6 @@ function NavDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   return (
     <>
-      {/* Backdrop */}
       <div
         className={[
           'fixed inset-0 z-40 bg-ink-950/60 backdrop-blur-sm transition-opacity duration-200',
@@ -440,14 +724,4 @@ function formatClock(d: Date): { time: string; date: string } {
     year: 'numeric',
   });
   return { time, date };
-}
-
-function labelFor(k: WidgetKey): string {
-  switch (k) {
-    case 'pulse': return 'Live Pulse';
-    case 'geo': return 'Geo Command Post';
-    case 'margin': return 'Margin Capture';
-    case 'schedule': return 'Dynamic Schedule';
-    case 'scenarios': return 'Scenario Carousel';
-  }
 }

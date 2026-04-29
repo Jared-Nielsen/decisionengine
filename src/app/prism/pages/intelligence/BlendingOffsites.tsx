@@ -16,16 +16,18 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   buildForecast,
+  buildKpis,
   buildMovements,
   buildTanks,
   buildTrend,
   components,
   formatBbl,
   grades,
-  kpis,
   lines,
   predict,
   recipe as baseRecipe,
@@ -59,37 +61,47 @@ const COMPONENT_COLORS: Record<string, string> = {
 };
 
 export function BlendingOffsites() {
+  const { key } = useQuarter();
   return (
     <PageScaffold
       title="Blending & Offsites Optimization"
       subtitle="Recipe optimization, giveaway control, and offsites movement planning."
     >
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-12">
-          <KpiStrip />
-        </div>
-        <div className="lg:col-span-8">
-          <RecipeOptimizer />
-        </div>
-        <div className="lg:col-span-4">
-          <PropertyRadar />
-        </div>
-        <div className="lg:col-span-7">
-          <TankFarm />
-        </div>
-        <div className="lg:col-span-5">
-          <WhatIfPanel />
-        </div>
-        <div className="lg:col-span-12">
-          <MovementGantt />
-        </div>
-        <div className="lg:col-span-7">
-          <GiveawayTrend />
-        </div>
-        <div className="lg:col-span-5">
-          <SpecForecast />
-        </div>
-      </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+        >
+          <div className="lg:col-span-12">
+            <KpiStrip />
+          </div>
+          <div className="lg:col-span-8">
+            <RecipeOptimizer />
+          </div>
+          <div className="lg:col-span-4">
+            <PropertyRadar />
+          </div>
+          <div className="lg:col-span-7">
+            <TankFarm />
+          </div>
+          <div className="lg:col-span-5">
+            <WhatIfPanel />
+          </div>
+          <div className="lg:col-span-12">
+            <MovementGantt />
+          </div>
+          <div className="lg:col-span-7">
+            <GiveawayTrend />
+          </div>
+          <div className="lg:col-span-5">
+            <SpecForecast />
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }
@@ -99,6 +111,8 @@ export function BlendingOffsites() {
 // ============================================================
 
 function KpiStrip() {
+  const { seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(0)), [seedFor]);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {kpis.map((k) => (
@@ -565,8 +579,9 @@ function PropertyRadar() {
 // ============================================================
 
 function TankFarm() {
+  const { seedFor } = useQuarter();
   const [hovered, setHovered] = useState<Tank | null>(null);
-  const tanks = useMemo(() => buildTanks(7), []);
+  const tanks = useMemo(() => buildTanks(seedFor(7)), [seedFor]);
 
   return (
     <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
@@ -726,8 +741,9 @@ function TankCell({
 // ============================================================
 
 function MovementGantt() {
+  const { seedFor } = useQuarter();
   const [hovered, setHovered] = useState<Movement | null>(null);
-  const movements = useMemo(() => buildMovements(31), []);
+  const movements = useMemo(() => buildMovements(seedFor(31)), [seedFor]);
   const W = 1000;
   const rowH = 28;
   const headerH = 22;
@@ -886,7 +902,8 @@ function Legend({ swatch, label }: { swatch: string; label: string }) {
 // ============================================================
 
 function GiveawayTrend() {
-  const series = useMemo(() => buildTrend(51, 30), []);
+  const { seedFor } = useQuarter();
+  const series = useMemo(() => buildTrend(seedFor(51), 30), [seedFor]);
 
   const W = 600;
   const H = 200;
@@ -999,7 +1016,8 @@ function GiveawayTrend() {
 // ============================================================
 
 function SpecForecast() {
-  const cells = useMemo(() => buildForecast(73), []);
+  const { seedFor } = useQuarter();
+  const cells = useMemo(() => buildForecast(seedFor(73)), [seedFor]);
   const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   const colorFor = (margin: number) => {

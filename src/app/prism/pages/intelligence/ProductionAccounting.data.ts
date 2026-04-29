@@ -374,3 +374,85 @@ export function fmtBbl(n: number): string {
 export function fmtSigned(n: number): string {
   return (n >= 0 ? '+' : '') + n.toFixed(2);
 }
+
+// ---------------------------------------------------------------------------
+// Seedable builders
+// ---------------------------------------------------------------------------
+export function buildKpis(seed?: number): KpiCard[] {
+  if (seed === undefined) return kpis;
+  const r = mulberry32(seed);
+  const sp = (base: number, vol: number, drift: number) => {
+    const out: number[] = [];
+    let v = base;
+    for (let i = 0; i < 24; i += 1) {
+      v += (r() - 0.5) * vol + drift;
+      out.push(v);
+    }
+    return out;
+  };
+  return [
+    { id: 'closure', label: 'Balance closure', value: '99.62', unit: '%', delta: 0.18, tone: 'ok', spark: sp(99.4, 0.08, 0.005) },
+    { id: 'gap', label: 'Allocation gap', value: '742', unit: 'bbl/d', delta: -12.4, tone: 'warn', spark: sp(820, 80, -3) },
+    { id: 'certified', label: 'Streams certified', value: '88.5', unit: '%', delta: 2.6, tone: 'ok', spark: sp(85, 1.1, 0.12) },
+    { id: 'days', label: 'Days to close', value: '3.4', unit: 'd', delta: -8.1, tone: 'ok', spark: sp(4.2, 0.18, -0.04) },
+    { id: 'custody', label: 'Custody mismatches', value: '6', delta: 20.0, tone: 'warn', spark: sp(4, 0.9, 0.08) },
+    { id: 'auditor', label: 'Auditor exceptions', value: '14', delta: -6.7, tone: 'danger', spark: sp(18, 1.4, -0.2) },
+  ];
+}
+
+export function buildVarianceHeatmap(seed?: number): VarianceCell[] {
+  if (seed === undefined) return varianceHeatmap;
+  const r = mulberry32(seed);
+  const out: VarianceCell[] = [];
+  heatStreams.forEach((stream, si) => {
+    let v = (r() - 0.5) * 0.4;
+    for (let d = 0; d < 14; d += 1) {
+      const bias = si === 4 ? 0.04 : si === 6 ? -0.03 : 0;
+      v += (r() - 0.5) * 0.25 + bias;
+      if (r() < 0.08) v += (r() - 0.5) * 1.3;
+      out.push({ stream, day: d, variancePct: +v.toFixed(3) });
+    }
+  });
+  return out;
+}
+
+export function buildClosureTrend(seed?: number): ClosurePoint[] {
+  if (seed === undefined) return closureTrend;
+  const r = mulberry32(seed);
+  const out: ClosurePoint[] = [];
+  let v = 99.45;
+  for (let d = 0; d < 60; d += 1) {
+    v += (r() - 0.5) * 0.16;
+    if (d > 25) v += 0.012;
+    if (r() < 0.05) v -= 0.32;
+    v = Math.max(99.0, Math.min(99.92, v));
+    out.push({ day: d, closurePct: +v.toFixed(3) });
+  }
+  return out;
+}
+
+export function buildCustodyTickets(seed?: number): CustodyTicket[] {
+  if (seed === undefined) return custodyTickets;
+  const r = mulberry32(seed);
+  const btw2 = (a: number, b: number) => a + r() * (b - a);
+  const out: CustodyTicket[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    const gross = Math.round(btw2(8000, 42000));
+    const bsw = +btw2(0.05, 0.6).toFixed(2);
+    const tempDelta = -Math.round(gross * btw2(0.001, 0.004));
+    const net = gross + tempDelta - Math.round(gross * (bsw / 100));
+    const status: CustodyStatus =
+      i === 1 ? 'flagged' : i === 4 ? 'pending' : i === 6 ? 'flagged' : 'cleared';
+    out.push({
+      id: `CT-${(8421 + i).toString()}`,
+      stream: streams[i % streams.length],
+      partner: partners[i % partners.length],
+      grossBbl: gross,
+      netBbl: net,
+      bswPct: bsw,
+      tempCorrBbl: tempDelta,
+      status,
+    });
+  }
+  return out;
+}

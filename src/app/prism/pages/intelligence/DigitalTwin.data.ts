@@ -637,3 +637,112 @@ export function fmtUsd(n: number): string {
   if (n >= 1000) return `$${(n / 1000).toFixed(2)}k`;
   return `$${Math.round(n)}`;
 }
+
+// ---------------------------------------------------------------------------
+// Seedable builders
+// ---------------------------------------------------------------------------
+export function buildKpis(seed?: number): TwinKpi[] {
+  if (seed === undefined) return twinKpis;
+  const r = mulberry32(seed);
+  const sp = (base: number, vol: number, drift: number, len = 28) => {
+    const out: number[] = [];
+    let v = base;
+    for (let i = 0; i < len; i += 1) {
+      v += (r() - 0.5) * vol + drift;
+      out.push(v);
+    }
+    return out;
+  };
+  return [
+    { id: 'capture', label: 'Closed-loop margin capture', value: '2.18', unit: '$/bbl', delta: 6.4, tone: 'ok', spark: sp(1.6, 0.08, 0.02), sub: 'rolling 7d · target 1.50–3.00' },
+    { id: 'mape', label: 'Twin prediction MAPE', value: '1.42', unit: '%', delta: -0.18, tone: 'ok', spark: sp(1.8, 0.12, -0.02), sub: 'all units · target < 2%' },
+    { id: 'accept', label: 'Operator accept rate', value: '78', unit: '%', delta: 2.1, tone: 'ok', spark: sp(72, 1.0, 0.18), sub: '24h moving avg' },
+    { id: 'ttw', label: 'Time-to-write', value: '38', unit: 's', delta: -12.4, tone: 'ok', spark: sp(58, 4, -0.7), sub: 'optimizer signal → APC write' },
+    { id: 'ctrl', label: 'Controllers active', value: '14', unit: '/ 16', delta: 0, tone: 'warn', spark: sp(13.8, 0.2, 0), sub: '2 in standby pending MOC' },
+    { id: 'cal', label: 'Last calibration', value: '4.6', unit: 'h ago', delta: -1.4, tone: 'neutral', spark: sp(8, 0.6, -0.1), sub: 'CDU yield model · auto recal' },
+  ];
+}
+
+export function buildBackcast(seed?: number): BackcastPoint[] {
+  if (seed === undefined) return backcast;
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  const out: BackcastPoint[] = [];
+  for (let i = 0; i < 64; i += 1) {
+    const predicted = btw(200, 3000);
+    const noise = (r() - 0.45) * 360;
+    const bias = predicted * (r() < 0.7 ? 0.04 : -0.06);
+    const realized = Math.max(80, predicted + noise + bias);
+    out.push({
+      predicted,
+      realized,
+      controller: controllers[Math.floor(r() * controllers.length)],
+    });
+  }
+  return out;
+}
+
+export interface MovesBuild {
+  moves: Move[];
+  count: number;
+  accepted: number;
+}
+
+export function buildMoves(seed?: number): MovesBuild {
+  if (seed === undefined) {
+    return { moves, count: moveCount24h, accepted: moveAccepted };
+  }
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  const tags = ['TI-501', 'FI-211', 'PI-301', 'TI-410', 'TI-602', 'FI-220', 'TI-231', 'TI-241'];
+  const statuses: Move['status'][] = ['accepted', 'auto', 'modified'];
+  const out: Move[] = [];
+  ganttControllers.forEach((c, ci) => {
+    const n = Math.round(btw(2, 5));
+    let cursor = btw(0.2, 1.5);
+    for (let i = 0; i < n; i += 1) {
+      const dur = btw(0.4, 1.4);
+      const exp = btw(220, 2800);
+      const realized = exp * btw(0.62, 1.18);
+      out.push({
+        id: `m-${ci}-${i}`,
+        controller: c,
+        tag: tags[(ci + i) % tags.length],
+        startH: Math.min(23.6, cursor),
+        durH: dur,
+        direction: r() > 0.5 ? 'up' : 'down',
+        expectedUsd: exp,
+        realizedUsd: realized,
+        status: statuses[Math.floor(r() * statuses.length)],
+      });
+      cursor += dur + btw(1.4, 5.5);
+      if (cursor > 23) break;
+    }
+  });
+  return {
+    moves: out,
+    count: out.length,
+    accepted: out.filter((m) => m.status !== 'modified').length,
+  };
+}
+
+export function buildTwinHeat(seed?: number): HeatCell[] {
+  if (seed === undefined) return twinHeat;
+  const r = mulberry32(seed);
+  return heatUnits.flatMap((unit, ui) =>
+    heatModels.map((model, mi) => {
+      const base = 0.8 + ((ui + mi) % 4) * 0.45 + r() * 1.4;
+      const drift = (r() - 0.45) * 0.6;
+      const threshold = 2.5;
+      const alert = base > threshold || drift > 0.4;
+      return {
+        unit,
+        model,
+        mape: +base.toFixed(2),
+        drift24h: +drift.toFixed(2),
+        threshold,
+        alert,
+      };
+    }),
+  );
+}

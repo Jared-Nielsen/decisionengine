@@ -13,7 +13,9 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   type ConstraintGauge,
   type GanttController,
@@ -22,8 +24,11 @@ import {
   type Recommendation,
   type SchematicTag,
   type TwinKpi,
-  backcast,
   backcastSigma,
+  buildBackcast,
+  buildKpis,
+  buildMoves,
+  buildTwinHeat,
   constraintGauges,
   fmtUsd,
   gaugeTone,
@@ -32,46 +37,51 @@ import {
   heatModels,
   heatUnits,
   mapeColor,
-  moveAccepted,
-  moveCount24h,
-  moves,
   recommendations,
   schematicTags,
   toneColor,
-  twinHeat,
-  twinKpis,
 } from './DigitalTwin.data';
 
 // ---------------------------------------------------------------------------
 // Top-level page
 // ---------------------------------------------------------------------------
 export function DigitalTwin() {
+  const { key } = useQuarter();
   return (
     <PageScaffold
       title="Digital Twin & Closed-Loop Execution"
       subtitle="Live calibrated process model translating economic targets into validated APC setpoints."
       highlight
     >
-      <div className="flex flex-col gap-4">
-        <Link
-          to="/prism/intelligence/digital-twin/3d"
-          className="inline-flex w-fit items-center gap-1.5 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-400/20"
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="flex flex-col gap-4"
         >
-          <Box className="h-3.5 w-3.5" />
-          Open 3D model
-        </Link>
-        <KpiStrip />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">
-          <Schematic />
-          <RecommendationQueue />
-        </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.2fr]">
-          <Backcast />
-          <ConstraintGauges />
-        </div>
-        <MoveHistory />
-        <TwinHealthHeatmap />
-      </div>
+          <Link
+            to="/prism/intelligence/digital-twin/3d"
+            className="inline-flex w-fit items-center gap-1.5 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-400/20"
+          >
+            <Box className="h-3.5 w-3.5" />
+            Open 3D model
+          </Link>
+          <KpiStrip />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">
+            <Schematic />
+            <RecommendationQueue />
+          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.2fr]">
+            <Backcast />
+            <ConstraintGauges />
+          </div>
+          <MoveHistory />
+          <TwinHealthHeatmap />
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }
@@ -121,6 +131,8 @@ function SectionCard({
 // 1. KPI strip
 // ---------------------------------------------------------------------------
 function KpiStrip() {
+  const { seedFor } = useQuarter();
+  const twinKpis = useMemo(() => buildKpis(seedFor(0xd16174)), [seedFor]);
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {twinKpis.map((k) => (
@@ -577,6 +589,8 @@ function RecommendationRow({
 // 4. Backcast comparison
 // ---------------------------------------------------------------------------
 function Backcast() {
+  const { seedFor } = useQuarter();
+  const backcast = useMemo(() => buildBackcast(seedFor(0xd16175)), [seedFor]);
   const W = 540;
   const H = 320;
   const padL = 44;
@@ -591,7 +605,7 @@ function Backcast() {
     const lo = Math.min(...flat);
     const hi = Math.max(...flat);
     return { lo, hi };
-  }, []);
+  }, [backcast]);
   const lo = Math.floor(all.lo / 250) * 250;
   const hi = Math.ceil(all.hi / 250) * 250;
   const x = (v: number) => padL + ((v - lo) / Math.max(1, hi - lo)) * innerW;
@@ -614,7 +628,7 @@ function Backcast() {
     const ssRes = backcast.reduce((s, p) => s + Math.pow(p.realized - p.predicted, 2), 0);
     const ssTot = backcast.reduce((s, p) => s + Math.pow(p.realized - meanY, 2), 0);
     return 1 - ssRes / ssTot;
-  }, []);
+  }, [backcast]);
 
   const colorByCtrl: Record<string, string> = {
     CDU: '#22d3ee',
@@ -829,6 +843,11 @@ function GaugeCard({ g }: { g: ConstraintGauge }) {
 // 6. Move history Gantt
 // ---------------------------------------------------------------------------
 function MoveHistory() {
+  const { seedFor } = useQuarter();
+  const { moves, count: moveCount24h, accepted: moveAccepted } = useMemo(
+    () => buildMoves(seedFor(0xd16176)),
+    [seedFor],
+  );
   const W = 980;
   const rowH = 32;
   const padL = 110;
@@ -975,6 +994,8 @@ function GanttBar({
 // 7. Twin health heatmap
 // ---------------------------------------------------------------------------
 function TwinHealthHeatmap() {
+  const { seedFor } = useQuarter();
+  const twinHeat = useMemo(() => buildTwinHeat(seedFor(0xd16177)), [seedFor]);
   const cellW = 150;
   const cellH = 56;
   const padL = 80;
