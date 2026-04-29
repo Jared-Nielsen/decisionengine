@@ -1,0 +1,432 @@
+System Requirements Document (SRD)
+OT Patch Scheduling & Approval Portal — DeltaV / Wonderware Preventive Maintenance Coordination  Version: 1.0
+Date: April 28, 2026
+Prepared by: Claude (on behalf of MPC Hackathon Team 10)
+Project Name: OT Patch Scheduling & Approval Portal (internal codename: "PatchDesk")
+
+1. Introduction
+
+1.1 Purpose
+This SRD defines the functional and non-functional requirements for a web-based Operational
+Technology (OT) Patch Scheduling and Approval Portal. The application replaces a shared Excel
+spreadsheet and manual email process used to coordinate preventive maintenance (PM) patching
+windows for DeltaV and Wonderware (AVEVA System Platform) control systems across multiple
+compressor station and gas plant sites.
+
+The portal automates multi-role approval collection, stakeholder notifications, ServiceNow
+Change (CHG) record creation, and schedule-change re-approval workflows — eliminating manual
+email chains, spreadsheet access conflicts, and duplicate data entry.
+
+1.2 Problem Statement
+The current process requires:
+- Third-party vendors and internal stakeholders to manually update a shared Excel file.
+- Manual email notification to all stakeholders once 100% approval is reached.
+- Manual creation of a ServiceNow CHG record with the notification email attached as proof.
+- Full manual re-notification and re-approval if a schedule changes — a significant overhead
+  when site conditions shift dates or times.
+
+Pain points:
+- Version conflicts and simultaneous edits on the shared spreadsheet.
+- No audit trail of who approved, when, and from what context.
+- No automated escalation when approvers are unresponsive.
+- Schedule changes reset all progress, requiring manual re-coordination from scratch.
+- CHG creation is error-prone due to copy/paste from email to ServiceNow.
+
+1.3 Scope
+
+In Scope:
+- Web portal to create, view, and manage patch window requests per site.
+- Multi-role digital approval workflow (IT, I&E, Planner/Scheduler, Operations, Field Support,
+  Cyber Engineer) with checkbox-equivalent one-click approve/reject.
+- Real-time approval completion percentage (cumulative, same logic as current spreadsheet).
+- Automated email notifications: initial approval request, approval status updates, 100%
+  completion announcement, schedule change alerts, and re-approval requests.
+- ServiceNow CHG auto-creation upon 100% approval, with approval summary and stakeholder
+  communication PDF automatically attached as proof of approval.
+- Schedule change workflow: propose new dates, notify affected approvers, selectively
+  re-request approvals only from roles impacted by the change.
+- Role-based access control: vendor engineers, internal approvers, schedulers, admins.
+- Audit log: timestamped record of every approval, rejection, comment, and notification sent.
+- Dashboard: fleet-wide view of all active, pending, approved, and completed patch windows.
+- Mobile-responsive UI for approvers reviewing and approving from phones or tablets.
+
+Out of Scope (Phase 1):
+- Direct API integration with DeltaV or AVEVA patch repositories.
+- Automated patch deployment or remote execution of patches.
+- Full ServiceNow incident or problem management (CHG creation only).
+- SSO / Active Directory integration (username/password auth in v1; SSO in v2).
+- Native mobile app (responsive web only).
+- Integration with external vendor portals.
+
+1.4 Definitions, Acronyms, and References
+
+OT:        Operational Technology (industrial control systems — DeltaV, Wonderware).
+DeltaV:    Emerson's process automation DCS platform.
+Wonderware: AVEVA System Platform SCADA/HMI.
+PM:        Preventive Maintenance.
+CHG:       ServiceNow Change Request record.
+Approver:  A named stakeholder whose digital sign-off is required before scheduling.
+Patch Window: A defined start/end datetime block during which patching activity is performed.
+Controller Flash: Firmware/OS update to a controller that requires a brief process interruption.
+Approval %: (Approved roles / Total required roles) × 100, matching existing spreadsheet logic.
+
+References:
+- Existing patch coordination spreadsheet (internal, file share).
+- ServiceNow Change Management API documentation.
+- ISA/IEC 62443 OT Cybersecurity patch management guidance.
+- Company change management policy.
+
+2. System Overview
+
+PatchDesk is a full-stack web application with a React front-end and a Node.js/Express back-end
+backed by a relational database. It exposes a REST API consumed by the React UI and by the
+ServiceNow integration. Email is sent via SMTP or a configured email service (SendGrid/SMTP relay).
+
+Core Capabilities:
+- Patch Window Management:  Create, edit, cancel, and reschedule patch windows with all fields
+  from the current spreadsheet plus additional metadata.
+- Approval Workflow Engine: Route approval requests to the correct role holders; track status
+  in real time; calculate and display cumulative approval percentage.
+- Automated Notifications:  Trigger templated emails at defined workflow events (request
+  created, approval received, 100% reached, schedule changed, re-approval needed, reminder).
+- ServiceNow Integration:   On 100% approval, auto-create a CHG via ServiceNow REST API and
+  attach a system-generated PDF summarizing approvals and stakeholder communication.
+- Schedule Change Handling: Detect which approvers are affected by a date/time change;
+  automatically invalidate and re-request only the impacted approvals.
+- Audit & Reporting:        Full timestamped history per patch window; exportable approval
+  certificates; dashboard analytics.
+
+High-Level Architecture:
+- Front-end:   React 18 + Vite + TypeScript, Tailwind CSS, React Router v6.
+- Back-end:    Node.js + Express REST API (or Next.js API routes).
+- Database:    PostgreSQL (patch windows, approvals, users, audit log).
+- Auth:        JWT-based sessions; role assignment in user table.
+- Email:       Nodemailer + SMTP relay (or SendGrid API).
+- PDF:         Puppeteer or react-pdf for approval certificate generation.
+- ServiceNow:  REST API (Table API — change_request table).
+- Hosting:     Containerized (Docker); deployable on-premises or cloud.
+
+3. Functional Requirements
+
+3.1 User Roles
+
+Vendor Engineer:     Creates patch window requests for assigned sites; views approval status;
+                     cannot approve their own requests.
+Approver (×6 roles): Reviews and approves/rejects patch windows for their role.
+                     Roles: IT, I&E, Planner/Scheduler, Operations, Field Support, Cyber Engineer.
+Scheduler/Coordinator: Creates and modifies patch windows; triggers CHG creation; manages
+                     site and user configuration; views all patch windows across fleet.
+Admin:               Full access; manages users, roles, site list, email templates, ServiceNow
+                     credentials, and system configuration.
+Read-Only Stakeholder: View-only access to dashboard and patch window details; receives
+                     notification emails but does not log in to approve.
+
+3.2 Patch Window Record
+
+Each patch window record contains all fields from the current spreadsheet plus enhancements:
+
+Field                   Type        Notes
+Site                    Select      Dropdown of configured sites (compressor station / gas plant)
+Asset Type              Select      Compressor Station | Gas Plant
+System Type             Select      Emerson DeltaV | AVEVA Wonderware | Both
+Patch Category          Select      Microsoft OS | Emerson/DeltaV | AVEVA/Wonderware | Multi-vendor
+Proposed Start Date     DateTime    Date + time (timezone-aware)
+Proposed End Date       DateTime    Date + time (timezone-aware)
+Arrival Time            Select      AM | PM
+Controller Flash        Toggle      Yes / No (indicates brief process interruption required)
+Vendor Engineer         Text/Select Assigned third-party engineer name and company
+Contact Number          Text        Vendor engineer phone
+Status                  Auto        Draft | Pending Approval | Approved | Scheduled |
+                                    In Progress | Completed | Cancelled | Needs Re-approval
+Approval Completion %   Auto        Calculated: approved roles / required roles × 100
+Notes / Scope           Text area   Free-text description of patch scope
+Attachments             File(s)     Patch manifest, vendor notice, risk assessment
+
+3.3 Approval Workflow
+
+FR-01: Approval Request Creation
+- Vendor engineer or scheduler creates a patch window record (all required fields).
+- System sets status to "Pending Approval" and sends approval request emails to all six
+  approver roles simultaneously.
+- Each approver receives a unique tokenized link allowing one-click approve/reject without
+  requiring login (optional: enforce login for regulated environments).
+
+FR-02: Approver Actions
+- Approve: one-click (or login + button); optionally add a comment.
+- Reject: requires a mandatory rejection reason; notifies the submitter immediately.
+- Conditional approval: approve with comment flagging a condition or concern.
+- Approvers can change their decision until the record reaches "Approved" status.
+
+FR-03: Approval Percentage Tracking
+- Dashboard and record detail show real-time approval % matching spreadsheet formula:
+  (count of approved roles / 6) × 100, displayed as integer percentage.
+- Visual progress bar with per-role status indicators (pending / approved / rejected).
+
+FR-04: 100% Approval Actions (automated)
+On all six roles approved:
+- Record status automatically advances to "Approved."
+- System generates a PDF Approval Certificate containing:
+    - Patch window details (site, dates, system type, controller flash flag).
+    - Table of all approvers: role, name, timestamp, comment.
+    - Body of the stakeholder notification email.
+- Automated stakeholder notification email sent to: all approvers, vendor engineer,
+  additional distribution list (operations management, cyber team, IT helpdesk — configurable
+  per site).
+- ServiceNow CHG auto-created via REST API with:
+    - Short description, site, planned start/end, assignment group.
+    - Approval Certificate PDF attached as proof of communication.
+    - CHG number written back to the patch window record.
+- Record status advances to "Scheduled."
+
+FR-05: Rejection Handling
+- Any single rejection sets status to "Needs Revision."
+- Submitter notified with rejection reason.
+- Submitter can update the record and re-submit; approval % resets for rejected role only
+  (other approvals retained if dates/times are unchanged).
+
+FR-06: Schedule Change Workflow
+- Scheduler or vendor engineer can propose new dates on a "Scheduled" or "Pending Approval"
+  record.
+- System detects which approver roles are date/time-sensitive (configurable per role; default:
+  all six roles re-notified on date change; arrival time change: Operations + Field Support only).
+- Impacted approvals automatically invalidated; non-impacted approvals retained.
+- Status reverts to "Needs Re-approval"; re-approval request emails sent only to impacted roles.
+- All other stakeholders receive a "Schedule Changed" notification (informational only).
+- New approval % calculated against remaining required approvals.
+- On re-approval reaching 100%, full automation sequence (FR-04) runs again; new CHG created
+  or existing CHG updated (configurable).
+
+FR-07: Reminder / Escalation
+- Configurable reminder email to pending approvers after N hours (default: 24h).
+- Configurable escalation email to approver's manager after M hours (default: 48h).
+- Reminder and escalation events logged in audit trail.
+
+FR-08: Approval Certificate & Email Preview
+- Scheduler can preview the auto-generated stakeholder email and PDF before 100% is reached.
+- Email template customizable per site or system type.
+
+3.4 Dashboard & Views
+
+FR-09: Fleet Dashboard
+- Summary cards: total active patch windows, pending approval count, approved/scheduled count,
+  overdue approvals (past proposed start date without approval).
+- Calendar view: patch windows plotted on a monthly/weekly calendar; color-coded by status.
+- List view: sortable/filterable table matching current spreadsheet columns plus status and
+  CHG number.
+- Filter by site, asset type, system type, status, date range, vendor engineer.
+
+FR-10: Patch Window Detail View
+- All record fields displayed and editable (per role permissions).
+- Approval panel: per-role status, approver name, timestamp, comment.
+- Visual approval progress bar (0–100%).
+- Timeline/activity feed: all actions, notifications, and comments in chronological order.
+- Linked ServiceNow CHG number (clickable link to CHG if URL configured).
+- Attached documents list.
+
+FR-11: Approver Inbox
+- Each approver has a personal inbox view showing all patch windows awaiting their approval.
+- One-click approve/reject directly from the inbox.
+- Email link tokens also resolve to this view with the record pre-opened.
+
+3.5 Notifications
+
+FR-12: Email Notification Events
+Event                           Recipients
+New approval request            All 6 approver roles (simultaneous)
+Approval received (per role)    Submitter + coordinator (informational)
+Rejection received              Submitter + coordinator (action required)
+100% approved                   All approvers + full stakeholder distribution list
+Schedule change proposed        All approvers + stakeholder list
+Re-approval request             Impacted approver roles only
+Reminder (N hours)              Pending approvers only
+Escalation (M hours)            Pending approver + their manager
+CHG created                     Submitter + coordinator (includes CHG number)
+Record cancelled                All approvers + stakeholder list
+
+FR-13: Email Templates
+- Configurable HTML email templates per event type.
+- Template variables: {{site}}, {{startDate}}, {{endDate}}, {{arrivalTime}},
+  {{controllerFlash}}, {{vendorEngineer}}, {{approvalPercent}}, {{changeNumber}}, etc.
+- Admin UI for editing templates (rich text or raw HTML).
+
+3.6 ServiceNow Integration
+
+FR-14: CHG Auto-Creation
+- On 100% approval: POST to ServiceNow Table API (change_request).
+- Mapped fields:
+    short_description  → "OT Patch PM – {Site} – {StartDate}"
+    description        → full patch window details
+    planned_start_date → proposed start datetime
+    planned_end_date   → proposed end datetime
+    assignment_group   → configurable per site
+    category           → "Maintenance"
+    type               → "Standard" or "Normal" (configurable)
+    u_site / u_asset_type → custom fields (configurable mapping)
+- Approval Certificate PDF attached via ServiceNow Attachment API.
+- CHG sys_id and number stored on patch window record.
+
+FR-15: CHG Update on Reschedule
+- On schedule change + re-approval: either update existing CHG planned dates or create a new
+  CHG (admin-configurable policy).
+- Previous CHG linked as "related record" when a new CHG is created for a rescheduled window.
+
+3.7 Administration
+
+FR-16: Site & Asset Management
+- Admin CRUD for sites: name, asset type, system type, default approver assignments,
+  stakeholder distribution list, ServiceNow assignment group.
+
+FR-17: User & Role Management
+- Admin CRUD for users: name, email, role(s), site assignments, manager (for escalation).
+- A user may hold multiple roles.
+- Vendor engineer accounts limited to sites they are contracted for.
+
+FR-18: Audit Log
+- Immutable append-only log per patch window: event type, actor, timestamp, old value,
+  new value, IP address.
+- Exportable as CSV.
+- Retained for minimum 3 years (configurable).
+
+FR-19: Reporting
+- Exportable CSV/Excel of patch window list with all fields.
+- Approval Certificate PDF downloadable at any time after approval.
+- Monthly summary report: patches completed, on-time approval rate, average approval cycle
+  time, reschedule frequency.
+
+4. Non-Functional Requirements
+
+Performance:
+- Page load < 2s on standard corporate LAN.
+- Approval email delivered < 60s of triggering event.
+- ServiceNow CHG created < 30s of 100% approval.
+- Support 50 concurrent users without degradation.
+
+Usability:
+- One-click approve from email link — no login required for basic approval (configurable).
+- Mobile-responsive for approvers on phones/tablets in the field.
+- Approver inbox optimized for quick review and action.
+- Color-coded status indicators consistent across all views.
+
+Security:
+- HTTPS enforced; all API endpoints authenticated.
+- Email approval tokens are single-use, time-limited (configurable; default 7 days).
+- Role-based access: vendor engineers cannot see sites outside their contract scope.
+- Sensitive fields (ServiceNow credentials, SMTP password) stored as encrypted config, never
+  exposed in API responses.
+- Audit log is append-only; not modifiable by any user role.
+
+Reliability:
+- 99.5% uptime target (scheduled maintenance windows excluded).
+- Email queue with retry logic (3 attempts, exponential backoff) if SMTP relay is unavailable.
+- ServiceNow integration failure does not block approval completion; CHG creation queued and
+  retried; coordinator notified of failure with manual fallback instructions.
+- Database backups daily; point-in-time recovery supported.
+
+Compliance:
+- Audit trail supports ISA/IEC 62443 patch management documentation requirements.
+- Approval Certificate PDF serves as formal change communication record.
+- All timestamps stored in UTC; displayed in site-local timezone.
+
+5. Technical Stack
+
+Layer               Technology
+Front-end           React 18 + Vite + TypeScript
+Styling             Tailwind CSS (shared Midstream Portal design tokens where applicable)
+State               React Query (server state) + Zustand (UI state)
+Routing             React Router v6
+Back-end            Node.js + Express (REST API) or Next.js (API routes)
+Database            PostgreSQL (patch windows, approvals, users, audit log, email queue)
+ORM                 Prisma
+Auth                JWT (v1); SAML/SSO ready (v2)
+Email               Nodemailer + SMTP relay or SendGrid
+PDF Generation      Puppeteer (headless Chrome) or @react-pdf/renderer
+ServiceNow          REST Table API + Attachment API
+Containerization    Docker + Docker Compose
+Hosting             On-premises or cloud (Azure, AWS); reverse proxy via Nginx
+
+6. Data Requirements
+
+patch_window:   id, site_id, asset_type, system_type, patch_category, start_dt, end_dt,
+                arrival_time, controller_flash, vendor_engineer, contact_number, status,
+                approval_pct, notes, chg_number, chg_sys_id, created_by, created_at,
+                updated_at, cancelled_at, cancelled_reason.
+
+approval:       id, patch_window_id, role, approver_user_id, status (pending/approved/
+                rejected/invalidated), decision_at, comment, token, token_expires_at.
+
+user:           id, name, email, phone, roles[], site_ids[], manager_id, is_active.
+
+site:           id, name, asset_type, system_types[], default_approver_ids{role: user_id},
+                stakeholder_emails[], snow_assignment_group, timezone.
+
+audit_log:      id, patch_window_id, event_type, actor_id, timestamp, old_value, new_value,
+                ip_address.
+
+email_queue:    id, patch_window_id, event_type, recipients[], subject, body, status,
+                attempts, next_retry_at, sent_at.
+
+attachment:     id, patch_window_id, filename, mime_type, storage_path, uploaded_by,
+                uploaded_at, is_approval_certificate.
+
+7. Interface Requirements
+
+Primary UI Views:
+- Fleet Dashboard (calendar + list toggle).
+- Patch Window Detail (all fields, approval panel, activity feed).
+- Create / Edit Patch Window (multi-step form).
+- Approver Inbox (pending items for logged-in user).
+- Admin: Sites, Users, Email Templates, System Config.
+- Reports: Monthly summary, audit log export.
+
+External Integrations:
+- ServiceNow:  outbound REST (CHG create/update, attachment upload).
+- Email relay: outbound SMTP or SendGrid HTTP API.
+- (v2) Active Directory / SAML for SSO.
+
+8. Assumptions & Constraints
+
+- Six approver roles are fixed for v1; additional roles configurable in v2.
+- ServiceNow instance URL and API credentials provided by IT; portal stores them encrypted.
+- Email notifications are outbound only; replies to notification emails are not processed.
+- Vendor engineer accounts are pre-provisioned by admin; self-registration is out of scope.
+- Patch windows are single-site per record (one site per CHG), matching current practice.
+- "Controller Flash" flag is informational for approvers; it does not change the approval
+  routing logic in v1.
+- Timezone handling: all times stored UTC; displayed in site-configured local timezone.
+
+9. Migration from Excel Spreadsheet
+
+- Admin import tool: reads existing spreadsheet (CSV export) and creates patch window records
+  with "Completed" or "Archived" status for historical records.
+- Active in-flight approvals: manually re-entered or imported with current approval status
+  preserved.
+- User accounts seeded from spreadsheet approver names + email directory lookup.
+- Parallel run period recommended: 2–4 weeks during which both spreadsheet and portal are
+  maintained before full cutover.
+
+10. Testing & Quality
+
+- Unit tests: approval % calculation, schedule change invalidation logic, token generation/
+  validation, email template rendering.
+- Integration tests: full approval workflow (create → all approve → CHG created); reschedule
+  workflow (approve → change dates → re-approve → new CHG).
+- E2E (Playwright): vendor creates window, all approvers approve via email link, CHG appears,
+  schedule change triggers re-approval flow.
+- Security tests: token replay attack (single-use enforcement), role boundary checks (vendor
+  cannot access other sites), audit log immutability.
+- Load test: 50 concurrent users, 200 patch windows in database.
+
+11. Risks & Mitigation
+
+ServiceNow API changes or downtime → queue-based retry with manual fallback (coordinator
+  notified with pre-filled CHG template to create manually).
+Approver email delivery failure → in-app inbox as secondary approval channel; approver can
+  log in and approve without email link.
+Spreadsheet process resistance during transition → parallel run period; dashboard mirrors
+  familiar spreadsheet layout to minimize retraining.
+Token-based email approvals (no-login) rejected by security policy → config flag to enforce
+  login for all approvals; tokenized links then serve as deep links to the approval screen.
+Schedule change re-approval scope too broad → role-level configuration of which fields trigger
+  re-approval for each role, reducing unnecessary re-approval requests.
+ServiceNow custom field mapping varies by instance → admin-configurable field mapping UI
+  rather than hard-coded field names.

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>New Project Guide</title>
+  <style>
+    body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; max-width: 750px; margin: 40px auto; color: #1a1a1a; line-height: 1.5; }
+    h1 { font-size: 20pt; color: #1F3864; border-bottom: 2px solid #1F3864; padding-bottom: 6px; }
+    h2 { font-size: 14pt; color: #1F3864; margin-top: 28px; }
+    h3 { font-size: 11pt; color: #2E5FA3; margin-top: 18px; }
+    code, pre { font-family: Consolas, "Courier New", monospace; background: #f3f3f3; padding: 2px 5px; border-radius: 3px; font-size: 10pt; }
+    pre { display: block; padding: 10px 14px; margin: 8px 0; border-left: 4px solid #2E5FA3; white-space: pre-wrap; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+    th { background: #1F3864; color: white; padding: 7px 10px; text-align: left; font-size: 10pt; }
+    td { border: 1px solid #c0c0c0; padding: 6px 10px; font-size: 10pt; vertical-align: top; }
+    tr:nth-child(even) td { background: #f7f7f7; }
+    .step-label { font-weight: bold; color: #1F3864; }
+    .warning { background: #fff8e1; border-left: 4px solid #f9a825; padding: 8px 12px; margin: 10px 0; }
+    .note { background: #e8f4fd; border-left: 4px solid #2E5FA3; padding: 8px 12px; margin: 10px 0; }
+    hr { border: none; border-top: 1px solid #ddd; margin: 24px 0; }
+    ul li, ol li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+<h1>New Project Guide</h1>
+<p><em>How to build, commit, and ship a sub-project — step by step.<br/>
+Written for anyone, even if you have never written code before.</em></p>
+
+<hr/>
+
+<h2>Part 1 — Before you start a new project</h2>
+
+<h3>Step 1 — Open a terminal in the repo folder</h3>
+<p>In VS Code, press <strong>Ctrl + `</strong> (the backtick key, top-left of keyboard) to open the terminal.<br/>
+You should see a folder path ending in <code>decisionengine</code>.</p>
+
+<h3>Step 2 — Make sure you are up to date</h3>
+<p>Always start from the latest <code>develop</code> branch. Run these two commands:</p>
+<pre>git checkout develop
+git pull</pre>
+<p>This switches you to the shared development branch and downloads any work your teammates have added since you last worked on the repo.</p>
+
+<h3>Step 3 — Create a feature branch</h3>
+<p>Give your branch a short, descriptive name using the format <code>feature/&lt;what-it-does&gt;</code>.</p>
+<pre>git checkout -b feature/my-new-project</pre>
+<p>Replace <code>my-new-project</code> with something meaningful, e.g. <code>feature/pump-monitoring</code> or <code>feature/work-order-tracker</code>.</p>
+<div class="note">You are now on a safe, isolated branch. Nothing you do here affects anyone else's work until you deliberately merge it.</div>
+
+<hr/>
+
+<h2>Part 2 — Build the project with Claude Code</h2>
+
+<h3>Step 4 — Start Claude Code</h3>
+<p>In the terminal, type:</p>
+<pre>claude</pre>
+<p>This opens the Claude Code interactive session.</p>
+
+<h3>Step 5 — Describe the project to Claude</h3>
+<p>Tell Claude what you want to build. Be as specific as you can about:</p>
+<ul>
+  <li>What the project is called</li>
+  <li>What problem it solves</li>
+  <li>What screens or pages it should have</li>
+  <li>Any data or workflows it needs</li>
+</ul>
+<p><strong>Example prompt:</strong></p>
+<div class="note">"Build a new sub-project called Pump Monitoring. It should have a dashboard showing pump health, a list of alerts, and a settings page. Follow the same ProjectManifest pattern the other projects use."</div>
+<p>Claude will scaffold the new folder, create all the files, and register the project automatically.</p>
+
+<h3>Step 6 — Review the running app</h3>
+<p>In a <em>second</em> terminal window, start the dev server:</p>
+<pre>npm run dev</pre>
+<p>Open your browser to <strong>http://localhost:5173</strong> and click through the new project. Tell Claude about anything that needs fixing.</p>
+
+<h3>Step 7 — Run the type-check (error check)</h3>
+<p>Before saving your work, make sure there are no code errors:</p>
+<pre>npm run typecheck</pre>
+<p>If errors appear, paste them into Claude and ask it to fix them. Repeat until the command finishes with no errors listed.</p>
+
+<hr/>
+
+<h2>Part 3 — Commit your work</h2>
+
+<h3>Step 8 — Stage your changes</h3>
+<p>Once you are happy, stage all the new and modified files:</p>
+<pre>git add -A</pre>
+<div class="warning"><strong>Note:</strong> If you have a file containing API keys (like <code>.env.local</code>), do <em>not</em> include it. Run <code>git status</code> first to see the list, and use <code>git add &lt;specific-file&gt;</code> if needed.</div>
+
+<h3>Step 9 — Commit with a clear message</h3>
+<p>Write a short message describing what you built:</p>
+<pre>git commit -m "feat(pump-monitoring): add Pump Monitoring sub-project"</pre>
+<p>Good commit message formats:</p>
+<ul>
+  <li><code>feat(&lt;project-name&gt;): &lt;what you added&gt;</code></li>
+  <li><code>fix(&lt;project-name&gt;): &lt;what you fixed&gt;</code></li>
+  <li><code>chore: &lt;housekeeping task&gt;</code></li>
+</ul>
+
+<h3>Step 10 — Push to the remote</h3>
+<p>Send your branch up to Azure DevOps so it is saved in the cloud:</p>
+<pre>git push -u origin feature/my-new-project</pre>
+
+<hr/>
+
+<h2>Part 4 — Merge into develop (Pull Request)</h2>
+
+<h3>Step 11 — Open a Pull Request to <code>develop</code></h3>
+<ol>
+  <li>Go to <strong>Azure DevOps</strong> → your repo → <strong>Pull Requests</strong> → <strong>New Pull Request</strong>.</li>
+  <li>Set:
+    <ul>
+      <li><strong>Source branch:</strong> your feature branch</li>
+      <li><strong>Target branch:</strong> <code>develop</code></li>
+    </ul>
+  </li>
+  <li>Write a title and a short description of what the project does.</li>
+  <li>Assign a reviewer if your team requires one.</li>
+  <li>Click <strong>Create</strong>.</li>
+</ol>
+
+<h3>Step 12 — Get the PR approved and complete it</h3>
+<p>Once a reviewer approves (or if you are working solo), click <strong>Complete</strong> to merge into <code>develop</code>. You can then delete the feature branch — it is no longer needed.</p>
+
+<hr/>
+
+<h2>Part 5 — Ship to main</h2>
+<p><code>main</code> is the production branch. Only merge to <code>main</code> when the feature is fully tested and ready.</p>
+
+<h3>Step 13 — Open a Pull Request from <code>develop</code> to <code>main</code></h3>
+<ol>
+  <li>In Azure DevOps, create another Pull Request:
+    <ul>
+      <li><strong>Source branch:</strong> <code>develop</code></li>
+      <li><strong>Target branch:</strong> <code>main</code></li>
+    </ul>
+  </li>
+  <li>Title it with what has changed, e.g. <em>"Release: Pump Monitoring sub-project"</em>.</li>
+  <li>Complete the PR when approved.</li>
+</ol>
+<div class="warning"><strong>Rule of thumb:</strong> Only merge <code>develop → main</code> when everything in <code>develop</code> is working and tested. If any feature is still in progress, wait until it is finished before doing this step.</div>
+
+<hr/>
+
+<h2>Part 6 — Start the next project</h2>
+
+<h3>Step 14 — Pull the latest and repeat</h3>
+<p>Go back to your terminal and run:</p>
+<pre>git checkout develop
+git pull</pre>
+<p>Then go back to <strong>Step 3</strong> and create a new feature branch for your next project. Each project gets its own branch and its own Pull Request — they never interfere with each other.</p>
+
+<hr/>
+
+<h2>Quick Reference Cheat Sheet</h2>
+<table>
+  <tr><th>What you want to do</th><th>Command</th></tr>
+  <tr><td>Switch to develop</td><td><code>git checkout develop</code></td></tr>
+  <tr><td>Get the latest code</td><td><code>git pull</code></td></tr>
+  <tr><td>Create a new branch</td><td><code>git checkout -b feature/&lt;name&gt;</code></td></tr>
+  <tr><td>Start the dev server</td><td><code>npm run dev</code></td></tr>
+  <tr><td>Check for errors</td><td><code>npm run typecheck</code></td></tr>
+  <tr><td>Stage all changes</td><td><code>git add -A</code></td></tr>
+  <tr><td>Commit your work</td><td><code>git commit -m "feat(&lt;name&gt;): &lt;description&gt;"</code></td></tr>
+  <tr><td>Push your branch</td><td><code>git push -u origin feature/&lt;name&gt;</code></td></tr>
+  <tr><td>Start Claude Code</td><td><code>claude</code></td></tr>
+</table>
+
+<hr/>
+
+<h2>Common Mistakes to Avoid</h2>
+<table>
+  <tr><th>Mistake</th><th>How to avoid it</th></tr>
+  <tr><td>Working directly on <code>develop</code> or <code>main</code></td><td>Always create a <code>feature/</code> branch first (Step 3)</td></tr>
+  <tr><td>Committing broken code</td><td>Run <code>npm run typecheck</code> before every commit (Step 7)</td></tr>
+  <tr><td>Forgetting to pull before starting</td><td>Always run <code>git checkout develop &amp;&amp; git pull</code> first (Step 2)</td></tr>
+  <tr><td>Merging to <code>main</code> too early</td><td>Only merge <code>develop → main</code> when the feature is done and tested</td></tr>
+  <tr><td>Staging secrets or API keys</td><td>Check <code>git status</code> before <code>git add -A</code>; never commit <code>.env.local</code></td></tr>
+</table>
+
+</body>
+</html>
