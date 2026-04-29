@@ -13,7 +13,7 @@ export const SYSTEM_KIND_META: Record<SystemKind, { label: string; color: string
   apc: { label: 'APC', color: '#38bdf8' },
   mes: { label: 'MES', color: '#c084fc' },
   edw: { label: 'EDW', color: '#818cf8' },
-  kafka: { label: 'Kafka', color: '#f87171' },
+  eventhubs: { label: 'Event Hubs', color: '#f87171' },
   'rest-api': { label: 'REST', color: '#facc15' },
   other: { label: 'Other', color: '#94a3b8' },
 };

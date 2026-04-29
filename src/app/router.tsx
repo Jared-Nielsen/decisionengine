@@ -58,6 +58,7 @@ import { FormulasPage } from './reference/FormulasPage';
 import { TestCasesPage } from './reference/TestCasesPage';
 import { ScoringPage } from './reference/ScoringPage';
 import { CdfMapPage } from './reference/CdfMapPage';
+import { DeploymentPage } from './reference/DeploymentPage';
 import { projects } from '@/projects/registry';
 
 export const router = createBrowserRouter([
@@ -139,6 +140,7 @@ export const router = createBrowserRouter([
                     { path: 'test-cases',   element: <TestCasesPage /> },
                     { path: 'scoring',      element: <ScoringPage /> },
                     { path: 'cdf-map',      element: <CdfMapPage /> },
+                    { path: 'deployment',   element: <DeploymentPage /> },
                     { path: 'glossary',     element: <GlossaryPage /> },
                     { path: 'standards',    element: <StandardsPage /> },
                     { path: 'changelog',    element: <ChangelogPage /> },

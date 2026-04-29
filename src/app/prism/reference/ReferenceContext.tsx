@@ -6,7 +6,8 @@ export type ReferenceView =
   | { kind: 'formulas-viz'; vizId: string }
   | { kind: 'viz-index' }
   | { kind: 'data-sources'; mode: 'list' | 'diagram'; selectedNodeId?: string; selectedConnectorId?: string }
-  | { kind: 'live-stream'; targetKind: 'node' | 'connector'; targetId: string };
+  | { kind: 'live-stream'; targetKind: 'node' | 'connector'; targetId: string }
+  | { kind: 'deployment' };
 
 interface ReferenceContextValue {
   view: ReferenceView;
@@ -21,6 +22,7 @@ interface ReferenceContextValue {
   openConnector(connectorId: string): void;
   openLiveStreamForNode(nodeId: string): void;
   openLiveStreamForConnector(connectorId: string): void;
+  openDeployment(): void;
 }
 
 const Ctx = createContext<ReferenceContextValue | null>(null);
@@ -63,6 +65,7 @@ export function ReferenceProvider({ children }: { children: ReactNode }) {
       setView({ kind: 'live-stream', targetKind: 'connector', targetId: connectorId }),
     [],
   );
+  const openDeployment = useCallback(() => setView({ kind: 'deployment' }), []);
 
   const value = useMemo<ReferenceContextValue>(
     () => ({
@@ -78,6 +81,7 @@ export function ReferenceProvider({ children }: { children: ReactNode }) {
       openConnector,
       openLiveStreamForNode,
       openLiveStreamForConnector,
+      openDeployment,
     }),
     [
       view,
@@ -91,6 +95,7 @@ export function ReferenceProvider({ children }: { children: ReactNode }) {
       openConnector,
       openLiveStreamForNode,
       openLiveStreamForConnector,
+      openDeployment,
     ],
   );
 

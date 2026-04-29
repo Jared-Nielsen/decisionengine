@@ -14,6 +14,7 @@ import {
   Keyboard,
   Plug,
   Network,
+  Rocket,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { projectsById } from '@/projects/registry';
@@ -30,6 +31,10 @@ const PRIMARY: Section[] = [
   { to: 'formulas',     label: 'Formulas',      hint: 'Math + symbol legend', icon: Sigma },
   { to: 'test-cases',   label: 'Test Cases',    hint: 'Per-mode scenarios',   icon: FlaskConical },
   { to: 'scoring',      label: 'Scoring & Validation', hint: 'Auditor sign-off', icon: ShieldCheck },
+];
+
+const DEPLOYMENT: Section[] = [
+  { to: 'deployment', label: 'Deployment',       hint: 'Azure targets · assets · diagram',    icon: Rocket },
 ];
 
 const SECONDARY: Section[] = [
@@ -102,6 +107,8 @@ export function ReferenceDropdown() {
             </div>
 
             <Section title="Engine reference" items={PRIMARY} base={refBase} onPick={() => setOpen(false)} />
+            <div className="border-t border-ink-700" />
+            <Section title="Deployment" items={DEPLOYMENT} base={refBase} onPick={() => setOpen(false)} />
             <div className="border-t border-ink-700" />
             <Section title="Project & meta" items={SECONDARY} base={refBase} onPick={() => setOpen(false)} />
           </motion.div>

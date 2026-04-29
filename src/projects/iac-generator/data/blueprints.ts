@@ -21,7 +21,7 @@ export const BLUEPRINTS: Blueprint[] = [
     sector: 'midstream',
     module: 'module_pipeline_leak_detect',
     moduleVersion: '2.1',
-    services: ['Azure IoT Edge', 'Event Hubs (Kafka)', 'Stream Analytics'],
+    services: ['Azure IoT Edge', 'Azure Event Hubs', 'Stream Analytics'],
     description:
       'Streaming architecture on pipeline sensors for anomalous pressure detection. IoT Edge handles on-device inference; Event Hubs carries high-throughput telemetry; Stream Analytics runs sliding-window anomaly rules.',
     securityNotes: [
@@ -69,11 +69,11 @@ export const BLUEPRINTS: Blueprint[] = [
     sector: 'downstream',
     module: 'module_refinery_predict_maint',
     moduleVersion: '2.3',
-    services: ['Azure Machine Learning', 'Databricks (Gold)', 'Azure Data Lake Gen2'],
+    services: ['Azure Machine Learning', 'Azure Synapse Analytics (Gold)', 'Azure Data Lake Gen2'],
     description:
-      'Pre-integrated AML workspace and Gold-tier Databricks cluster, optimised for vibration and temperature analysis of hydrocrackers, distillation columns, and rotating equipment.',
+      'Pre-integrated AML workspace and Gold-tier Azure Synapse Spark + dedicated SQL pools, optimised for vibration and temperature analysis of hydrocrackers, distillation columns, and rotating equipment.',
     securityNotes: [
-      'Databricks cluster uses customer-managed keys for data at rest.',
+      'Synapse workspace uses customer-managed keys for data at rest.',
       'AML compute clusters deployed inside VNet with no public IP.',
     ],
   },
@@ -137,6 +137,38 @@ export const BLUEPRINTS: Blueprint[] = [
       'HSM-backed keys: FIPS 140-3 Level 3 compliant.',
       'All key operations audited to immutable append-only Log Analytics workspace.',
       'Soft-delete and purge protection enabled — keys cannot be permanently deleted for 90 days.',
+    ],
+  },
+  {
+    id: 'decision-engine-portal',
+    num: 10,
+    name: 'DecisionEngine Portal — Prototype Stack',
+    sector: 'common',
+    module: 'module_decision_engine_portal',
+    moduleVersion: '0.1',
+    services: [
+      'Static Web Apps (Standard)',
+      'Front Door (Standard)',
+      'Container Apps (Consumption + D4 + F4 + F8 profiles)',
+      'Azure Data Explorer (D11_v2 / Dev SKU)',
+      'Azure SQL DB (GP_S_Gen5_2 serverless)',
+      'Cosmos DB (Gremlin API)',
+      'Event Hubs (Standard)',
+      'AI Search (S1)',
+      'Redis Cache (Basic C1)',
+      'Azure OpenAI (gpt-4o-mini)',
+      'Speech Service (S0)',
+      'Azure ML (NC4as_T4_v3 optional)',
+      'Logic Apps Standard (WS1)',
+    ],
+    description:
+      'Backs the eight portal sub-projects (Compressor PdM, IP Watcher, Tag Gap, Asset Lifecycle, IaC Generator, DLDA, PatchDesk, EVO) with the minimum Azure footprint needed for prototypes to read as real. Container Apps workload profiles route solver bursts (F4/F8) and scenario sweeps (D4) without standing capacity; SQL serverless auto-pauses; ADX dev SKU absorbs PdM + EVO telemetry on a shared cluster.',
+    securityNotes: [
+      'Single resource group; per-project isolation via Container Apps revisions, ADX databases, and SQL DBs.',
+      'Entra ID-only auth on SQL — no SQL logins.',
+      'Key Vault RBAC mode; Managed Identity preferred over connection strings.',
+      'Storage account: TLS 1.2 minimum, public blob access disabled.',
+      'GPU pool (NC4as_T4_v3) is opt-in via enable_gpu_pool — off by default to control spend.',
     ],
   },
   {

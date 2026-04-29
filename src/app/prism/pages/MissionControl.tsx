@@ -27,8 +27,8 @@ import {
   type LocationId,
 } from '../widgets';
 import {
+  MIN_CELL_PX,
   SCALE_OPTIONS,
-  cellPx,
   gapPx,
   getWidgetMeta,
   type ScaleOption,
@@ -104,15 +104,15 @@ export function MissionControl() {
     return () => ro.disconnect();
   }, []);
 
-  // Eviction trigger: required minimum footprint (max widget minW * cellPx)
-  // exceeds the available container width. Suppress while actively resizing.
+  // Eviction trigger: only fires when even the floor cell width (MIN_CELL_PX)
+  // can't fit the widest widget — i.e. genuine no-go territory like a phone in
+  // portrait. The fluid grid otherwise scales to any container width.
   useEffect(() => {
     if (resizing || evictionOpen || layout.length === 0 || containerWidth === 0) return;
-    const cell = cellPx(scale);
     const gap = gapPx(scale);
     const widestMinW = layout.reduce((m, i) => Math.max(m, i.minW), 0);
-    const required = widestMinW * cell + Math.max(0, widestMinW - 1) * gap;
-    if (required > containerWidth) {
+    const requiredFloor = widestMinW * MIN_CELL_PX + Math.max(0, widestMinW - 1) * gap;
+    if (requiredFloor > containerWidth) {
       setEvictionOpen(true);
     }
   }, [containerWidth, scale, layout, resizing, evictionOpen]);

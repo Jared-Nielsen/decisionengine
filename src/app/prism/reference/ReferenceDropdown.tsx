@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, BookOpen, ChevronDown, Database, Sigma, Workflow } from 'lucide-react';
+import { BarChart3, BookOpen, ChevronDown, Database, Rocket, Sigma, Workflow } from 'lucide-react';
 import { useReference } from './ReferenceContext';
 
 /**
@@ -14,6 +14,7 @@ export function ReferenceDropdown() {
     openVizIndex,
     openDataSources,
     openDiagram,
+    openDeployment,
   } = useReference();
 
   useEffect(() => {
@@ -127,6 +128,27 @@ export function ReferenceDropdown() {
               <div className="font-medium">Enterprise Data</div>
               <div className="text-[11px] text-slate-500">
                 Full-screen graph · drag nodes · click any node or connector
+              </div>
+            </div>
+          </button>
+
+          <div className="border-t border-ink-800 px-3 pt-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+            Deployment
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              openDeployment();
+            }}
+            className="flex w-full items-start gap-3 px-3 py-2 text-left text-sm text-slate-200 transition hover:bg-ink-800/70 hover:text-amber-200"
+          >
+            <Rocket className="mt-0.5 h-4 w-4 text-accent-400" />
+            <div>
+              <div className="font-medium">Deployment Targets</div>
+              <div className="text-[11px] text-slate-500">
+                PRISM stack · assets · click Diagram for the Terraform recipe
               </div>
             </div>
           </button>

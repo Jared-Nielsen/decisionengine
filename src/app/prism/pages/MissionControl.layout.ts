@@ -10,11 +10,16 @@ import { create } from 'zustand';
 export const COLS = 12;
 export const BASE_CELL_PX = 120;
 export const BASE_GAP_PX = 12;
+/** Floor width per column at scale=1. Below this, the grid horizontally
+ * scrolls instead of squashing tiles to unreadability. */
+export const MIN_CELL_PX = 56;
 
 export const SCALE_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 export type ScaleOption = (typeof SCALE_OPTIONS)[number];
 
-const STORAGE_KEY = 'prism.missionControl.layout';
+// Bump suffix when the default layout / row sizing changes so cached layouts
+// don't pin widgets to outdated cells (e.g. the pulse h=1 → h=2 fix).
+const STORAGE_KEY = 'prism.missionControl.layout.v2';
 const SCALE_KEY = 'prism.missionControl.scale';
 
 /** Catalog of every widget kind the palette knows about. */
@@ -49,7 +54,7 @@ export interface WidgetMeta {
  * sort and the auto-rotate cycle.
  */
 export const WIDGET_CATALOG: WidgetMeta[] = [
-  { kind: 'pulse',     label: 'Live Pulse',          blurb: 'Enterprise KPI pulse strip',           defaultW: 12, defaultH: 1, minW: 6,  minH: 1 },
+  { kind: 'pulse',     label: 'Live Pulse',          blurb: 'Enterprise KPI pulse strip',           defaultW: 12, defaultH: 2, minW: 6,  minH: 2 },
   { kind: 'geo',       label: 'Geo Command Post',    blurb: 'Site map · facility status',           defaultW: 7,  defaultH: 4, minW: 4,  minH: 3 },
   { kind: 'margin',    label: 'Margin Capture',      blurb: 'Realised vs target $/bbl',             defaultW: 5,  defaultH: 2, minW: 3,  minH: 2 },
   { kind: 'schedule',  label: 'Dynamic Schedule',    blurb: '7-day operations gantt',               defaultW: 5,  defaultH: 2, minW: 4,  minH: 2 },
@@ -95,11 +100,11 @@ export type Layout = WidgetInstance[];
 
 export function defaultLayout(): Layout {
   return [
-    instance('pulse',     0, 0, 12, 1),
-    instance('geo',       0, 1, 7,  4),
-    instance('margin',    7, 1, 5,  2),
-    instance('schedule',  7, 3, 5,  2),
-    instance('scenarios', 0, 5, 12, 2),
+    instance('pulse',     0, 0, 12, 2),
+    instance('geo',       0, 2, 7,  4),
+    instance('margin',    7, 2, 5,  2),
+    instance('schedule',  7, 4, 5,  2),
+    instance('scenarios', 0, 6, 12, 2),
   ];
 }
 

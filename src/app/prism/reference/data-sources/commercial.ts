@@ -39,8 +39,8 @@ export const COMMERCIAL_SOURCES: DataSource[] = [
         notes: 'Equipment master and PM work orders contextualised onto the asset graph.',
       },
       edw: {
-        resource: 'EDW.RAW.SAP_*',
-        notes: 'SLT replicates BSEG, VBAK, EKPO, MARA, EQUI on a continuous basis.',
+        resource: 'Synapse: raw.sap_* (BSEG / VBAK / EKPO / MARA / EQUI)',
+        notes: 'Synapse Link for SAP replicates these tables on a continuous basis.',
       },
       flowcal: {
         resource: 'SAP MM 09 — delivery doc reconciliation',
@@ -84,7 +84,7 @@ export const COMMERCIAL_SOURCES: DataSource[] = [
         resource: 'SAP outline agreement (1:1 anchor)',
       },
       edw: {
-        resource: 'EDW.RAW.SIRION_OBLIGATION_EVENT',
+        resource: 'Synapse: raw.sirion_obligation_event',
       },
       'rest-api': {
         resource: 'GET /sirion/v2/contracts/{id}',
@@ -129,10 +129,10 @@ export const COMMERCIAL_SOURCES: DataSource[] = [
         resource: 'Flowcal pipeline meter cross-check',
       },
       edw: {
-        resource: 'EDW.RAW.TIPS_TICKET_EVENT',
+        resource: 'Synapse: raw.tips_ticket_event',
       },
-      kafka: {
-        resource: 'topic logistics.tips.tickets.v1',
+      eventhubs: {
+        resource: 'event hub logistics-tips-tickets-v1',
       },
     },
     group: 'Commercial',
@@ -168,10 +168,10 @@ export const COMMERCIAL_SOURCES: DataSource[] = [
         notes: 'Internal price cache normalises Argus + Platts on the same axis.',
       },
       edw: {
-        resource: 'EDW.RAW.ARGUS_TICK',
+        resource: 'Synapse: raw.argus_tick',
       },
-      kafka: {
-        resource: 'topic markets.prices.argus.v1',
+      eventhubs: {
+        resource: 'event hub markets-prices-argus-v1',
       },
     },
     group: 'Markets',
@@ -205,10 +205,10 @@ export const COMMERCIAL_SOURCES: DataSource[] = [
         resource: 'GET /price-cache/v1/curves/platts/{symbol}',
       },
       edw: {
-        resource: 'EDW.RAW.PLATTS_TICK',
+        resource: 'Synapse: raw.platts_tick',
       },
-      kafka: {
-        resource: 'topic markets.prices.platts.v1',
+      eventhubs: {
+        resource: 'event hub markets-prices-platts-v1',
       },
     },
     group: 'Markets',
