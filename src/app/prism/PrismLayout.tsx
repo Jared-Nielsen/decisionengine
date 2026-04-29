@@ -14,6 +14,8 @@ import { ReferenceProvider } from './reference/ReferenceContext';
 import { ReferencePanel } from './reference/ReferencePanel';
 import { QuarterProvider } from './quarter/QuarterContext';
 import { CopilotProvider } from './copilot/CopilotContext';
+import { RefineryProvider } from './refinery/RefineryContext';
+import { RefineryDataProvider } from './refinery/RefineryDataContext';
 import { CopilotPanel } from './copilot/CopilotPanel';
 import { VoiceTourProvider } from './voice-tour';
 import { VoiceTourOverlay } from './voice-tour/VoiceTourOverlay';
@@ -51,7 +53,9 @@ export function PrismLayout() {
   // Popout: render the page bare (PageScaffold renders PopoutChrome itself).
   if (isPopout) {
     return (
+      <RefineryProvider>
       <QuarterProvider>
+      <RefineryDataProvider>
         <ReferenceProvider>
           <CopilotProvider>
             <VoiceTourProvider>
@@ -64,7 +68,9 @@ export function PrismLayout() {
             </VoiceTourProvider>
           </CopilotProvider>
         </ReferenceProvider>
+      </RefineryDataProvider>
       </QuarterProvider>
+      </RefineryProvider>
     );
   }
 
@@ -72,7 +78,9 @@ export function PrismLayout() {
   const sidebarFlowWidth = pinned ? 240 : 64;
 
   return (
+    <RefineryProvider>
     <QuarterProvider>
+    <RefineryDataProvider>
     <ReferenceProvider>
     <CopilotProvider>
     <VoiceTourProvider>
@@ -192,7 +200,9 @@ export function PrismLayout() {
     </VoiceTourProvider>
     </CopilotProvider>
     </ReferenceProvider>
+    </RefineryDataProvider>
     </QuarterProvider>
+    </RefineryProvider>
   );
 }
 
