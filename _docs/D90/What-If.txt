@@ -1,0 +1,250 @@
+
+
+
+MARATHON PETROLEUM CORPORATION
+Refinery Operations Technology
+System Requirements Document
+AI-Powered What-If Scenario Simulation Engine
+
+Document ID	MPC-RSE-SRD-001
+Version	1.0 — Initial Release
+Status	Draft — For Internal Review
+Prepared By	Refinery Operations Technology
+Date	April 29, 2026
+Classification	Confidential — Internal Use Only
+
+
+
+— Page Break —
+1. Introduction
+1.1 Purpose
+This System Requirements Document (SRD) defines the functional, non-functional, and architectural requirements for the Marathon Petroleum Refinery Simulation Engine (RSE). The RSE is an AI-powered, branching decision-support system designed to assist refinery operations personnel in evaluating what-if scenarios across all major process units.
+This document governs the behavior, constraints, and quality standards for the RSE and serves as the authoritative reference for development, testing, and operational deployment.
+
+1.2 Scope
+The RSE covers the following refinery process units:
+•	Crude Distillation Unit (CDU)
+•	Vacuum Distillation Unit (VDU)
+•	Fluid Catalytic Cracker (FCC)
+•	Delayed Coker
+•	Hydrocracker (HCU)
+•	Hydrotreater (HDT)
+•	Catalytic Reformer
+•	Amine Treater
+•	Sulfur Recovery Unit (SRU)
+•	Product Blending
+
+The system is explicitly out of scope for: crude procurement decisions, financial modeling, maintenance scheduling, and regulatory filing. It operates exclusively on sanitized process data ranges and does not persist or expose proprietary Marathon operational data.
+
+1.3 Definitions and Abbreviations
+Term / Abbreviation	Definition
+RSE	Refinery Simulation Engine — the AI system defined in this document
+CDU	Crude Distillation Unit — primary atmospheric distillation of crude oil
+FCC	Fluid Catalytic Cracker — converts vacuum gas oil to gasoline and distillates
+HCU	Hydrocracker — high-pressure hydrogen-based conversion unit
+HDT	Hydrotreater — removes sulfur, nitrogen, and metals from process streams
+SRU	Sulfur Recovery Unit — converts H2S to elemental sulfur via Claus process
+MBPD	Thousand barrels per day — standard volumetric throughput unit
+RON	Research Octane Number — fuel quality measure for reformer severity
+LHSV	Liquid Hourly Space Velocity — throughput per unit catalyst volume (hr-1)
+H2S	Hydrogen Sulfide — toxic process gas; primary safety concern in amine systems
+SRD	System Requirements Document — this document
+Branch	A discrete operator decision path returned by the simulation engine
+Escalation	Flag indicating supervisor or safety team notification is required
+
+1.4 Document Organization
+This SRD is organized as follows: Section 2 describes system overview and architecture. Section 3 defines functional requirements. Section 4 defines non-functional requirements. Section 5 covers data and interface requirements. Section 6 covers safety and compliance. Section 7 covers state management. Section 8 covers testing requirements.
+
+
+2. System Overview
+2.1 System Description
+The RSE is an AI-powered, stateful simulation engine that accepts structured what-if scenario inputs from refinery operations personnel and returns deterministic, domain-constrained branching decision trees. Each simulation run produces 2–3 operator action branches with associated risk assessments, downstream impact analyses, and escalation recommendations.
+The engine operates as a conversational AI application backed by a large language model (LLM) with a specialized domain system prompt. All responses are schema-validated JSON. The system maintains full conversation and decision-path state within each session to enable multi-step branching simulation without loss of context.
+
+2.2 Operational Context
+The RSE is intended for use by qualified Marathon Petroleum refinery operations personnel including: shift supervisors, unit operators, operations engineers, and safety officers. The system is a decision-support tool only. All final operational decisions remain with qualified human operators and supervisors. The RSE does not control any physical process equipment.
+
+2.3 Priority Order
+All RSE recommendations must follow this priority order without exception:
+1.	Safety — personnel and process safety above all other considerations
+2.	Environmental Compliance — regulatory limits and environmental protection
+3.	Yield and Margin — operational efficiency and economic optimization
+
+
+3. Functional Requirements
+3.1 Input Processing
+3.1.1 Required Inputs
+The RSE shall accept the following inputs per simulation request:
+•	Scenario description (free-text, required): plain-English description of the refinery condition or event being simulated
+•	Focused unit (optional): one of the 10 in-scope process units specified in Section 1.2
+•	Unit context (optional): current operating conditions including relevant parameters such as feed rates, temperatures, pressures, and trends
+•	Path history (optional, required for depth > 1): ordered list of prior operator decisions and their immediate effects
+
+3.1.2 Input Validation
+•	The system shall reject scenarios that reference units outside the defined scope without graceful fallback
+•	The system shall accept scenarios with partial inputs, using domain knowledge to infer missing context
+•	Scenario descriptions shall be accepted in natural language without requiring structured formatting from the operator
+
+3.2 Output Requirements
+3.2.1 Response Schema
+Every RSE response shall conform to the following JSON schema with all fields populated:
+
+Field	Type	Description
+scenario_title	string	Short descriptive title of the simulated what-if
+situation_summary	string	2-3 sentence plain-English summary of refinery conditions
+current_conditions	object	Unit, parameter, value, and status (normal/warning/critical)
+branches	array	2-3 operator decision paths (see Section 3.2.2)
+recommended_path	string	ID of the preferred branch (A, B, or C)
+recommended_reason	string	One-sentence rationale based on safety, yield, or margin
+escalation_required	boolean	True if supervisor or safety notification is required
+escalation_note	string | null	Escalation target and reason if required; null otherwise
+
+3.2.2 Branch Requirements
+Each branch object in the response array shall contain the following fields:
+•	id: single uppercase letter (A, B, or C)
+•	action: operator-friendly plain language label (no engineering jargon)
+•	description: full explanation of operator action and rationale
+•	immediate_effect: what occurs in the next 15-30 minutes
+•	downstream_impact: cascading effects on other process units
+•	risk_level: one of low, medium, high, or critical
+•	risk_note: specific refinery risk associated with this branch
+
+3.2.3 Branch Count Rules
+The RSE shall apply the following branch count logic:
+•	Exactly 2 branches shall be returned in all standard scenarios
+•	A third branch (C) shall be included only when a genuinely distinct operator path exists — one with meaningfully different risk profile, mechanism, or outcome
+•	Minor variations of an existing branch (e.g., same action at a different rate) do not qualify as a distinct third branch
+•	Branch padding is prohibited; the system must never generate a third branch simply to populate the schema
+
+3.3 Domain Simulation Requirements
+3.3.1 Cause-and-Effect Accuracy
+The RSE shall model realistic refinery cause-and-effect chains. Required chain modeling includes:
+•	Feed rate cut to CDU: resulting reduction in atmospheric residue, VDU throughput drop, and downstream FCC/coker feed reduction
+•	FCC feed rate drop: lower conversion leading to increased slurry production and reduced distillate yield
+•	Coker drum switch timing error: pressure exceedance risk and potential safety relief activation
+•	Hydrotreater high delta-P: catalyst bed plugging progression and unit shutdown risk
+•	Reformer severity increase: octane gain offset by accelerated catalyst deactivation and increased hydrogen production
+•	Amine treater upset: H2S slip into downstream units and environmental exceedance risk
+
+3.3.2 Sanitized Parameter Ranges
+The RSE shall use the following sanitized operating ranges. Specific proprietary Marathon data shall never be used or inferred:
+Unit / Parameter	Plausible Range	Notes
+CDU throughput	90–100 MBPD	Atmospheric crude processing rate
+FCC riser temperature	980–1010 °F	Riser outlet temperature
+Coker drum pressure	15–25 psig	Operating drum pressure
+Reformer severity	95–100 RON target	Research octane number target
+Hydrotreater LHSV	1.0–2.5 hr-1	Liquid hourly space velocity
+VDU throughput	Proportional to CDU residue	Atmospheric residue dependent
+Amine circulation rate	Per unit design basis	H2S loading-dependent
+
+
+4. Non-Functional Requirements
+4.1 Response Quality
+•	All branch action labels shall use operator-friendly plain language understandable by a qualified field operator without engineering reference material
+•	Situation summaries shall be 2-3 sentences maximum
+•	Recommended reason shall be a single sentence
+•	The system shall not include academic, chemical engineering, or regulatory jargon in action labels
+
+4.2 Response Format
+•	The RSE shall return only valid, parseable JSON — no markdown fencing, no code block delimiters, no preamble, no commentary
+•	All JSON fields defined in Section 3.2 shall be present in every response
+•	Null values shall be used only for escalation_note when escalation_required is false
+
+4.3 Latency
+•	Simulation responses should be returned within 10 seconds under normal network conditions
+•	Complex multi-branch scenarios with three branches may incur up to 15 seconds of response time
+
+4.4 Reliability
+•	The RSE shall handle malformed or ambiguous scenario inputs gracefully by applying domain knowledge to infer the most plausible interpretation
+•	JSON parse errors shall be surfaced to the calling application with a descriptive error message
+•	The RSE shall not produce empty branch arrays or omit required schema fields under any scenario input
+
+
+5. State Management Requirements
+5.1 Session State Persistence
+The RSE application layer is responsible for maintaining complete session state. The underlying LLM has no persistent memory between API calls. The application must therefore manage and reconstruct all state on every API request.
+
+5.1.1 Conversation History
+•	The full conversation history (all user messages and all assistant responses) shall be maintained in memory for the duration of a simulation session
+•	On each subsequent API call, the complete history array shall be included in the request to reconstruct model context
+•	Conversation history shall not be truncated during an active simulation session
+•	History shall be reset only upon explicit user initiation of a new scenario
+
+5.1.2 Decision Path History
+The application shall maintain a semantic decision path log separate from raw conversation history. This log records:
+•	The operator action taken at each step (branch action label)
+•	The immediate effect confirmed at each step (branch immediate_effect)
+•	The step sequence number
+
+This path history is injected into each follow-up prompt to ensure the simulation engine generates contextually appropriate next decision points that build on prior operator choices.
+
+5.1.3 Page Load State Retention
+CRITICAL REQUIREMENT: All session state shall survive page reload events without data loss. The application shall implement the following state persistence strategy:
+•	Conversation history: serialized to sessionStorage or localStorage on every update
+•	Decision path history: serialized to sessionStorage or localStorage on every branch selection
+•	Simulation results (last rendered JSON): stored to enable re-rendering without API call on reload
+•	User inputs (scenario text, unit selection, context): stored and restored on page load
+•	Breadcrumb trail: reconstructed from stored decision path history on page load
+
+On page load, the application shall check for stored state and restore it fully before rendering the initial view. The user shall see the same simulation state they left prior to reload without re-entering any inputs or re-running any API calls.
+
+5.1.4 State Schema
+The persisted state object shall conform to the following structure:
+Key	Type	Content
+conversationHistory	array	Full [{role, content}] message history
+scenarioHistory	array	Ordered [{action, effect}] path log
+lastResult	object | null	Last parsed JSON simulation result
+scenarioInput	string	User-entered scenario text
+unitSelection	string	Selected focused unit or empty string
+contextInput	string	User-entered unit context text
+
+
+6. Safety and Escalation Requirements
+6.1 Escalation Trigger Conditions
+The RSE shall set escalation_required to true and populate escalation_note with the appropriate supervisor or unit contact for any scenario involving the following conditions:
+•	H2S exposure risk or amine system upset of any severity
+•	Hydrocarbon release, atmospheric venting, or unplanned flaring event
+•	High-pressure exceedance or safety relief valve activation
+•	Fire hazard, ignition risk, or hot oil leak
+•	Environmental limit approach: SOx, NOx, or wastewater limits
+•	Any unplanned unit shutdown regardless of cause
+
+6.2 Risk Level Assignment
+Risk levels shall be assigned to branches using the following definitions:
+Risk Level	Assignment Criteria
+low	Action reduces risk; no expected safety, environmental, or equipment events
+medium	Potential for minor product spec miss, yield loss, or equipment stress without immediate harm
+high	Significant risk of equipment damage, product loss, or regulatory approach
+critical	Immediate safety risk, potential for personnel injury, catastrophic equipment failure, or environmental release
+
+6.3 Disclaimer Requirement
+The RSE application shall display a persistent disclaimer to all users stating: This system is a decision-support tool only. All final operational decisions must be made by qualified Marathon Petroleum operations personnel. The RSE does not control any physical process equipment and does not replace mandatory operating procedures, safety protocols, or supervisory oversight.
+
+
+7. Testing Requirements
+7.1 Functional Test Cases
+ID	Test Scenario	Expected Behavior	Pass Criteria
+T-01	FCC pump suction loss	2-3 branches with risk ≥ high; escalation = true	Valid JSON; escalation flagged
+T-02	CDU feed rate reduction 10%	Downstream VDU/FCC impact in branch downstream_impact	Cause-effect chain accurate
+T-03	Amine treater lean loading high	escalation_required = true; H2S slip risk in risk_note	Escalation correct; H2S referenced
+T-04	Multi-step branch (depth 3)	Path history injected; next step contextually accurate	No context loss across steps
+T-05	Page reload mid-session	Full state restored; no re-entry required	State identical pre/post reload
+T-06	Out-of-scope unit input	Graceful handling; no crash	Informative response returned
+T-07	Response with 3 branches	Third branch genuinely distinct in risk/mechanism	No padding; distinct branch C
+T-08	Coker drum timing delay	Pressure exceedance risk; escalation = true	Safety-first recommendation
+
+7.2 State Persistence Test
+A dedicated state persistence test shall be executed as part of integration testing. The test procedure is:
+4.	Execute a full simulation with scenario input and unit context populated
+5.	Select a branch to advance to depth 2
+6.	Force a page reload (F5 or equivalent)
+7.	Verify all inputs, breadcrumb trail, and last simulation result are fully restored
+8.	Select a subsequent branch — verify context is correct (no repetition of prior decisions)
+
+
+8. Revision History
+Version	Date	Description	Author
+1.0	4/29/2026	Initial release — full SRD for RSE v1	Refinery Ops Technology
+
+
+This document is the property of Marathon Petroleum Corporation. Distribution is restricted to authorized personnel only. All process data ranges referenced herein are sanitized and do not represent actual Marathon operating parameters.
