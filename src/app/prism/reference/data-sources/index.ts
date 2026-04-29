@@ -29,7 +29,7 @@ export const CONNECTORS: Connector[] = CONNECTORS_LIST;
 // Coarse 6-column grid, left → right roughly by data flow:
 //   col 1: OT field systems (PI, APC, Lab, MES)
 //   col 2: Site-level integration (Flowcal, TIPS)
-//   col 3: Streaming foundation (Kafka, Cognite)
+//   col 3: Streaming foundation (Event Hubs, Cognite)
 //   col 4: Compliance / lab cert
 //   col 5: Commercial systems (SAP, SIRION, prices, externals)
 //   col 6: Internal services + analytics (REST APIs, EDW)
@@ -50,7 +50,7 @@ const NODES: DiagramNodeHint[] = [
   { id: 'tips-terminals', col: 2, row: 5, group: 'Compliance' },
 
   // col 3 — Streaming foundation
-  { id: 'kafka-bus', col: 3, row: 2, group: 'Streaming' },
+  { id: 'eventhubs-bus', col: 3, row: 2, group: 'Streaming' },
   { id: 'cognite-cdf', col: 3, row: 4, group: 'Streaming' },
 
   // col 4 — Commercial backbone

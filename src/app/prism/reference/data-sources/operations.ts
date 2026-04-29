@@ -40,9 +40,9 @@ export const OPERATIONS_SOURCES: DataSource[] = [
         resource: 'DMC3 controller PV/MV/CV pins (PI as the read path)',
         notes: 'APC reads PI for steady-state validation; writes setpoints back via OPC, never via PI.',
       },
-      kafka: {
-        resource: 'topic ot.pi.gbr.tags.v1',
-        notes: 'Hot subset (~3,200 tags) mirrored to Kafka via PI-to-Kafka bridge for sub-second consumers.',
+      eventhubs: {
+        resource: 'event hub ot-pi-gbr-tags-v1',
+        notes: 'Hot subset (~3,200 tags) mirrored to Azure Event Hubs via the PI-to-Event-Hubs bridge for sub-second consumers.',
       },
     },
     group: 'Operations',
@@ -157,8 +157,8 @@ export const OPERATIONS_SOURCES: DataSource[] = [
         resource: 'GBR.APC.<controller>.* tags',
         notes: 'Every controller MV/CV/PV is historized in PI for replay and audit.',
       },
-      kafka: {
-        resource: 'topic ot.apc.events.v1',
+      eventhubs: {
+        resource: 'event hub ot-apc-events-v1',
         notes: 'Move events and constraint pressure published for Digital Twin.',
       },
       'rest-api': {
@@ -199,8 +199,8 @@ export const OPERATIONS_SOURCES: DataSource[] = [
         resource: 'GVR.APC.<controller>.* tags',
         notes: 'Bidirectional — PI is the historian, APC is the actuator.',
       },
-      kafka: {
-        resource: 'topic ot.apc.events.v1 (partition by site)',
+      eventhubs: {
+        resource: 'event hub ot-apc-events-v1 (partition by site)',
       },
     },
     group: 'Operations',
@@ -233,15 +233,15 @@ export const OPERATIONS_SOURCES: DataSource[] = [
     schema: 'aspenONE Schedule event model',
     integrationDetails: {
       edw: {
-        resource: 'EDW.OPS.MES_EVENT_FACT',
-        notes: 'Daily DDL-stable extract loaded via Snowpipe.',
+        resource: 'Synapse: ops.mes_event_fact',
+        notes: 'Daily DDL-stable extract loaded via Synapse Pipelines.',
       },
       'sap-erp': {
         resource: 'SAP PP-PI process orders',
         notes: 'Process-order confirmations posted from MES via IDoc.',
       },
-      kafka: {
-        resource: 'topic ops.mes.events.v1',
+      eventhubs: {
+        resource: 'event hub ops-mes-events-v1',
       },
     },
     group: 'Operations',

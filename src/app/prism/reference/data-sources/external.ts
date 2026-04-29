@@ -42,8 +42,8 @@ export const EXTERNAL_SOURCES: DataSource[] = [
       'cognite-cdf': {
         resource: 'cognite/events (vessel_movement)',
       },
-      kafka: {
-        resource: 'topic logistics.ais.positions.v1',
+      eventhubs: {
+        resource: 'event hub logistics-ais-positions-v1',
       },
     },
     group: 'Markets',
@@ -77,8 +77,8 @@ export const EXTERNAL_SOURCES: DataSource[] = [
       'rest-api': {
         resource: 'GET /weather/v1/observations?station={code}',
       },
-      kafka: {
-        resource: 'topic env.weather.observations.v1',
+      eventhubs: {
+        resource: 'event hub env-weather-observations-v1',
       },
     },
     group: 'Markets',
@@ -113,7 +113,7 @@ export const EXTERNAL_SOURCES: DataSource[] = [
         resource: 'GET /logistics/v1/nominations?tsp={code}',
       },
       edw: {
-        resource: 'EDW.RAW.FERC_NOM_FILING',
+        resource: 'Synapse: raw.ferc_nom_filing',
       },
     },
     group: 'Markets',

@@ -31,7 +31,7 @@ export function WidgetCard({
   return (
     <section
       className={[
-        'flex flex-col rounded-xl border bg-ink-900/60 backdrop-blur',
+        'flex flex-col overflow-hidden rounded-xl border bg-ink-900/60 backdrop-blur',
         compact ? 'p-3' : 'p-4',
         highlighted
           ? 'border-amber-400/60 shadow-[0_0_0_1px_rgba(251,191,36,0.35),0_8px_30px_rgba(251,191,36,0.08)]'

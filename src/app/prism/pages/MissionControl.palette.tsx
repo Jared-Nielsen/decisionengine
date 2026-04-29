@@ -18,6 +18,7 @@ import {
   type WidgetKind,
   useMissionControlStore,
 } from './MissionControl.layout';
+import { deriveCellW } from './MissionControl.grid';
 
 export interface MissionControlPaletteProps {
   open: boolean;
@@ -170,14 +171,17 @@ function PaletteItem({
       ) {
         return;
       }
-      // Convert mouse coords to integer cell coords.
-      const cell = cellPx(scale);
+      // Convert mouse coords to integer cell coords. Width is fluid (derived
+      // from the live grid rect); height is scale-driven.
       const gap = gapPx(scale);
-      const step = cell + gap;
+      const cellW = deriveCellW(rect, gap);
+      const cellH = cellPx(scale);
+      const stepX = cellW + gap;
+      const stepY = cellH + gap;
       const px = ev.clientX - rect.left;
       const py = ev.clientY - rect.top;
-      const cx = clamp(Math.floor(px / step), 0, COLS - 1);
-      const cy = Math.max(0, Math.floor(py / step));
+      const cx = clamp(Math.floor(px / stepX), 0, COLS - 1);
+      const cy = Math.max(0, Math.floor(py / stepY));
       onDrop(cx, cy);
     };
 

@@ -78,8 +78,8 @@ export const KIND_LABELS: Record<SystemKind, string> = {
   'lab-lims': 'Lab LIMS',
   apc: 'APC (DMC3 / RMPCT)',
   mes: 'MES (aspenONE)',
-  edw: 'EDW (Snowflake)',
-  kafka: 'Kafka Bus',
+  edw: 'EDW (Azure Synapse)',
+  eventhubs: 'Azure Event Hubs',
   'rest-api': 'Internal REST',
   other: 'External / Other',
 };
@@ -96,7 +96,7 @@ export const KIND_ORDER: SystemKind[] = [
   'apc',
   'mes',
   'edw',
-  'kafka',
+  'eventhubs',
   'rest-api',
   'other',
 ];
@@ -578,7 +578,7 @@ const LATENCY_MATRIX_RAW: Record<SystemKind, Record<string, LatencyBucket>> = {
     'cybersecurity-ot': 'day',
     'production-accounting': 'hour',
   },
-  kafka: {
+  eventhubs: {
     'feedstock-intelligence': 'sec',
     'crude-scheduling': 'sec',
     'yield-slate': 'sub-sec',
@@ -679,7 +679,7 @@ export function buildQualityRows(): { rows: QualityRow[]; watchlist: QualityFail
     'sap-s4',
     'flowcal-marine',
     'lab-galveston',
-    'kafka-bus',
+    'eventhubs-bus',
     'argus-crude',
     'tips-terminals',
     'sirion-clm',
@@ -761,9 +761,9 @@ function failureDetail(sourceId: string, dim: DamaDim): string {
       freshness:   'Sample turnaround p95 218 min (target 180)',
       validity:    '2 instruments past calibration window',
     },
-    'kafka-bus': {
+    'eventhubs-bus': {
       validity:    '4 schema-registry rejections in last 24h',
-      consistency: 'Avro-vs-JSON mismatch on cmrcl.* topics',
+      consistency: 'Avro-vs-JSON mismatch on cmrcl-* hubs',
     },
     'argus-crude': {
       freshness:   'Tick latency p95 4.8s (within SLA)',
@@ -869,7 +869,7 @@ export const PIPELINE_STAGES: PipelineStage[] = [
     label: 'Land',
     runtimeMs: 28,
     errorRatePct: 0.02,
-    description: 'Raw ingest from PI extractor / Kafka / SLT replicator. Append-only landing zone, schema-on-read.',
+    description: 'Raw ingest from PI extractor / Event Hubs / Synapse Link replicator. Append-only landing zone, schema-on-read.',
     before: '{"raw":"{\\"tag\\":\\"GBR.CDU1.FI3402.PV\\",\\"v\\":84217.6,\\"t\\":1745847127512}"}',
     after:  '{"externalId":"pi:GBR:GBR.CDU1.FI3402.PV","ts":"2026-04-28T14:12:07.512Z","value":84217.6}',
   },
@@ -905,9 +905,9 @@ export const PIPELINE_STAGES: PipelineStage[] = [
     label: 'Publish',
     runtimeMs: 22,
     errorRatePct: 0.04,
-    description: 'Fan out to CDF time-series, Kafka topic, and EDW micro-batch. Audit watermark stamped.',
+    description: 'Fan out to CDF time-series, Event Hubs, and Synapse micro-batch. Audit watermark stamped.',
     before: '{"externalId":"pi:GBR:GBR.CDU1.FI3402.PV"}',
-    after:  '{"published_to":["cdf:timeseries","kafka:ot.pi.gbr.tags.v1","edw:RAW.PI_TICK"],"watermark":"2026-04-28T14:12:07.620Z"}',
+    after:  '{"published_to":["cdf:timeseries","eventhubs:ot-pi-gbr-tags-v1","synapse:raw.pi_tick"],"watermark":"2026-04-28T14:12:07.620Z"}',
   },
 ];
 
@@ -961,10 +961,10 @@ export const INCIDENTS: Incident[] = [
   },
   {
     id: 'INC-26-117-022',
-    title: 'Kafka schema-registry rejection on cmrcl.margin.updates.v1',
+    title: 'Event Hubs schema-registry rejection on cmrcl-margin-updates-v1',
     severity: 'sev-2',
     status: 'resolved',
-    source: 'kafka-bus',
+    source: 'eventhubs-bus',
     openedAt: '2026-04-27T13:11:00Z',
     resolvedAt: '2026-04-27T15:48:00Z',
     owner: 'Streaming Platform',
@@ -1001,7 +1001,7 @@ export const INCIDENTS: Incident[] = [
   },
   {
     id: 'INC-26-115-002',
-    title: 'EDW Snowpipe backlog on TIPS_TICKET_EVENT — recovered',
+    title: 'Synapse Pipelines backlog on raw.tips_ticket_event — recovered',
     severity: 'sev-2',
     status: 'resolved',
     source: 'edw-mpc',

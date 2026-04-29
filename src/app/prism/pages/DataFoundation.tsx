@@ -130,7 +130,7 @@ const KIND_CONSUMERS: Record<SystemKind, string[]> = {
   apc:             ['digital-twin', 'process-safety', 'yield-slate', 'energy-carbon'],
   mes:             ['production-accounting', 'yield-slate', 'blending-offsites'],
   edw:             ['margin-intelligence', 'inventory-capital', 'model-explainability'],
-  kafka:           ['digital-twin', 'process-safety', 'cybersecurity-ot', 'model-explainability'],
+  eventhubs:       ['digital-twin', 'process-safety', 'cybersecurity-ot', 'model-explainability'],
   'rest-api':      ['model-explainability', 'margin-intelligence', 'stochastic-optimizer'],
   other:           ['logistics-mplx', 'decarbonization'],
 };
@@ -163,7 +163,7 @@ const KIND_ENTITIES: Record<SystemKind, string[]> = {
   apc:            ['controller', 'sensor', 'event'],
   mes:            ['batch', 'event', 'unit'],
   edw:            ['batch', 'product-lift', 'crude-cargo'],
-  kafka:          ['event', 'time-series'],
+  eventhubs:      ['event', 'time-series'],
   'rest-api':     ['event'],
   other:          ['crude-cargo', 'product-lift'],
 };

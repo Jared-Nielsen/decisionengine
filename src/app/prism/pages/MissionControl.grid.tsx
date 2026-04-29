@@ -15,6 +15,7 @@ import { LayoutGroup, motion } from 'framer-motion';
 import { GripVertical, X } from 'lucide-react';
 import {
   COLS,
+  MIN_CELL_PX,
   cellPx,
   clamp,
   gapPx,
@@ -45,8 +46,17 @@ import {
 
 export interface GridGeometry {
   rect: DOMRect;
-  cell: number;
+  /** Fluid column width — derived from rendered grid width, clamped to MIN_CELL_PX. */
+  cellW: number;
+  /** Row height — driven by the user's scale slider (independent of width). */
+  cellH: number;
   gap: number;
+}
+
+/** Derive the live column width from the grid's rendered rect. */
+export function deriveCellW(rect: DOMRect, gap: number): number {
+  const fluid = (rect.width - (COLS - 1) * gap) / COLS;
+  return Math.max(MIN_CELL_PX, fluid);
 }
 
 export interface MissionControlGridProps {
@@ -81,16 +91,20 @@ export function MissionControlGrid({
     return () => onGridReady?.(null);
   }, [onGridReady]);
 
-  const cell = cellPx(scale);
+  const cellH = cellPx(scale);
   const gap = gapPx(scale);
   const rows = Math.max(1, layoutRows(layout));
 
   const gridStyle: CSSProperties = {
     display: 'grid',
-    gridTemplateColumns: `repeat(${COLS}, ${cell}px)`,
-    gridAutoRows: `${cell}px`,
+    // Fluid columns: each col is 1/COLS of the container width. The min column
+    // width is enforced via the container `minWidth` so the page scrolls
+    // horizontally before tiles become unreadable.
+    gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`,
+    gridAutoRows: `${cellH}px`,
     gap: `${gap}px`,
-    minHeight: `${rows * cell + (rows - 1) * gap}px`,
+    minWidth: `${COLS * MIN_CELL_PX + (COLS - 1) * gap}px`,
+    minHeight: `${rows * cellH + (rows - 1) * gap}px`,
   };
 
   return (
@@ -176,9 +190,10 @@ function GridItem({
       window.removeEventListener('pointerup', onPointerUp);
       const geom = getGeometry();
       if (geom) {
-        const cell = geom.cell + geom.gap;
-        const targetX = clamp(item.x + Math.round((ev.clientX - startX) / cell), 0, COLS - item.w);
-        const targetY = Math.max(0, item.y + Math.round((ev.clientY - startY) / cell));
+        const stepX = geom.cellW + geom.gap;
+        const stepY = geom.cellH + geom.gap;
+        const targetX = clamp(item.x + Math.round((ev.clientX - startX) / stepX), 0, COLS - item.w);
+        const targetY = Math.max(0, item.y + Math.round((ev.clientY - startY) / stepY));
         onMove(targetX, targetY);
       }
       setDrag(null);
@@ -202,9 +217,10 @@ function GridItem({
     const onPointerMove = (ev: PointerEvent) => {
       const geom = getGeometry();
       if (!geom) return;
-      const step = geom.cell + geom.gap;
-      const dw = Math.round((ev.clientX - startX) / step);
-      const dh = Math.round((ev.clientY - startY) / step);
+      const stepX = geom.cellW + geom.gap;
+      const stepY = geom.cellH + geom.gap;
+      const dw = Math.round((ev.clientX - startX) / stepX);
+      const dh = Math.round((ev.clientY - startY) / stepY);
       const w = clamp(item.w + dw, item.minW, COLS - item.x);
       const h = Math.max(item.minH, item.h + dh);
       setResizePreview({ w, h });
@@ -352,5 +368,6 @@ function Wrap({ children }: { children: ReactNode }) {
 export function readGeometry(el: HTMLDivElement | null, scale: ScaleOption): GridGeometry | null {
   if (!el) return null;
   const rect = el.getBoundingClientRect();
-  return { rect, cell: cellPx(scale), gap: gapPx(scale) };
+  const gap = gapPx(scale);
+  return { rect, cellW: deriveCellW(rect, gap), cellH: cellPx(scale), gap };
 }
