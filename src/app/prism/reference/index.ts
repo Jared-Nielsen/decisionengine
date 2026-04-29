@@ -1,5 +1,7 @@
 export { ReferenceProvider, useReference, type ReferenceView } from './ReferenceContext';
 export { FormulaIcon } from './FormulaIcon';
+export { DataSourceIcon } from './DataSourceIcon';
+export { ExplainButton } from './ExplainPopover';
 export { ReferenceDropdown } from './ReferenceDropdown';
 export { ReferencePanel } from './ReferencePanel';
 export type {

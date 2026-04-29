@@ -51,6 +51,17 @@ export interface VizFormulaSet {
   /** Display label for the parent app. */
   appLabel: string;
   formulas: FormulaDef[];
+  /**
+   * Optional plain-language explanation for non-technical readers. Surfaced
+   * by the in-page "Explain" popover on the viz card.
+   */
+  explanation?: string;
+  /**
+   * Optional list of `DataSource.id` values relevant to this viz. Used by
+   * the data-source icon to scope the Reference panel to the right registry
+   * entries.
+   */
+  dataSourceIds?: string[];
 }
 
 // ─── Data source registry ────────────────────────────────────────────────────

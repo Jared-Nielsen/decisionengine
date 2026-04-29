@@ -22,9 +22,10 @@ export function CommandBar({ onOpenLenses, lensesActive }: CommandBarProps) {
     <header className="relative z-[1000] flex h-[52px] flex-shrink-0 items-center gap-3 border-b border-ink-800 bg-ink-900/80 px-4 backdrop-blur">
       {/* Logo — canonical PRISM lockup (gold pyramid + wordmark) */}
       <Link
-        to="/prism"
+        to="/"
         className="flex items-center pl-1 pr-2"
-        aria-label="PRISM home"
+        aria-label="Back to portal home"
+        title="Back to portal home"
       >
         <img
           src={prismLogo}
