@@ -347,6 +347,7 @@ export function Analytics() {
     <PageScaffold
       title="Analytics & KPIs"
       subtitle="Cross-platform metrics, drill-downs, and trend analysis."
+      headerActions={<VoiceTourButton steps={ANALYTICS_TOUR_STEPS} />}
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -357,10 +358,6 @@ export function Analytics() {
           transition={{ duration: 0.28, ease: 'easeOut' }}
           className="space-y-4"
         >
-          <div className="flex items-center justify-end">
-            <VoiceTourButton steps={ANALYTICS_TOUR_STEPS} />
-          </div>
-
           {/* HERO STRIP */}
           <section data-voice-tour="analytics-hero">
             <SectionHeader

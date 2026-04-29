@@ -30,7 +30,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../PageScaffold';
 import { useQuarter } from '../quarter/QuarterContext';
 import { VoiceTourButton, type VoiceTourStep } from '../voice-tour';
-import { FormulaIcon } from '../reference';
+import { DataSourceIcon, ExplainButton, FormulaIcon } from '../reference';
 import {
   APERTURE_CONFIG,
   PRODUCT_COLORS,
@@ -124,6 +124,7 @@ export function MarginIntelligence() {
     <PageScaffold
       title="Margin Intelligence"
       subtitle="Real-time margin attribution and prescriptive recommendations."
+      headerActions={<VoiceTourButton steps={MARGIN_TOUR_STEPS} />}
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -134,10 +135,6 @@ export function MarginIntelligence() {
           transition={{ duration: 0.28, ease: 'easeOut' }}
           className="space-y-4"
         >
-          <div className="flex items-center justify-end">
-            <VoiceTourButton steps={MARGIN_TOUR_STEPS} />
-          </div>
-
           <div data-voice-tour="margin-kpis">
             <KpiStrip kpis={kpis} />
           </div>
@@ -213,7 +210,13 @@ function Panel({
         </div>
         <div className="flex items-center gap-2">
           {right && <div className="text-[11px] text-slate-400">{right}</div>}
-          {vizId && <FormulaIcon vizId={vizId} />}
+          {vizId && (
+            <>
+              <ExplainButton vizId={vizId} />
+              <DataSourceIcon vizId={vizId} />
+              <FormulaIcon vizId={vizId} />
+            </>
+          )}
         </div>
       </header>
       {children}

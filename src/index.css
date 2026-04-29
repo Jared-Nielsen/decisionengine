@@ -89,3 +89,29 @@
 .leaflet-tooltip.prism-leaflet-tooltip::before {
   border-top-color: #1a2542;
 }
+
+/* Voice-tour spotlight — applied transiently to the active step's element. */
+.prism-voice-spotlight {
+  position: relative;
+  border-radius: 12px;
+  outline: 2px solid rgba(251, 191, 36, 0.85);
+  outline-offset: 6px;
+  box-shadow:
+    0 0 0 6px rgba(251, 191, 36, 0.18),
+    0 0 32px 8px rgba(251, 191, 36, 0.35);
+  animation: prism-voice-spotlight-pulse 1.8s ease-in-out infinite;
+  transition: outline-color 0.2s ease, box-shadow 0.2s ease;
+  scroll-margin: 96px;
+}
+@keyframes prism-voice-spotlight-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 6px rgba(251, 191, 36, 0.18),
+      0 0 32px 8px rgba(251, 191, 36, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 8px rgba(251, 191, 36, 0.28),
+      0 0 48px 12px rgba(251, 191, 36, 0.5);
+  }
+}

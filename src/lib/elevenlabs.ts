@@ -88,6 +88,13 @@ export interface SpeakHandle {
 }
 
 export function speak(text: string, opts: SpeakOptions = {}): SpeakHandle {
+  // No ElevenLabs key → fall back to the browser Web Speech API so the
+  // voice-tour and copilot still narrate (rather than silently waiting on the
+  // 10s safety timer per step).
+  if (!ELEVENLABS_API_KEY) {
+    return speakWebSpeech(text, opts.signal);
+  }
+
   let cleanup: () => void = () => {};
   let resolved = false;
 
@@ -142,4 +149,52 @@ export function speak(text: string, opts: SpeakOptions = {}): SpeakHandle {
     done,
     stop: () => cleanup(),
   };
+}
+
+function speakWebSpeech(text: string, signal?: AbortSignal): SpeakHandle {
+  let resolved = false;
+  let resolveDone: () => void = () => {};
+  const done = new Promise<void>((resolve) => {
+    resolveDone = resolve;
+  });
+
+  const finish = () => {
+    if (resolved) return;
+    resolved = true;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      /* noop */
+    }
+    resolveDone();
+  };
+
+  if (
+    typeof window === 'undefined' ||
+    !('speechSynthesis' in window) ||
+    !text ||
+    text.trim().length === 0
+  ) {
+    // No synth available — resolve immediately so the caller falls through
+    // to its own fallback timer.
+    Promise.resolve().then(finish);
+    return { done, stop: finish };
+  }
+
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    u.pitch = 1.0;
+    u.onend = finish;
+    u.onerror = finish;
+    if (signal) {
+      signal.addEventListener('abort', finish, { once: true });
+    }
+    window.speechSynthesis.speak(u);
+  } catch {
+    Promise.resolve().then(finish);
+  }
+
+  return { done, stop: finish };
 }

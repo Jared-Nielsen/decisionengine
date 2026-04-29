@@ -19,21 +19,33 @@ function qualityToneClass(tone?: DataQualityMetric['tone']): string {
 }
 
 export function DataSourcesListView() {
-  const { openDiagram, openNode } = useReference();
+  const { openDiagram, openNode, view, openDataSources } = useReference();
   const [activeKinds, setActiveKinds] = useState<Set<SystemKind>>(new Set());
+
+  const scopeIds =
+    view.kind === 'data-sources' && view.filterSourceIds
+      ? new Set(view.filterSourceIds)
+      : null;
+  const scopeLabel =
+    view.kind === 'data-sources' ? view.scopeLabel : undefined;
+
+  const scopedSources = useMemo(
+    () => (scopeIds ? DATA_SOURCES.filter((d) => scopeIds.has(d.id)) : DATA_SOURCES),
+    [scopeIds],
+  );
 
   const allKinds = useMemo(() => {
     const set = new Set<SystemKind>();
-    for (const ds of DATA_SOURCES) set.add(ds.kind);
+    for (const ds of scopedSources) set.add(ds.kind);
     return Array.from(set).sort((a, b) =>
       SYSTEM_KIND_META[a].label.localeCompare(SYSTEM_KIND_META[b].label),
     );
-  }, []);
+  }, [scopedSources]);
 
   const filtered = useMemo(() => {
-    if (activeKinds.size === 0) return DATA_SOURCES;
-    return DATA_SOURCES.filter((d) => activeKinds.has(d.kind));
-  }, [activeKinds]);
+    if (activeKinds.size === 0) return scopedSources;
+    return scopedSources.filter((d) => activeKinds.has(d.kind));
+  }, [scopedSources, activeKinds]);
 
   const toggleKind = (k: SystemKind) => {
     setActiveKinds((prev) => {
@@ -52,20 +64,41 @@ export function DataSourcesListView() {
             <Database className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-base font-semibold text-slate-100">Data Sources</div>
+            <div className="text-base font-semibold text-slate-100">
+              Data Sources
+              {scopeLabel && (
+                <span className="ml-2 text-[11px] font-medium text-amber-200">
+                  · {scopeLabel}
+                </span>
+              )}
+            </div>
             <div className="mt-0.5 text-[11px] text-slate-500">
-              {DATA_SOURCES.length} source{DATA_SOURCES.length === 1 ? '' : 's'} registered
+              {scopedSources.length} of {DATA_SOURCES.length} source
+              {DATA_SOURCES.length === 1 ? '' : 's'}
+              {scopeIds ? ' linked to this visualization' : ' registered'}
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={openDiagram}
-          className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 transition hover:border-amber-400/60 hover:bg-amber-400/20"
-        >
-          <Workflow className="h-3.5 w-3.5" />
-          Show diagram
-        </button>
+        <div className="flex items-center gap-1.5">
+          {scopeIds && (
+            <button
+              type="button"
+              onClick={openDataSources}
+              className="inline-flex items-center gap-1.5 rounded-md border border-ink-700 bg-ink-900/60 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-amber-400/40 hover:text-amber-200"
+              title="Show all registered sources"
+            >
+              View all
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openDiagram}
+            className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 transition hover:border-amber-400/60 hover:bg-amber-400/20"
+          >
+            <Workflow className="h-3.5 w-3.5" />
+            Show diagram
+          </button>
+        </div>
       </header>
 
       {allKinds.length > 0 && (
