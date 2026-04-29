@@ -26,7 +26,10 @@ function AutoOpenCopilot() {
   const [params] = useSearchParams();
   const { open } = useCopilot();
   useEffect(() => {
-    if (params.get('openCopilot') === '1') open();
+    if (params.get('openCopilot') === '1') {
+      const prompt = params.get('copilotPrompt') ?? undefined;
+      open(prompt);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
