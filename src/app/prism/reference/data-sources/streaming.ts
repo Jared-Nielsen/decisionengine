@@ -1,7 +1,7 @@
 // =============================================================================
 // Streaming / Foundation tier — the data plane that knits Operations and
 // Commercial together: Cognite Data Fusion (industrial knowledge graph),
-// Kafka (event bus), and the Enterprise Data Warehouse (analytical store).
+// Azure Event Hubs (event bus), and the Enterprise Data Warehouse (analytical store).
 // =============================================================================
 import type { DataSource } from '../types';
 
@@ -56,20 +56,20 @@ export const STREAMING_SOURCES: DataSource[] = [
     group: 'Streaming',
   },
   {
-    id: 'kafka-bus',
-    name: 'Kafka — MPC Event Bus',
-    kind: 'kafka',
-    vendor: 'Confluent / Apache',
+    id: 'eventhubs-bus',
+    name: 'Azure Event Hubs — MPC Event Bus',
+    kind: 'eventhubs',
+    vendor: 'Microsoft Azure',
     description:
-      'Enterprise Kafka cluster carrying APC events, MES batch markers, optimizer solve notifications, margin updates, and inventory deltas. Acts as the backbone for sub-second cross-app integration.',
+      'Azure Event Hubs namespace carrying APC events, MES batch markers, optimizer solve notifications, margin updates, and inventory deltas. Acts as the backbone for sub-second cross-app integration. Event Hubs Schema Registry governs Avro/JSON Schema topics.',
     freshness: 'streaming — sub-second end-to-end p99 < 350 ms',
     jsonSample: `{
-  "topic": "ops.apc.events.v1",
-  "partition": 3,
+  "eventHub": "ops-apc-events-v1",
+  "partitionId": "3",
   "offset": 198452211,
-  "key": "GBR-CDU1-DMC3",
-  "ts": "2026-04-28T14:12:07.812Z",
-  "value": {
+  "partitionKey": "GBR-CDU1-DMC3",
+  "enqueuedTimeUtc": "2026-04-28T14:12:07.812Z",
+  "body": {
     "controller": "GBR-CDU1-DMC3",
     "event": "constraint_violation",
     "cv": "TIC3210",
@@ -79,40 +79,40 @@ export const STREAMING_SOURCES: DataSource[] = [
     qualityMetrics: [
       { label: 'Producer ACK latency p95', value: '38 ms', tone: 'ok' },
       { label: 'Consumer lag (optimizer)', value: '120 ms', tone: 'ok' },
-      { label: 'Topics in production', value: '184', tone: 'ok' },
-      { label: 'Under-replicated partitions', value: '0', tone: 'ok' },
+      { label: 'Event Hubs in namespace', value: '184', tone: 'ok' },
+      { label: 'Throttled requests (1h)', value: '0', tone: 'ok' },
       { label: 'Schema-registry rejections (24h)', value: '4', tone: 'warn' },
     ],
-    schema: 'Confluent Schema Registry — Avro for ops.* topics, JSON Schema for cmrcl.*',
+    schema: 'Event Hubs Schema Registry — Avro for ops.* hubs, JSON Schema for cmrcl.*',
     integrationDetails: {
       'pi-af': {
-        resource: 'topic ot.pi.<site>.tags.v1 (3.2k hot tags)',
+        resource: 'hub ot-pi-<site>-tags-v1 (3.2k hot tags)',
       },
       apc: {
-        resource: 'topic ops.apc.events.v1',
+        resource: 'hub ops-apc-events-v1',
       },
       mes: {
-        resource: 'topic ops.mes.events.v1',
+        resource: 'hub ops-mes-events-v1',
       },
       'rest-api': {
-        resource: 'Kafka-Connect REST proxy at /connect-rest',
-        notes: 'Lightweight REST clients can enqueue events without a native Kafka client.',
+        resource: 'Event Hubs REST API at /messages?api-version=2014-01',
+        notes: 'Lightweight REST clients can enqueue events without an AMQP client.',
       },
     },
     group: 'Streaming',
   },
   {
     id: 'edw-mpc',
-    name: 'EDW — Snowflake Enterprise Warehouse',
+    name: 'EDW — Azure Synapse Analytics',
     kind: 'edw',
-    vendor: 'Snowflake / Informatica',
+    vendor: 'Microsoft Azure',
     description:
-      'Analytical store consolidating SAP financials, reconciled production volumes, MES events, lab results, and contracts. Backs all batch reporting and feeds the model registry feature store.',
-    freshness: 'micro-batch — Snowpipe inbound continuous, marts refresh every 15 min',
+      'Azure Synapse Analytics dedicated SQL pool consolidating SAP financials, reconciled production volumes, MES events, lab results, and contracts. Backs all batch reporting and feeds the model registry feature store. Synapse Pipelines + Spark pools handle Bronze → Silver → Gold zone transformations.',
+    freshness: 'micro-batch — Synapse Pipelines continuous, marts refresh every 15 min',
     jsonSample: `{
-  "warehouse": "PRISM_ANALYTICS_WH",
-  "schema": "MART_MARGIN",
-  "table": "FCT_DAILY_MARGIN_BY_SITE",
+  "sqlPool": "prism_analytics_pool",
+  "schema": "mart_margin",
+  "table": "fct_daily_margin_by_site",
   "row": {
     "site": "GVR",
     "as_of_date": "2026-04-27",
@@ -128,17 +128,17 @@ export const STREAMING_SOURCES: DataSource[] = [
       { label: 'Cost variance vs budget', value: '+3.2%', tone: 'warn' },
       { label: 'Reconciled daily close', value: '08:42 (target 09:00)', tone: 'ok' },
     ],
-    schema: 'Kimball-style marts: FCT_*, DIM_*, plus raw RAW_* schemas.',
+    schema: 'Kimball-style marts: fct_*, dim_*, plus raw raw_* schemas (Synapse dedicated SQL pool).',
     integrationDetails: {
       'sap-erp': {
-        resource: 'EDW.RAW.SAP_BSEG / SAP_VBAK / SAP_MARA',
-        notes: 'SLT replication from S/4HANA.',
+        resource: 'raw.sap_bseg / sap_vbak / sap_mara',
+        notes: 'SLT replication from S/4HANA into Synapse via Synapse Link for SAP.',
       },
       mes: {
-        resource: 'EDW.RAW.MES_EVENTS',
+        resource: 'raw.mes_events',
       },
       'lab-lims': {
-        resource: 'EDW.RAW.LIMS_RESULTS',
+        resource: 'raw.lims_results',
       },
       'rest-api': {
         resource: 'POST /feature-store/online/upsert',

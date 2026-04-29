@@ -41,11 +41,11 @@ export const SERVICE_SOURCES: DataSource[] = [
         notes: 'Lower compute leg runs as a Cognite function, persisted to CDF events.',
       },
       edw: {
-        resource: 'EDW.MART_MARGIN.FCT_DAILY_MARGIN_BY_SITE',
+        resource: 'Synapse: mart_margin.fct_daily_margin_by_site',
         notes: 'Daily snapshots written for accounting truth-up.',
       },
-      kafka: {
-        resource: 'topic cmrcl.margin.updates.v1',
+      eventhubs: {
+        resource: 'event hub cmrcl-margin-updates-v1',
       },
     },
     group: 'Analytics',
@@ -54,7 +54,7 @@ export const SERVICE_SOURCES: DataSource[] = [
     id: 'rest-optimizer-svc',
     name: 'REST — Stochastic Optimizer Service',
     kind: 'rest-api',
-    vendor: 'MPC internal (Pyomo / Gurobi on Ray)',
+    vendor: 'MPC internal (Pyomo / Gurobi on Azure ML / AKS)',
     description:
       'Façade over the PRISM stochastic optimizer fleet. Accepts solve requests (LP / MILP / 2-stage / RL fine-tune), returns solutions, scenario trees, and audit artifacts.',
     freshness: 'request-response; LP <60 s, MILP <15 min, stochastic <30 min',
@@ -68,7 +68,7 @@ export const SERVICE_SOURCES: DataSource[] = [
   "objective_usd_d": 3284119.4,
   "gap_pct": 0.04,
   "wallclock_s": 38.2,
-  "artifact_uri": "s3://prism-opt/runs/OPT-2026-118-00184/"
+  "artifact_uri": "abfss://prism-opt@stprism.dfs.core.windows.net/runs/OPT-2026-118-00184/"
 }`,
     qualityMetrics: [
       { label: 'p95 LP solve', value: '46 s', tone: 'ok' },
@@ -83,8 +83,8 @@ export const SERVICE_SOURCES: DataSource[] = [
         resource: 'CDF data set: prism.optimizer.inputs',
         notes: 'Optimizer pulls all canonical inputs (PI tags, lab, prices) from CDF.',
       },
-      kafka: {
-        resource: 'topic opt.solutions.v1',
+      eventhubs: {
+        resource: 'event hub opt-solutions-v1',
         notes: 'Solve completion events broadcast for downstream lenses.',
       },
       'rest-api': {
@@ -98,7 +98,7 @@ export const SERVICE_SOURCES: DataSource[] = [
     id: 'rest-model-registry',
     name: 'REST — Model Registry (MLflow)',
     kind: 'rest-api',
-    vendor: 'Databricks MLflow (self-hosted)',
+    vendor: 'Azure ML Model Registry (MLflow-compatible)',
     description:
       'Authoritative registry for every model, formulation, and policy artifact in PRISM. Stores hashes, training data lineage, and deployment status. Backs the Model Explainability lens.',
     freshness: 'event-driven on registration / promotion',
@@ -121,10 +121,10 @@ export const SERVICE_SOURCES: DataSource[] = [
     schema: 'MLflow REST + extension /lineage/v1/...',
     integrationDetails: {
       edw: {
-        resource: 'EDW.RAW.MLFLOW_RUN / MLFLOW_MODEL_VERSION',
+        resource: 'Synapse: raw.mlflow_run / raw.mlflow_model_version',
       },
-      kafka: {
-        resource: 'topic gov.model.lifecycle.v1',
+      eventhubs: {
+        resource: 'event hub gov-model-lifecycle-v1',
       },
       'rest-api': {
         resource: 'GET /lineage/v1/decision/{id}',

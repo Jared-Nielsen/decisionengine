@@ -101,8 +101,8 @@ export function BlueprintsPage() {
           Module Registry
         </p>
         <p className="text-xs text-slate-400 mb-3">
-          All modules are sourced from the corporate Terraform private registry at{' '}
-          <code className="text-accent-400">app.terraform.io/company</code>. Each module enforces
+          All modules are sourced from the corporate Azure DevOps Repos org at{' '}
+          <code className="text-accent-400">dev.azure.com/marathon/IaC</code>. Each module enforces
           company-standard security baselines, resource tagging, diagnostic logging, and SKU
           constraints — operators cannot override these defaults.
         </p>

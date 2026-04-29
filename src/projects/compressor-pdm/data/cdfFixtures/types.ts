@@ -403,7 +403,7 @@ export interface CdfExtractionPipelineRun {
   createdTime: CdfEpochMs;
 }
 
-export type CdfHostedExtractorSourceType = 'mqtt5' | 'mqtt3' | 'kafka' | 'rest';
+export type CdfHostedExtractorSourceType = 'mqtt5' | 'mqtt3' | 'eventhubs' | 'rest';
 
 export interface CdfHostedExtractorSource {
   externalId: string;

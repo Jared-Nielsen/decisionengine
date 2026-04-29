@@ -67,7 +67,7 @@ export type SystemKind =
   | 'apc'
   | 'mes'
   | 'edw'
-  | 'kafka'
+  | 'eventhubs'
   | 'rest-api'
   | 'other';
 
@@ -115,7 +115,7 @@ export type ConnectorFormat =
   | 'rest'
   | 'sql'
   | 'flat-file'
-  | 'kafka'
+  | 'eventhubs'
   | 'edi';
 
 export interface Connector {

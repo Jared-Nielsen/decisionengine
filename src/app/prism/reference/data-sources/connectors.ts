@@ -59,12 +59,12 @@ export const CONNECTORS_LIST: Connector[] = [
     notes: 'Smaller AF tree; ~430k tags.',
   },
 
-  // ─── PI ↔ Kafka (hot-tag bridge) ──────────────────────────────────────────
+  // ─── PI ↔ Event Hubs (hot-tag bridge) ─────────────────────────────────────
   {
-    id: 'pi-gbr-to-kafka',
+    id: 'pi-gbr-to-eventhubs',
     fromId: 'pi-galveston',
-    toId: 'kafka-bus',
-    label: 'PI-to-Kafka hot-tag bridge',
+    toId: 'eventhubs-bus',
+    label: 'PI-to-Event Hubs hot-tag bridge',
     format: 'avro',
     frequency: '1 Hz',
     eventDriven: false,
@@ -114,13 +114,13 @@ export const CONNECTORS_LIST: Connector[] = [
     notes: 'Coker controller historization; aggressive moves, larger envelope.',
   },
 
-  // ─── APC events → Kafka (event bus) ───────────────────────────────────────
+  // ─── APC events → Event Hubs (event bus) ──────────────────────────────────
   {
-    id: 'apc-gbr-to-kafka',
+    id: 'apc-gbr-to-eventhubs',
     fromId: 'apc-galveston',
-    toId: 'kafka-bus',
-    label: 'APC events → ops.apc.events.v1',
-    format: 'kafka',
+    toId: 'eventhubs-bus',
+    label: 'APC events → ops-apc-events-v1',
+    format: 'eventhubs',
     frequency: 'event',
     eventDriven: true,
     payloadKbAvg: 0.9,
@@ -134,11 +134,11 @@ export const CONNECTORS_LIST: Connector[] = [
     notes: 'Move events, mode changes, and constraint pressure.',
   },
   {
-    id: 'apc-gvr-to-kafka',
+    id: 'apc-gvr-to-eventhubs',
     fromId: 'apc-garyville',
-    toId: 'kafka-bus',
-    label: 'APC events → ops.apc.events.v1',
-    format: 'kafka',
+    toId: 'eventhubs-bus',
+    label: 'APC events → ops-apc-events-v1',
+    format: 'eventhubs',
     frequency: 'event',
     eventDriven: true,
     payloadKbAvg: 0.9,
@@ -151,12 +151,12 @@ export const CONNECTORS_LIST: Connector[] = [
 }`,
   },
 
-  // ─── MES → EDW & Kafka ────────────────────────────────────────────────────
+  // ─── MES → EDW & Event Hubs ───────────────────────────────────────────────
   {
     id: 'mes-to-edw',
     fromId: 'mes-mpc',
     toId: 'edw-mpc',
-    label: 'MES batch markers → EDW',
+    label: 'MES batch markers → Synapse EDW',
     format: 'parquet',
     frequency: '5-min batch',
     eventDriven: false,
@@ -169,14 +169,14 @@ export const CONNECTORS_LIST: Connector[] = [
     "window_end": "2026-04-28T14:00:00Z"
   }
 }`,
-    notes: 'Snowpipe ingestion to EDW.RAW.MES_EVENTS.',
+    notes: 'Synapse Pipelines COPY INTO raw.mes_events.',
   },
   {
-    id: 'mes-to-kafka',
+    id: 'mes-to-eventhubs',
     fromId: 'mes-mpc',
-    toId: 'kafka-bus',
-    label: 'MES events → ops.mes.events.v1',
-    format: 'kafka',
+    toId: 'eventhubs-bus',
+    label: 'MES events → ops-mes-events-v1',
+    format: 'eventhubs',
     frequency: 'event',
     eventDriven: true,
     payloadKbAvg: 1.4,
@@ -341,7 +341,7 @@ export const CONNECTORS_LIST: Connector[] = [
   "tickets": 3084,
   "size_kb": 142
 }`,
-    notes: 'Snowpipe inbound to EDW.RAW.TIPS_TICKET_EVENT.',
+    notes: 'Synapse Pipelines inbound to raw.tips_ticket_event.',
   },
 
   // ─── SAP → EDW & Cognite ────────────────────────────────────────────────
@@ -416,11 +416,11 @@ export const CONNECTORS_LIST: Connector[] = [
 
   // ─── Argus / Platts → REST cache → Optimizer & EDW ──────────────────────
   {
-    id: 'argus-to-kafka',
+    id: 'argus-to-eventhubs',
     fromId: 'argus-crude',
-    toId: 'kafka-bus',
-    label: 'Argus ticks → markets.prices.argus.v1',
-    format: 'kafka',
+    toId: 'eventhubs-bus',
+    label: 'Argus ticks → markets-prices-argus-v1',
+    format: 'eventhubs',
     frequency: 'real-time tick',
     eventDriven: true,
     payloadKbAvg: 0.4,
@@ -432,11 +432,11 @@ export const CONNECTORS_LIST: Connector[] = [
 }`,
   },
   {
-    id: 'platts-to-kafka',
+    id: 'platts-to-eventhubs',
     fromId: 'platts-products',
-    toId: 'kafka-bus',
-    label: 'Platts ticks → markets.prices.platts.v1',
-    format: 'kafka',
+    toId: 'eventhubs-bus',
+    label: 'Platts ticks → markets-prices-platts-v1',
+    format: 'eventhubs',
     frequency: 'real-time tick',
     eventDriven: true,
     payloadKbAvg: 0.4,
@@ -461,13 +461,13 @@ export const CONNECTORS_LIST: Connector[] = [
   "curves": ["PA0002001", "PA0002002", "PA0002003"],
   "tenor_horizon": "M+1..M+12"
 }`,
-    notes: 'Optimizer pulls EOD marks at solve start; intraday via Kafka.',
+    notes: 'Optimizer pulls EOD marks at solve start; intraday via Event Hubs.',
   },
   {
     id: 'platts-to-edw',
     fromId: 'platts-products',
     toId: 'edw-mpc',
-    label: 'Platts EOD → EDW.RAW.PLATTS_TICK',
+    label: 'Platts EOD → Synapse raw.platts_tick',
     format: 'csv',
     frequency: 'daily EOD',
     eventDriven: true,
@@ -549,7 +549,7 @@ export const CONNECTORS_LIST: Connector[] = [
     notes: 'Snapshot bundle hashed and stored alongside the solver run for reproducibility.',
   },
 
-  // ─── Optimizer → Margin svc / Model registry / Kafka ────────────────────
+  // ─── Optimizer → Margin svc / Model registry / Event Hubs ──────────────
   {
     id: 'optimizer-to-margin',
     fromId: 'rest-optimizer-svc',
@@ -583,11 +583,11 @@ export const CONNECTORS_LIST: Connector[] = [
     notes: 'Reproducibility contract — every solve registered.',
   },
   {
-    id: 'optimizer-to-kafka',
+    id: 'optimizer-to-eventhubs',
     fromId: 'rest-optimizer-svc',
-    toId: 'kafka-bus',
-    label: 'Solve completion → opt.solutions.v1',
-    format: 'kafka',
+    toId: 'eventhubs-bus',
+    label: 'Solve completion → opt-solutions-v1',
+    format: 'eventhubs',
     frequency: 'event',
     eventDriven: true,
     payloadKbAvg: 1.6,

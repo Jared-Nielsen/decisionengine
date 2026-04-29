@@ -7,6 +7,7 @@ import { VizIndexView } from './views/VizIndexView';
 import { DataSourcesListView } from './views/DataSourcesListView';
 import { DiagramView } from './views/DiagramView';
 import { LiveStreamView } from './views/LiveStreamView';
+import { DeploymentPage } from '@/app/reference/DeploymentPage';
 
 /**
  * Reference container. Renders the standard 640px right-side slide-out for
@@ -27,6 +28,35 @@ export function ReferencePanel() {
   }, [isOpen, close]);
 
   if (!isOpen) return null;
+
+  // Full-screen Deployment browser (assets list + click-through diagram).
+  if (view.kind === 'deployment') {
+    return (
+      <div className="fixed inset-0 z-[1100] flex flex-col bg-ink-950/95 backdrop-blur-sm">
+        <header className="flex items-center justify-between gap-2 border-b border-ink-800 bg-ink-900/80 px-5 py-3">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-semibold uppercase tracking-[0.22em] text-amber-200">
+              Deployment
+            </span>
+            <span className="text-[11px] text-slate-500">
+              Targets · assets · Terraform-recipe diagram
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close"
+            className="rounded p-1.5 text-slate-400 hover:bg-ink-800 hover:text-amber-200"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+        <div className="flex-1 overflow-auto px-6 py-4">
+          <DeploymentPage />
+        </div>
+      </div>
+    );
+  }
 
   // Full-screen diagram when in data-sources/diagram mode.
   if (view.kind === 'data-sources' && view.mode === 'diagram') {
@@ -108,6 +138,10 @@ function PanelBody({ view }: { view: ReferenceView }) {
       return null;
     case 'live-stream':
       return <LiveStreamView targetKind={view.targetKind} targetId={view.targetId} />;
+    case 'deployment':
+      // Deployment is rendered fullscreen above; this branch is unreachable
+      // but the exhaustive-check requires it.
+      return null;
     default: {
       // Exhaustive check.
       const _exhaustive: never = view;
