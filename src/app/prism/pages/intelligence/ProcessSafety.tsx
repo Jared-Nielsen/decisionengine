@@ -7,7 +7,9 @@ import {
   ClipboardList,
   ShieldAlert,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   type Barrier,
   type Bypass,
@@ -17,49 +19,57 @@ import {
   benchmarkT2,
   barrierColor,
   bowtie,
+  buildBypasses,
+  buildIncidentPareto,
+  buildKpis,
+  buildPseTrend,
+  buildRiskMatrix,
+  buildRoundsHeatmap,
   bypassRiskColor,
-  bypasses,
   consequenceLabels,
-  incidentPareto,
-  incidentTotal,
-  kpis,
   likelihoodLabels,
-  pseTrend,
   riskColor,
-  riskMatrix,
   roundsColor,
-  roundsHeatmap,
   roundsUnits,
   toneBgClass,
   toneTextClass,
-  totalRisks,
 } from './ProcessSafety.data';
 
 export function ProcessSafety() {
+  const { key } = useQuarter();
   return (
     <PageScaffold
       title="Process Safety & Operational Risk Management"
       subtitle="Barrier health, leading indicators, and risk register aligned to API 754 and OSHA PSM."
     >
-      <div className="space-y-5">
-        <KpiStrip />
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <BowtiePanel />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-5"
+        >
+          <KpiStrip />
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <BowtiePanel />
+            </div>
+            <RiskMatrixPanel />
           </div>
-          <RiskMatrixPanel />
-        </div>
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <RoundsHeatmapPanel />
-          <IncidentParetoPanel />
-        </div>
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <PseTrendPanel />
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <RoundsHeatmapPanel />
+            <IncidentParetoPanel />
           </div>
-          <BypassesPanel />
-        </div>
-      </div>
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <PseTrendPanel />
+            </div>
+            <BypassesPanel />
+          </div>
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }
@@ -107,6 +117,8 @@ function Panel({
 // 1. KPI strip
 // ---------------------------------------------------------------------------
 function KpiStrip() {
+  const { seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(0x5af3a1)), [seedFor]);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {kpis.map((k) => (
@@ -415,6 +427,11 @@ function Legend({ swatch, label }: { swatch: string; label: string }) {
 // 3. Risk register matrix
 // ---------------------------------------------------------------------------
 function RiskMatrixPanel() {
+  const { seedFor } = useQuarter();
+  const { matrix: riskMatrix, total: totalRisks } = useMemo(
+    () => buildRiskMatrix(seedFor(0x5af3a2)),
+    [seedFor],
+  );
   const [hovered, setHovered] = useState<RiskCell | null>(null);
   return (
     <Panel
@@ -443,6 +460,7 @@ function RiskMatrixPanel() {
               <RiskRow
                 key={c}
                 c={c}
+                cells={riskMatrix.filter((r) => r.c === c).sort((a, b) => a.l - b.l)}
                 onHover={setHovered}
                 hovered={hovered}
               />
@@ -475,14 +493,15 @@ function RiskMatrixPanel() {
 
 function RiskRow({
   c,
+  cells,
   onHover,
   hovered,
 }: {
   c: number;
+  cells: RiskCell[];
   onHover: (c: RiskCell | null) => void;
   hovered: RiskCell | null;
 }) {
-  const cells = riskMatrix.filter((r) => r.c === c).sort((a, b) => a.l - b.l);
   return (
     <>
       <div className="flex items-center justify-end pr-1 text-[9px] text-slate-500">
@@ -519,6 +538,11 @@ function RiskRow({
 // 4. Safety rounds heatmap
 // ---------------------------------------------------------------------------
 function RoundsHeatmapPanel() {
+  const { seedFor } = useQuarter();
+  const roundsHeatmap = useMemo(
+    () => buildRoundsHeatmap(seedFor(0x5af3a3)),
+    [seedFor],
+  );
   const days = 28;
   const W = 700;
   const cellH = 22;
@@ -538,7 +562,7 @@ function RoundsHeatmapPanel() {
               .reduce((s, c) => s + c.pct, 0) / days,
           ),
       ),
-    [days],
+    [days, roundsHeatmap],
   );
 
   return (
@@ -619,6 +643,11 @@ function RoundsHeatmapPanel() {
 // 5. Incident pareto
 // ---------------------------------------------------------------------------
 function IncidentParetoPanel() {
+  const { seedFor } = useQuarter();
+  const { bars: incidentPareto, total: incidentTotal } = useMemo(
+    () => buildIncidentPareto(seedFor(0x5af3a4)),
+    [seedFor],
+  );
   const W = 600;
   const rowH = 28;
   const gap = 8;
@@ -734,6 +763,11 @@ function IncidentParetoPanel() {
 // 6. PSE rate trend
 // ---------------------------------------------------------------------------
 function PseTrendPanel() {
+  const { seedFor } = useQuarter();
+  const pseTrend = useMemo(
+    () => buildPseTrend(seedFor(0x5af3a5)),
+    [seedFor],
+  );
   const W = 1000;
   const H = 240;
   const padL = 36;
@@ -898,6 +932,11 @@ function PseTrendPanel() {
 // 7. Active bypasses table
 // ---------------------------------------------------------------------------
 function BypassesPanel() {
+  const { seedFor } = useQuarter();
+  const bypasses = useMemo(
+    () => buildBypasses(seedFor(0x5af3a6)),
+    [seedFor],
+  );
   return (
     <Panel
       title="Active Bypasses"
