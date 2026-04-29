@@ -10,6 +10,13 @@ import { topLevelNav, utilityNav, type NavLeaf } from './nav';
 import { useIsPopout } from './usePopout';
 import { CommandBar } from './CommandBar';
 import { LensesDrawer } from './LensesDrawer';
+import { ReferenceProvider } from './reference/ReferenceContext';
+import { ReferencePanel } from './reference/ReferencePanel';
+import { QuarterProvider } from './quarter/QuarterContext';
+import { CopilotProvider } from './copilot/CopilotContext';
+import { CopilotPanel } from './copilot/CopilotPanel';
+import { VoiceTourProvider } from './voice-tour';
+import { VoiceTourOverlay } from './voice-tour/VoiceTourOverlay';
 
 const PIN_KEY = 'prism.sidebar.pinned';
 
@@ -44,9 +51,20 @@ export function PrismLayout() {
   // Popout: render the page bare (PageScaffold renders PopoutChrome itself).
   if (isPopout) {
     return (
-      <div className="h-screen bg-ink-950 text-slate-100">
-        <Outlet />
-      </div>
+      <QuarterProvider>
+        <ReferenceProvider>
+          <CopilotProvider>
+            <VoiceTourProvider>
+              <div className="h-screen bg-ink-950 text-slate-100">
+                <Outlet />
+                <ReferencePanel />
+                <CopilotPanel />
+                <VoiceTourOverlay />
+              </div>
+            </VoiceTourProvider>
+          </CopilotProvider>
+        </ReferenceProvider>
+      </QuarterProvider>
     );
   }
 
@@ -54,6 +72,10 @@ export function PrismLayout() {
   const sidebarFlowWidth = pinned ? 240 : 64;
 
   return (
+    <QuarterProvider>
+    <ReferenceProvider>
+    <CopilotProvider>
+    <VoiceTourProvider>
     <div className="flex h-screen flex-col overflow-hidden bg-ink-950 text-slate-100">
       <CommandBar
         onOpenLenses={() => setLensesOpen(true)}
@@ -157,7 +179,20 @@ export function PrismLayout() {
 
       {/* Right-side Lenses Drawer */}
       <LensesDrawer open={lensesOpen} onClose={() => setLensesOpen(false)} />
+
+      {/* Reference dictionary slide-out (formulas, data sources, live streams) */}
+      <ReferencePanel />
+
+      {/* GenAI Copilot slide-out */}
+      <CopilotPanel />
+
+      {/* Voice tour spotlight overlay */}
+      <VoiceTourOverlay />
     </div>
+    </VoiceTourProvider>
+    </CopilotProvider>
+    </ReferenceProvider>
+    </QuarterProvider>
   );
 }
 

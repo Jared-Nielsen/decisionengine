@@ -14,22 +14,21 @@ import {
   CheckCircle2,
   Activity,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
-  kpis,
+  buildKpis,
+  buildAuditEvents,
+  buildCalibBins,
+  buildDriftSeries,
+  buildOverrideReasons,
   featured,
   shapSteps,
   dagNodes,
   dagEdges,
-  calibBins,
-  brierScore,
-  auditEvents,
-  auditFilters,
-  driftSeries,
   driftThreshold,
   driftWarn,
-  overrideReasons,
-  overrideTotal,
   toneText,
   toneStroke,
   type KpiCard,
@@ -44,27 +43,37 @@ import {
 // Component
 // ---------------------------------------------------------------------------
 export function ModelExplainability() {
+  const { key } = useQuarter();
   return (
     <PageScaffold
       title="Model Explainability & Audit Trail"
       subtitle="Decision provenance, feature attribution, and immutable audit log."
     >
-      <div className="space-y-5">
-        <KpiStrip />
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-          <div className="xl:col-span-2 space-y-5">
-            <FeaturedDecisionPanel />
-            <ShapWaterfall />
-            <DecisionDag />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-5"
+        >
+          <KpiStrip />
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+            <div className="xl:col-span-2 space-y-5">
+              <FeaturedDecisionPanel />
+              <ShapWaterfall />
+              <DecisionDag />
+            </div>
+            <div className="space-y-5">
+              <CalibrationPanel />
+              <OverridePareto />
+            </div>
           </div>
-          <div className="space-y-5">
-            <CalibrationPanel />
-            <OverridePareto />
-          </div>
-        </div>
-        <DriftLineChart />
-        <AuditTimeline />
-      </div>
+          <DriftLineChart />
+          <AuditTimeline />
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }
@@ -73,6 +82,8 @@ export function ModelExplainability() {
 // 1. KPI strip
 // ---------------------------------------------------------------------------
 function KpiStrip() {
+  const { seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(0xa11ce7)), [seedFor]);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {kpis.map((k) => (
@@ -563,6 +574,19 @@ function truncate(s: string, n: number): string {
 // 4. Calibration curve
 // ---------------------------------------------------------------------------
 function CalibrationPanel() {
+  const { seedFor } = useQuarter();
+  const calibBins = useMemo(
+    () => buildCalibBins(seedFor(0xa11ce8)),
+    [seedFor],
+  );
+  const brierScore = useMemo(() => {
+    const totalCount = calibBins.reduce((s, b) => s + b.count, 0);
+    const w = calibBins.reduce(
+      (s, b) => s + b.count * (b.observed - b.predicted) ** 2,
+      0,
+    );
+    return totalCount === 0 ? 0 : w / totalCount;
+  }, [calibBins]);
   const W = 360;
   const H = 320;
   const pad = 36;
@@ -682,11 +706,16 @@ function ece(
 // 5. Audit timeline
 // ---------------------------------------------------------------------------
 function AuditTimeline() {
+  const { seedFor } = useQuarter();
+  const { events: auditEvents, filters: auditFilters } = useMemo(
+    () => buildAuditEvents(seedFor(0xa11ce9)),
+    [seedFor],
+  );
   const [activeFilter, setActiveFilter] = useState('all');
   const filtered = useMemo(() => {
     if (activeFilter === 'overrides') return auditEvents.filter((e) => e.override);
     return auditEvents;
-  }, [activeFilter]);
+  }, [activeFilter, auditEvents]);
 
   return (
     <div className="panel p-4">
@@ -766,6 +795,11 @@ function AuditRow({ event }: { event: AuditEvent }) {
 // 6. Drift line chart
 // ---------------------------------------------------------------------------
 function DriftLineChart() {
+  const { seedFor } = useQuarter();
+  const driftSeries = useMemo(
+    () => buildDriftSeries(seedFor(0xa11cea)),
+    [seedFor],
+  );
   const W = 1100;
   const H = 280;
   const padTop = 22;
@@ -929,6 +963,11 @@ function DriftLine({
 // 7. Override pareto
 // ---------------------------------------------------------------------------
 function OverridePareto() {
+  const { seedFor } = useQuarter();
+  const { reasons: overrideReasons, total: overrideTotal } = useMemo(
+    () => buildOverrideReasons(seedFor(0xa11ceb)),
+    [seedFor],
+  );
   const max = overrideReasons[0]?.count ?? 1;
   let cumulative = 0;
 

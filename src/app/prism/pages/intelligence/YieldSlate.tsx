@@ -12,7 +12,9 @@ import {
   Radar,
   TrendingUp,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   CRUDE_COLORS,
   PRODUCT_COLORS,
@@ -40,12 +42,13 @@ import {
 // Page entry
 // =============================================================================
 export function YieldSlate() {
-  const kpis = useMemo(() => buildKpis(), []);
+  const { key, seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(19)), [seedFor]);
   const slate = useMemo(() => buildSlateBars(), []);
   const radar = useMemo(() => buildRadarCrudes(), []);
   const pareto = useMemo(() => buildPareto(), []);
-  const heatmap = useMemo(() => buildHeatmap(), []);
-  const spreads = useMemo(() => buildSpreads(), []);
+  const heatmap = useMemo(() => buildHeatmap(seedFor(41)), [seedFor]);
+  const spreads = useMemo(() => buildSpreads(seedFor(73)), [seedFor]);
   const scenarios = useMemo(() => buildScenarios(), []);
 
   return (
@@ -53,27 +56,36 @@ export function YieldSlate() {
       title="Yield & Product Slate Maximizer"
       subtitle="Live attribution of cut-by-cut yield versus the economically optimal slate, with marginal-value-of-cut economics."
     >
-      <div className="space-y-4">
-        <KpiStrip kpis={kpis} />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-4"
+        >
+          <KpiStrip kpis={kpis} />
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <SlatePanel slate={slate} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <SlatePanel slate={slate} />
+            </div>
+            <YieldRadarPanel crudes={radar} />
           </div>
-          <YieldRadarPanel crudes={radar} />
-        </div>
 
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <ParetoPanel bars={pareto} />
-          <div className="xl:col-span-2">
-            <HeatmapPanel data={heatmap} />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <ParetoPanel bars={pareto} />
+            <div className="xl:col-span-2">
+              <HeatmapPanel data={heatmap} />
+            </div>
           </div>
-        </div>
 
-        <SpreadPanel spreads={spreads} />
+          <SpreadPanel spreads={spreads} />
 
-        <ScenarioPanel scenarios={scenarios} />
-      </div>
+          <ScenarioPanel scenarios={scenarios} />
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }

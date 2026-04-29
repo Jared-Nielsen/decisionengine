@@ -378,3 +378,131 @@ export const overrideReasons: OverrideReason[] = (() => {
 })();
 
 export const overrideTotal = overrideReasons.reduce((s, r) => s + r.count, 0);
+
+// ---------------------------------------------------------------------------
+// Seedable builders
+// ---------------------------------------------------------------------------
+export function buildKpis(seed?: number): KpiCard[] {
+  if (seed === undefined) return kpis;
+  const r = mulberry32(seed);
+  const sp = (base: number, vol: number, drift: number) => {
+    const out: number[] = [];
+    let v = base;
+    for (let i = 0; i < 24; i += 1) {
+      v += (r() - 0.5) * vol + drift;
+      out.push(v);
+    }
+    return out;
+  };
+  return [
+    { id: 'provenance', label: 'Decisions w/ full Provenance', value: '99.6', unit: '%', delta: 0.4, tone: 'ok', spark: sp(99, 0.18, 0.02), hint: 'closed-loop & prescriptive' },
+    { id: 'explainTime', label: 'Mean Explanation Time', value: '184', unit: 'ms', delta: -8.6, tone: 'ok', spark: sp(210, 6, -1.2), hint: 'SHAP local @ p95' },
+    { id: 'audits', label: 'Audit Closures (30d)', value: '47', delta: 12.3, tone: 'ok', spark: sp(38, 1.2, 0.45), hint: 'SOX + ops review' },
+    { id: 'driftAlerts', label: 'Drift Alerts Open', value: '6', delta: 50.0, tone: 'warn', spark: sp(3, 0.6, 0.18), hint: 'PSI > 0.2 threshold' },
+    { id: 'override', label: 'Override Rate', value: '11.4', unit: '%', delta: 1.7, tone: 'warn', spark: sp(10, 0.5, 0.08), hint: 'operator dissents' },
+    { id: 'models', label: 'Model Versions', value: '64', delta: 6.6, tone: 'neutral', spark: sp(58, 0.4, 0.25), hint: 'across 18 model families' },
+  ];
+}
+
+export function buildCalibBins(seed?: number): CalibBin[] {
+  if (seed === undefined) return calibBins;
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  const out: CalibBin[] = [];
+  const centers = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
+  for (const c of centers) {
+    const ideal = c;
+    const skew = c < 0.5 ? 0.04 : -0.05;
+    const wobble = (r() - 0.5) * 0.06;
+    const observed = Math.max(0, Math.min(1, ideal + skew * Math.sin(c * Math.PI) + wobble));
+    const count = Math.round(btw(40, 220) * (1 - Math.abs(c - 0.5) * 0.6));
+    out.push({ bucket: c, predicted: c, observed, count });
+  }
+  return out;
+}
+
+export interface AuditBundle {
+  events: AuditEvent[];
+  filters: typeof auditFilters;
+}
+
+export function buildAuditEvents(seed?: number): AuditBundle {
+  if (seed === undefined) return { events: auditEvents, filters: auditFilters };
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  const hexLocal = (n: number) =>
+    Math.floor(r() * 16 ** n).toString(16).padStart(n, '0');
+  const out: AuditEvent[] = [];
+  let mins = 0;
+  for (let i = 0; i < 12; i += 1) {
+    mins += Math.round(btw(8, 55));
+    const totalH = Math.floor(mins / 60);
+    const hh = (9 - totalH + 24) % 24;
+    const mm = (60 - (mins % 60)) % 60;
+    const isOverride = r() < 0.18;
+    out.push({
+      id: `DEC-2026-04-28-${7341 - i}`,
+      ts: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+      date: '2026-04-28',
+      actor: actors[Math.floor(r() * actors.length)],
+      modelVer: ['v3.4.1', 'v3.4.0', 'v2.8.7', 'v5.1.2', 'v4.0.0'][Math.floor(r() * 5)],
+      action: isOverride ? 'overrode reco' : actionPhrases[Math.floor(r() * actionPhrases.length)],
+      override: isOverride || r() < 0.05,
+      hash: `${hexLocal(8)}…${hexLocal(4)}`,
+      app: apps[Math.floor(r() * apps.length)],
+    });
+  }
+  const filters = [
+    { id: 'all', label: 'All', count: out.length },
+    { id: 'overrides', label: 'Overrides', count: out.filter((e) => e.override).length },
+    { id: 'closed', label: 'Closed-loop', count: 5 },
+    { id: 'replay', label: 'Replays', count: 2 },
+    { id: 'retrain', label: 'Retrain reqs', count: 1 },
+  ];
+  return { events: out, filters };
+}
+
+export function buildDriftSeries(seed?: number): DriftSeries[] {
+  if (seed === undefined) return driftSeries;
+  const r = mulberry32(seed);
+  return driftFeatures.map((f) => {
+    const values: number[] = [];
+    let v = f.base;
+    let alertDay: number | undefined;
+    for (let i = 0; i < 90; i += 1) {
+      v += (r() - 0.5) * f.vol + f.drift;
+      if (i > 60 && f.alert) v += 0.0035;
+      v = Math.max(0.005, Math.min(0.4, v));
+      values.push(v);
+      if (alertDay === undefined && f.alert && v >= 0.2) alertDay = i;
+    }
+    return {
+      feature: f.name,
+      color: f.color,
+      values,
+      alertDay,
+      current: values[values.length - 1],
+    };
+  });
+}
+
+export interface OverrideBundle {
+  reasons: OverrideReason[];
+  total: number;
+}
+
+export function buildOverrideReasons(seed?: number): OverrideBundle {
+  if (seed === undefined) return { reasons: overrideReasons, total: overrideTotal };
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  const reasons: OverrideReason[] = [
+    { id: 'op', label: 'Operator disagreement', count: Math.round(btw(38, 62)), tone: 'warn' },
+    { id: 'cons', label: 'Constraint violation', count: Math.round(btw(24, 40)), tone: 'danger' },
+    { id: 'data', label: 'Data quality', count: Math.round(btw(18, 32)), tone: 'warn' },
+    { id: 'sched', label: 'Scheduling conflict', count: Math.round(btw(12, 22)), tone: 'neutral' },
+    { id: 'safe', label: 'Safety override', count: Math.round(btw(8, 16)), tone: 'danger' },
+    { id: 'other', label: 'Other', count: Math.round(btw(4, 12)), tone: 'neutral' },
+  ];
+  reasons.sort((a, b) => b.count - a.count);
+  return { reasons, total: reasons.reduce((s, x) => s + x.count, 0) };
+}

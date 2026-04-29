@@ -17,65 +17,78 @@ import {
   TrendingUp,
   Wrench,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
-  atRisk,
   bandColor,
   critColor,
-  critMatrix,
-  failureModes,
+  buildAtRisk,
+  buildCritMatrix,
+  buildFailureModes,
+  buildFftSpec,
+  buildHealthHeatmap,
+  buildKpis,
+  buildRulBins,
+  buildVibTrend,
   fftRunningHz,
-  fftSpec,
   healthColor,
-  healthHeatmap,
   heatmapClasses,
   heatmapUnits,
-  kpis,
-  maintWindows,
   pfAssetPosition,
   pfTechs,
   priorityColor,
-  rulBins,
-  trendBreakIdx,
-  vibTrend,
 } from './AssetReliability.data';
-import type { KpiCard as KpiCardData } from './AssetReliability.data';
+import type {
+  HeatCell,
+  KpiCard as KpiCardData,
+} from './AssetReliability.data';
 
 export function AssetReliability() {
+  const { key } = useQuarter();
   return (
     <PageScaffold
       title="Asset Reliability & Predictive Maintenance"
       subtitle="Failure-mode detection and remaining useful life across rotating + fixed equipment."
     >
-      <div className="space-y-5">
-        <KpiStrip />
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="lg:col-span-1">
-            <CriticalityMatrix />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-5"
+        >
+          <KpiStrip />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            <div className="lg:col-span-1">
+              <CriticalityMatrix />
+            </div>
+            <div className="lg:col-span-2">
+              <HealthHeatmap />
+            </div>
           </div>
-          <div className="lg:col-span-2">
-            <HealthHeatmap />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            <div className="lg:col-span-1">
+              <RulDistribution />
+            </div>
+            <div className="lg:col-span-2">
+              <VibrationPanel />
+            </div>
           </div>
-        </div>
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="lg:col-span-1">
-            <RulDistribution />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <PfCurve />
+            </div>
+            <div className="lg:col-span-1">
+              <FailurePareto />
+            </div>
           </div>
-          <div className="lg:col-span-2">
-            <VibrationPanel />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <PfCurve />
-          </div>
-          <div className="lg:col-span-1">
-            <FailurePareto />
-          </div>
-        </div>
-        <AtRiskTable />
-        <MaintenanceGantt />
-      </div>
+          <AtRiskTable />
+          <MaintenanceGantt />
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }
@@ -84,6 +97,8 @@ export function AssetReliability() {
 // KPI strip
 // ---------------------------------------------------------------------------
 function KpiStrip() {
+  const { seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(0xa55e7)), [seedFor]);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {kpis.map((k) => (
@@ -204,6 +219,8 @@ function SectionHeader({
 // Criticality matrix
 // ---------------------------------------------------------------------------
 function CriticalityMatrix() {
+  const { seedFor } = useQuarter();
+  const critMatrix = useMemo(() => buildCritMatrix(seedFor(0xa55e8)), [seedFor]);
   const [hover, setHover] = useState<string | null>(null);
   const W = 360;
   const H = 360;
@@ -319,6 +336,11 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 // Equipment health heatmap
 // ---------------------------------------------------------------------------
 function HealthHeatmap() {
+  const { seedFor } = useQuarter();
+  const healthHeatmap = useMemo(
+    () => buildHealthHeatmap(seedFor(0xa55e9)),
+    [seedFor],
+  );
   const [hover, setHover] = useState<{ unit: string; klass: string } | null>(null);
   const cell = hover
     ? healthHeatmap.find((c) => c.unit === hover.unit && c.klass === hover.klass)
@@ -360,6 +382,7 @@ function HealthHeatmap() {
           <FragmentRow
             key={u}
             unit={u}
+            cells={healthHeatmap}
             onEnter={(klass) => setHover({ unit: u, klass })}
             onLeave={() => setHover(null)}
             isHovered={(klass) => hover?.unit === u && hover.klass === klass}
@@ -401,11 +424,13 @@ function HealthHeatmap() {
 
 function FragmentRow({
   unit,
+  cells,
   onEnter,
   onLeave,
   isHovered,
 }: {
   unit: string;
+  cells: HeatCell[];
   onEnter: (klass: string) => void;
   onLeave: () => void;
   isHovered: (klass: string) => boolean;
@@ -414,7 +439,7 @@ function FragmentRow({
     <>
       <div className="flex items-center pr-2 text-[11px] font-medium text-slate-300">{unit}</div>
       {heatmapClasses.map((klass) => {
-        const cell = healthHeatmap.find((c) => c.unit === unit && c.klass === klass)!;
+        const cell = cells.find((c) => c.unit === unit && c.klass === klass)!;
         const color = healthColor(cell.health);
         const hovered = isHovered(klass);
         return (
@@ -442,6 +467,8 @@ function FragmentRow({
 // RUL distribution histogram
 // ---------------------------------------------------------------------------
 function RulDistribution() {
+  const { seedFor } = useQuarter();
+  const rulBins = useMemo(() => buildRulBins(seedFor(0xa55ea)), [seedFor]);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const W = 420;
   const H = 240;
@@ -634,6 +661,11 @@ function VibrationPanel() {
 }
 
 function VibTrend() {
+  const { seedFor } = useQuarter();
+  const { vibTrend, trendBreakIdx } = useMemo(
+    () => buildVibTrend(seedFor(0xa55eb)),
+    [seedFor],
+  );
   const [hover, setHover] = useState<number | null>(null);
   const W = 600;
   const H = 220;
@@ -800,6 +832,8 @@ function VibTrend() {
 }
 
 function FftPreview() {
+  const { seedFor } = useQuarter();
+  const fftSpec = useMemo(() => buildFftSpec(seedFor(0xa55ec)), [seedFor]);
   const W = 360;
   const H = 220;
   const pad = { l: 24, r: 8, t: 14, b: 24 };
@@ -1060,6 +1094,11 @@ function PfCurve() {
 // Failure-mode Pareto
 // ---------------------------------------------------------------------------
 function FailurePareto() {
+  const { seedFor } = useQuarter();
+  const failureModes = useMemo(
+    () => buildFailureModes(seedFor(0xa55ed)),
+    [seedFor],
+  );
   const [hover, setHover] = useState<number | null>(null);
   const W = 360;
   const max = Math.max(...failureModes.map((f) => f.costMm));
@@ -1182,6 +1221,11 @@ function FailurePareto() {
 // Top-10 at-risk assets table
 // ---------------------------------------------------------------------------
 function AtRiskTable() {
+  const { seedFor } = useQuarter();
+  const { atRisk } = useMemo(
+    () => buildAtRisk(seedFor(0xa55ee)),
+    [seedFor],
+  );
   const [selected, setSelected] = useState<string | null>(atRisk[0].id);
   const totalImpact = atRisk.reduce((a, x) => a + x.impactMm, 0);
   return (
@@ -1278,6 +1322,11 @@ function RiskBar({ score, color }: { score: number; color: string }) {
 // Maintenance window optimizer (Gantt)
 // ---------------------------------------------------------------------------
 function MaintenanceGantt() {
+  const { seedFor } = useQuarter();
+  const { maintWindows } = useMemo(
+    () => buildAtRisk(seedFor(0xa55ee)),
+    [seedFor],
+  );
   const days = 90;
   const [hover, setHover] = useState<string | null>(null);
 
@@ -1287,7 +1336,7 @@ function MaintenanceGantt() {
     ).length;
     const high = maintWindows.filter((w) => w.priority === 'high').length;
     return { movedEarlier, high };
-  }, []);
+  }, [maintWindows]);
 
   return (
     <div className="panel p-4">

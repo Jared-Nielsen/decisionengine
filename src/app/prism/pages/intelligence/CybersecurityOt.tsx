@@ -11,21 +11,23 @@ import {
   Target,
   Workflow,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
   anomalyCategories,
-  anomalySeries,
+  buildAnomalySeries,
+  buildCritMatrix,
+  buildIocFunnel,
+  buildKpis,
+  buildThreatHeatmap,
   critColor,
-  critMatrix,
   heatColor,
-  iocFunnel,
-  kpis,
   mitreTechniques,
   overallReadiness,
   purdueAnomalies,
   purdueLevels,
   readiness,
-  threatHeatmap,
   threatZones,
   toneBgClass,
   toneTextClass,
@@ -42,38 +44,48 @@ import {
 // Page
 // ---------------------------------------------------------------------------
 export function CybersecurityOt() {
+  const { key } = useQuarter();
   return (
     <PageScaffold
       title="Cybersecurity & OT Resilience Monitoring"
       subtitle="OT/IT boundary posture, anomaly detection, and incident readiness."
     >
-      <div className="space-y-6">
-        <KpiStrip />
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div className="xl:col-span-5">
-            <PurduePanel />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-6"
+        >
+          <KpiStrip />
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <div className="xl:col-span-5">
+              <PurduePanel />
+            </div>
+            <div className="xl:col-span-7">
+              <AnomalyTimeSeriesPanel />
+            </div>
           </div>
-          <div className="xl:col-span-7">
-            <AnomalyTimeSeriesPanel />
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <div className="xl:col-span-7">
+              <ThreatHeatmapPanel />
+            </div>
+            <div className="xl:col-span-5">
+              <FunnelPanel />
+            </div>
           </div>
-        </div>
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div className="xl:col-span-7">
-            <ThreatHeatmapPanel />
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <div className="xl:col-span-7">
+              <CritMatrixPanel />
+            </div>
+            <div className="xl:col-span-5">
+              <ReadinessPanel />
+            </div>
           </div>
-          <div className="xl:col-span-5">
-            <FunnelPanel />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div className="xl:col-span-7">
-            <CritMatrixPanel />
-          </div>
-          <div className="xl:col-span-5">
-            <ReadinessPanel />
-          </div>
-        </div>
-      </div>
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }
@@ -114,6 +126,8 @@ function Panel({
 // KPI strip
 // ---------------------------------------------------------------------------
 function KpiStrip() {
+  const { seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(0xc7be12)), [seedFor]);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {kpis.map((k) => (
@@ -447,6 +461,11 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 // Anomaly time-series (stacked area)
 // ---------------------------------------------------------------------------
 function AnomalyTimeSeriesPanel() {
+  const { seedFor } = useQuarter();
+  const anomalySeries = useMemo(
+    () => buildAnomalySeries(seedFor(0xc7be13)),
+    [seedFor],
+  );
   const W = 720;
   const H = 240;
   const padL = 38;
@@ -573,6 +592,11 @@ function AnomalyTimeSeriesPanel() {
 // Threat heatmap
 // ---------------------------------------------------------------------------
 function ThreatHeatmapPanel() {
+  const { seedFor } = useQuarter();
+  const threatHeatmap = useMemo(
+    () => buildThreatHeatmap(seedFor(0xc7be14)),
+    [seedFor],
+  );
   const [hover, setHover] = useState<{ zone: string; tech: string; score: number; hits: number } | null>(null);
   const cellW = 56;
   const cellH = 38;
@@ -710,9 +734,10 @@ function ThreatHeatmapPanel() {
 // IoC funnel
 // ---------------------------------------------------------------------------
 function FunnelPanel() {
+  const { seedFor } = useQuarter();
+  const stages = useMemo(() => buildIocFunnel(seedFor(0xc7be15)), [seedFor]);
   const W = 460;
   const H = 250;
-  const stages = iocFunnel;
   const max = stages[0].count;
   const sliceH = (H - 20) / stages.length;
   const conv = (s: FunnelStage, i: number) =>
@@ -805,6 +830,8 @@ function FunnelPanel() {
 // Asset criticality matrix
 // ---------------------------------------------------------------------------
 function CritMatrixPanel() {
+  const { seedFor } = useQuarter();
+  const critMatrix = useMemo(() => buildCritMatrix(seedFor(0xc7be16)), [seedFor]);
   const cellSize = 64;
   const padL = 64;
   const padT = 22;

@@ -417,3 +417,99 @@ export function toneBgClass(t: 'ok' | 'warn' | 'danger' | 'neutral'): string {
   if (t === 'danger') return 'bg-danger/10 border-danger/30';
   return 'bg-ink-800/40 border-ink-700';
 }
+
+// ---------------------------------------------------------------------------
+// Seedable builders
+// ---------------------------------------------------------------------------
+export function buildKpis(seed?: number): KpiCard[] {
+  if (seed === undefined) return kpis;
+  const r = mulberry32(seed);
+  const sp = (base: number, vol: number, drift: number) => {
+    const out: number[] = [];
+    let v = base;
+    for (let i = 0; i < 24; i += 1) {
+      v += (r() - 0.5) * vol + drift;
+      out.push(v);
+    }
+    return out;
+  };
+  return [
+    { id: 'zoneTrust', label: 'Zone Trust Score', value: '92.4', unit: '/ 100', delta: 1.8, tone: 'ok', spark: sp(89, 0.6, 0.15), hint: 'IEC 62443 weighted' },
+    { id: 'iocs', label: 'IoCs / 24h', value: '37', delta: 12.4, tone: 'warn', spark: sp(28, 2.4, 0.4), hint: 'CISA + ISAC feeds' },
+    { id: 'dwell', label: 'Mean Dwell Time', value: '11.3', unit: 'h', delta: -22.0, tone: 'ok', spark: sp(16, 0.9, -0.2), hint: 'detect → contain' },
+    { id: 'redteam', label: 'Last Red-Team Drill', value: '23', unit: 'd ago', delta: 0, tone: 'ok', spark: sp(20, 0.3, 0.1), hint: 'quarterly cadence' },
+    { id: 'critPosture', label: 'Critical Assets in Posture', value: '94.0', unit: '%', delta: -0.8, tone: 'warn', spark: sp(95, 0.4, -0.05), hint: 'PRISM gating' },
+    { id: 'patched', label: 'Patched Within SLA', value: '88.2', unit: '%', delta: 3.1, tone: 'warn', spark: sp(85, 0.5, 0.12), hint: 'critical CVEs' },
+  ];
+}
+
+export function buildAnomalySeries(seed?: number): AnomalyPoint[] {
+  if (seed === undefined) return anomalySeries;
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return days.map((day, i) => {
+    const surge = i === 4 ? 1.7 : i === 5 ? 1.25 : 1;
+    return {
+      day,
+      auth: Math.round(btw(6, 18) * surge),
+      network: Math.round(btw(8, 26) * surge),
+      command: Math.round(btw(2, 10) * surge),
+      file: Math.round(btw(3, 14) * surge),
+    };
+  });
+}
+
+export function buildThreatHeatmap(seed?: number): ThreatCell[] {
+  if (seed === undefined) return threatHeatmap;
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  return threatZones.flatMap((zone, zi) =>
+    mitreTechniques.map((t, ti) => {
+      const zoneBias = zi === 1 ? 22 : zi === 3 ? 16 : 0;
+      const techBias = ti === 4 || ti === 6 ? 18 : ti === 0 ? 10 : 0;
+      const score = Math.max(2, Math.min(100, Math.round(btw(8, 42) + zoneBias + techBias)));
+      return {
+        zone,
+        technique: t.id,
+        score,
+        hits24h: Math.round((score / 100) * btw(2, 14)),
+      };
+    }),
+  );
+}
+
+export function buildIocFunnel(seed?: number): FunnelStage[] {
+  if (seed === undefined) return iocFunnel;
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  const ingested = Math.round(btw(520, 740));
+  const triaged = Math.round(ingested * btw(0.62, 0.74));
+  const investigated = Math.round(triaged * btw(0.34, 0.46));
+  const contained = Math.round(investigated * btw(0.55, 0.7));
+  const remediated = Math.round(contained * btw(0.78, 0.92));
+  return [
+    { id: 'ingested', label: 'Alerts ingested', count: ingested, tone: 'neutral' },
+    { id: 'triaged', label: 'Triaged', count: triaged, tone: 'neutral' },
+    { id: 'investigated', label: 'Investigated', count: investigated, tone: 'warn' },
+    { id: 'contained', label: 'Contained', count: contained, tone: 'warn' },
+    { id: 'remediated', label: 'Remediated', count: remediated, tone: 'ok' },
+  ];
+}
+
+export function buildCritMatrix(seed?: number): CritCell[] {
+  if (seed === undefined) return critMatrix;
+  const r = mulberry32(seed);
+  const cells: CritCell[] = [];
+  for (let c = 5; c >= 1; c -= 1) {
+    for (let l = 1; l <= 5; l += 1) {
+      const score = l * c;
+      const peak = 6 - Math.abs(score - 6) * 0.55;
+      const count = Math.max(0, Math.round(peak + (r() - 0.4) * 7));
+      const level: CritCell['level'] =
+        score >= 20 ? 'crit' : score >= 13 ? 'high' : score >= 7 ? 'med' : 'low';
+      cells.push({ l, c, count, level });
+    }
+  }
+  return cells;
+}

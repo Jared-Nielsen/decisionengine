@@ -2,15 +2,27 @@ import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useIsPopout, usePopout } from './usePopout';
 import { PopoutChrome } from './PopoutChrome';
+import { QuarterSelector } from './quarter/QuarterSelector';
 
 interface PageScaffoldProps {
   title: string;
   subtitle?: string;
   highlight?: boolean;
+  /**
+   * When true (default), render the Q1-Q4 selector to the left of the
+   * Pop-out button. Pages without time-bounded data can opt out.
+   */
+  showQuarterSelector?: boolean;
   children?: ReactNode;
 }
 
-export function PageScaffold({ title, subtitle, highlight, children }: PageScaffoldProps) {
+export function PageScaffold({
+  title,
+  subtitle,
+  highlight,
+  showQuarterSelector = true,
+  children,
+}: PageScaffoldProps) {
   const isPopout = useIsPopout();
   const popOut = usePopout();
 
@@ -19,7 +31,7 @@ export function PageScaffold({ title, subtitle, highlight, children }: PageScaff
       {isPopout && <PopoutChrome title={title} />}
       {!isPopout && (
         <div className="flex items-start justify-between gap-4 border-b border-ink-800 px-6 py-5">
-          <div>
+          <div className="min-w-0 flex-shrink">
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-semibold tracking-tight text-white">{title}</h1>
               {highlight && (
@@ -30,15 +42,20 @@ export function PageScaffold({ title, subtitle, highlight, children }: PageScaff
             </div>
             {subtitle && <p className="mt-1 text-sm text-slate-400">{subtitle}</p>}
           </div>
-          <button
-            type="button"
-            onClick={popOut}
-            className="inline-flex items-center gap-1.5 rounded-md border border-ink-600 bg-ink-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-amber-400/40 hover:text-amber-200"
-            title="Open this view in a new window for a second monitor"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            Pop out
-          </button>
+          {/* Right cluster — quarter selector + pop-out, sized up to half the
+              page width on lens pages so the selector breathes. */}
+          <div className="flex w-full max-w-[50%] flex-shrink-0 items-center justify-end gap-2">
+            {showQuarterSelector && <QuarterSelector />}
+            <button
+              type="button"
+              onClick={popOut}
+              className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-md border border-ink-600 bg-ink-900/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-amber-400/40 hover:text-amber-200"
+              title="Open this view in a new window for a second monitor"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Pop out
+            </button>
+          </div>
         </div>
       )}
       <div className="flex-1 overflow-auto p-6">
