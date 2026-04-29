@@ -408,3 +408,96 @@ export function macColor(mac: number): string {
   if (mac < 220) return '#f97316';
   return '#ef4444';
 }
+
+// ---------------------------------------------------------------------------
+// Seedable builders
+// ---------------------------------------------------------------------------
+export function buildKpis(seed?: number): KpiCard[] {
+  if (seed === undefined) return kpis;
+  const r = mulberry32(seed);
+  const sp = (base: number, vol: number, drift: number, n = 28) => {
+    const out: number[] = [];
+    let v = base;
+    for (let i = 0; i < n; i += 1) {
+      v += (r() - 0.5) * vol + drift;
+      out.push(v);
+    }
+    return out;
+  };
+  return [
+    { id: 'scope1', label: 'Scope 1 emissions', value: '2.84', unit: 'MtCO2e/yr', delta: -3.2, tone: 'ok', spark: sp(3.05, 0.04, -0.008), hint: 'rolling 12-mo' },
+    { id: 'scope2', label: 'Scope 2 emissions', value: '0.61', unit: 'MtCO2e/yr', delta: -8.4, tone: 'ok', spark: sp(0.78, 0.02, -0.006), hint: 'grid + steam' },
+    { id: 'target', label: '2030 target progress', value: '42', unit: '%', delta: 6.1, tone: 'ok', spark: sp(28, 0.6, 0.5), hint: '−40% vs 2019 baseline' },
+    { id: 'mac', label: 'Avg abatement spend', value: '$78', unit: '/tCO2', delta: -2.4, tone: 'ok', spark: sp(86, 1.8, -0.3), hint: 'sanctioned portfolio' },
+    { id: 'flight', label: 'Projects in flight', value: '11', unit: 'sanctioned', delta: 22.0, tone: 'ok', spark: sp(7, 0.6, 0.15), hint: '$1.6B committed' },
+    { id: 'residual', label: 'Residual emissions @2050', value: '0.74', unit: 'MtCO2e', delta: -1.9, tone: 'warn', spark: sp(1.0, 0.02, -0.01), hint: 'requires offsets' },
+  ];
+}
+
+export interface MaccBuild {
+  projects: MaccProject[];
+  bars: MaccBar[];
+  totals: { abatement: number; capexMm: number; weightedMac: number };
+}
+
+export function buildMacc(seed?: number): MaccBuild {
+  if (seed === undefined) {
+    return { projects: maccProjects, bars: maccBars, totals: maccTotals };
+  }
+  const r = mulberry32(seed);
+  const btw = (a: number, b: number) => a + r() * (b - a);
+  const projects: MaccProject[] = projectSeed
+    .map((p) => {
+      const npvMm = +(((-p.mac * p.abatement * 25) - p.capexMm * 0.45 + (p.lever === 'efficiency' ? 80 : 0)) + btw(-30, 110)).toFixed(1);
+      const eirr = +btw(6, 18).toFixed(1);
+      const year = 2025 + Math.floor(r() * 6);
+      const month = 1 + Math.floor(r() * 12);
+      const fid = `${year}-${String(month).padStart(2, '0')}`;
+      return { ...p, npvMm, eirr, fid };
+    })
+    .sort((a, b) => a.mac - b.mac);
+  let cursor = 0;
+  const bars: MaccBar[] = projects.map((p) => {
+    const xStart = cursor;
+    cursor += p.abatement;
+    return { ...p, xStart, xEnd: cursor };
+  });
+  const totals = {
+    abatement: +bars[bars.length - 1].xEnd.toFixed(2),
+    capexMm: +projects.reduce((s, p) => s + p.capexMm, 0).toFixed(0),
+    weightedMac: +(
+      projects.reduce((s, p) => s + p.mac * p.abatement, 0) /
+      projects.reduce((s, p) => s + p.abatement, 0)
+    ).toFixed(1),
+  };
+  return { projects, bars, totals };
+}
+
+export function buildTrajectory(seed?: number): TrajectoryPoint[] {
+  if (seed === undefined) return trajectory;
+  const r = mulberry32(seed);
+  const out: TrajectoryPoint[] = [];
+  const start = 2020;
+  const end = 2050;
+  const baseline = 4.1;
+  for (let y = start; y <= end; y += 1) {
+    const t = (y - start) / (end - start);
+    const bau = baseline + (r() - 0.5) * 0.04 + t * 0.4;
+    const sbtLine = baseline - t * (baseline - 0.4);
+    const baseDecay = 1 - Math.pow(1 - t, 1.5);
+    const base = baseline - baseDecay * (baseline - 1.2) + (r() - 0.5) * 0.06;
+    const accelDecay = 1 - Math.pow(1 - t, 0.85);
+    const accel = baseline - accelDecay * (baseline - 0.55) + (r() - 0.5) * 0.05;
+    const band = 0.18 + t * 0.55;
+    out.push({
+      year: y,
+      bau: +bau.toFixed(3),
+      base: +base.toFixed(3),
+      accel: +accel.toFixed(3),
+      sbtLine: +sbtLine.toFixed(3),
+      baseHi: +(base + band).toFixed(3),
+      baseLo: +Math.max(0.2, base - band).toFixed(3),
+    });
+  }
+  return out;
+}

@@ -13,19 +13,19 @@ import {
   Droplets,
   Flame,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
+import { useQuarter } from '../../quarter/QuarterContext';
 import {
-  kpis,
-  maccBars,
-  maccProjects,
-  maccTotals,
+  buildKpis,
+  buildMacc,
+  buildTrajectory,
   leverColors,
   leverLabel,
   radarAxes,
   radarPathways,
   sankeyNodes,
   sankeyLinks,
-  trajectory,
   tornado,
   statusColor,
   statusLabel,
@@ -42,28 +42,38 @@ import {
 // Top-level page
 // ---------------------------------------------------------------------------
 export function Decarbonization() {
+  const { key } = useQuarter();
   return (
     <PageScaffold
       title="Decarbonization & Transition Simulator"
       subtitle="CCS, hydrogen, biofeed, and electrification pathways under uncertainty."
     >
-      <div className="space-y-4">
-        <KpiStrip />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <MaccCurve />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
+          className="space-y-4"
+        >
+          <KpiStrip />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <MaccCurve />
+            </div>
+            <PathwayRadar />
           </div>
-          <PathwayRadar />
-        </div>
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <EmissionsSankey />
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className="xl:col-span-2">
+              <EmissionsSankey />
+            </div>
+            <CO2Trajectory />
           </div>
-          <CO2Trajectory />
-        </div>
-        <ProjectTable />
-        <SensitivityTornado />
-      </div>
+          <ProjectTable />
+          <SensitivityTornado />
+        </motion.div>
+      </AnimatePresence>
     </PageScaffold>
   );
 }
@@ -72,6 +82,8 @@ export function Decarbonization() {
 // Section: KPI strip
 // ---------------------------------------------------------------------------
 function KpiStrip() {
+  const { seedFor } = useQuarter();
+  const kpis = useMemo(() => buildKpis(seedFor(0xdeca7b)), [seedFor]);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {kpis.map((k) => (
@@ -155,6 +167,11 @@ function Sparkline({ data, tone }: { data: number[]; tone: KpiCard['tone'] }) {
 // Section: MACC
 // ---------------------------------------------------------------------------
 function MaccCurve() {
+  const { seedFor } = useQuarter();
+  const { bars: maccBars, totals: maccTotals } = useMemo(
+    () => buildMacc(seedFor(0xdeca7c)),
+    [seedFor],
+  );
   const [hover, setHover] = useState<MaccBar | null>(null);
   const W = 1100;
   const H = 360;
@@ -598,6 +615,11 @@ function EmissionsSankey() {
 // Section: CO2e trajectory
 // ---------------------------------------------------------------------------
 function CO2Trajectory() {
+  const { seedFor } = useQuarter();
+  const trajectory = useMemo(
+    () => buildTrajectory(seedFor(0xdeca7d)),
+    [seedFor],
+  );
   const W = 520;
   const H = 360;
   const padL = 40;
@@ -722,6 +744,11 @@ function LegendSwatch({ color, label, dashed }: { color: string; label: string; 
 // Section: Project portfolio table
 // ---------------------------------------------------------------------------
 function ProjectTable() {
+  const { seedFor } = useQuarter();
+  const { projects: maccProjects } = useMemo(
+    () => buildMacc(seedFor(0xdeca7c)),
+    [seedFor],
+  );
   type SortKey = 'name' | 'lever' | 'abatement' | 'capexMm' | 'mac' | 'npvMm' | 'eirr' | 'fid' | 'status';
   const [sortKey, setSortKey] = useState<SortKey>('mac');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -734,7 +761,7 @@ function ProjectTable() {
       if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * sign;
       return String(av).localeCompare(String(bv)) * sign;
     });
-  }, [sortKey, sortDir]);
+  }, [sortKey, sortDir, maccProjects]);
 
   const click = (k: SortKey) => {
     if (sortKey === k) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
