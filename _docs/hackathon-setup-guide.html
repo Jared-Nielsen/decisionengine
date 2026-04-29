@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>2026 Hackathon — PC Setup Guide</title>
+  <style>
+    body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; max-width: 800px; margin: 40px auto; color: #1a1a1a; line-height: 1.6; }
+    h1 { font-size: 22pt; color: #1F3864; border-bottom: 3px solid #1F3864; padding-bottom: 8px; }
+    h2 { font-size: 15pt; color: #1F3864; border-bottom: 1px solid #c8d8ea; padding-bottom: 4px; margin-top: 36px; }
+    h3 { font-size: 12pt; color: #2E5FA3; margin-top: 22px; margin-bottom: 4px; }
+    p { margin: 6px 0 10px; }
+    code { font-family: Consolas, "Courier New", monospace; background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 10pt; }
+    pre { font-family: Consolas, "Courier New", monospace; background: #f0f0f0; border-left: 4px solid #2E5FA3; padding: 10px 14px; margin: 8px 0 14px; font-size: 10pt; white-space: pre-wrap; }
+    .step { background: #fff; border: 1px solid #d0dde8; border-radius: 6px; padding: 14px 18px; margin-bottom: 18px; }
+    .step-num { display: inline-block; background: #1F3864; color: white; border-radius: 50%; width: 28px; height: 28px; line-height: 28px; text-align: center; font-weight: bold; font-size: 11pt; margin-right: 8px; }
+    .step-title { font-weight: bold; font-size: 12pt; color: #1F3864; }
+    .verify { background: #e8f4fd; border-left: 4px solid #2E5FA3; padding: 8px 12px; margin-top: 10px; font-size: 10pt; }
+    .warn { background: #fff8e1; border-left: 4px solid #f9a825; padding: 8px 12px; margin: 10px 0; font-size: 10pt; }
+    .danger { background: #fdecea; border-left: 4px solid #c62828; padding: 8px 12px; margin: 10px 0; font-size: 10pt; }
+    .ok { background: #e8f5e9; border-left: 4px solid #2e7d32; padding: 8px 12px; margin: 10px 0; font-size: 10pt; }
+    .optional { display: inline-block; background: #7b7b7b; color: white; font-size: 8pt; padding: 1px 6px; border-radius: 3px; margin-left: 6px; vertical-align: middle; }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 10pt; }
+    th { background: #1F3864; color: white; padding: 7px 10px; text-align: left; }
+    td { border: 1px solid #c8d8ea; padding: 6px 10px; vertical-align: top; }
+    tr:nth-child(even) td { background: #f5f8fb; }
+    ol li, ul li { margin-bottom: 5px; }
+    hr { border: none; border-top: 1px solid #ddd; margin: 28px 0; }
+    .tag-required { color: #c62828; font-weight: bold; font-size: 9pt; }
+    .tag-optional { color: #7b7b7b; font-size: 9pt; }
+    @media print { .step { page-break-inside: avoid; } }
+  </style>
+</head>
+<body>
+
+<h1>2026 Hackathon — PC Setup Guide</h1>
+<p><em>Follow these steps top-to-bottom on any Windows PC. Every step includes a verification command so you know it worked. Total time: ~90 minutes with good internet (budget 2 hours).</em></p>
+
+<div class="warn"><strong>Do this the day before the hackathon, not Monday morning.</strong> The first WSL Ubuntu boot downloads ~1 GB. Do not show up on Monday expecting to install on-site.</div>
+
+<hr/>
+
+<h2>Part 1 — Azure VM Access</h2>
+<p>You will receive a welcome email with your unique credentials. Keep it handy. These credentials are personal — do not share them.</p>
+
+<table>
+  <tr><th>Item</th><th>Where to find it</th></tr>
+  <tr><td>Azure username</td><td>Welcome email — format: <code>XXXX-hackspr-XXXX@devmpc.com</code></td></tr>
+  <tr><td>Azure password</td><td>Welcome email (temporary — you will change it in Step A3)</td></tr>
+  <tr><td>VM username</td><td>Welcome email — your employee code (e.g. <code>q3g8</code>)</td></tr>
+  <tr><td>VM password</td><td>Stored in Azure Key Vault — retrieved in Step A4</td></tr>
+</table>
+
+<div class="step">
+  <span class="step-num">A1</span> <span class="step-title">Log in to Azure Portal</span>
+  <ol>
+    <li>Open a browser and go to <strong>portal.azure.com</strong></li>
+    <li>Sign in with your Azure username and the temporary password from your welcome email.</li>
+  </ol>
+</div>
+
+<div class="step">
+  <span class="step-num">A2</span> <span class="step-title">Change your password</span>
+  <p>Azure will prompt you to change your password on first login. Do so immediately.</p>
+</div>
+
+<div class="step">
+  <span class="step-num">A3</span> <span class="step-title">Retrieve your VM password from Key Vault</span>
+  <ol>
+    <li>In the Azure Portal search bar, type <strong>Key Vault</strong> and click it.</li>
+    <li>Click your uniquely named Key Vault (it matches your username prefix).</li>
+    <li>On the left menu, click <strong>Objects</strong> → <strong>Secrets</strong>.</li>
+    <li>Click your named secret, then click the version number under "Current Version".</li>
+    <li>Click <strong>Show Secret Value</strong>. This is your VM password — copy it somewhere safe.</li>
+  </ol>
+</div>
+
+<div class="step">
+  <span class="step-num">A4</span> <span class="step-title">Connect to your VM via Bastion</span>
+  <ol>
+    <li>In the Azure Portal, go to <strong>Virtual Machines</strong>.</li>
+    <li>Click your VM, then click <strong>Connect → Connect with Bastion</strong>.</li>
+    <li>Username: your VM username (employee code — <em>not</em> the long email address).</li>
+    <li>Password: the secret you copied from Key Vault.</li>
+    <li>Click <strong>Connect</strong>. You are in.</li>
+  </ol>
+  <div class="danger"><strong>Do NOT implement any code on the VM before the hackathon starts.</strong> Committing anything other than a blank README to your repo will disqualify the team. The VM connection test is just to confirm access.</div>
+</div>
+
+<hr/>
+
+<h2>Part 2 — Laptop Setup (install in this exact order)</h2>
+
+<div class="step">
+  <span class="step-num">1</span> <span class="step-title">Windows Updates</span>
+  <p>WSL2 requires Windows 10 version 21H2 or later (any Windows 11 build is fine). Install all pending updates before continuing.</p>
+  <ol>
+    <li>Press <strong>Windows key → Settings → Windows Update</strong>.</li>
+    <li>Click <strong>Check for updates</strong>. Install everything and reboot.</li>
+    <li>Repeat until no more updates are pending.</li>
+  </ol>
+  <div class="verify">✔ Verify: Press <strong>Win + R</strong>, type <code>winver</code>, press Enter. Confirm build is Windows 10 ≥ 21H2 or any Windows 11.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">2</span> <span class="step-title">WSL2 + Ubuntu (Linux environment)</span>
+  <p>This is the foundation. Everything else in this guide runs inside WSL (Windows Subsystem for Linux). Think of it as a full Linux computer living inside your Windows PC.</p>
+  <ol>
+    <li>Press <strong>Windows key</strong>, search for <strong>PowerShell</strong>, right-click it, and choose <strong>"Run as Administrator"</strong>.</li>
+    <li>Paste this command and press Enter:</li>
+  </ol>
+  <pre>wsl --install -d Ubuntu</pre>
+  <ol start="3">
+    <li>When prompted, <strong>reboot your PC</strong>.</li>
+    <li>After reboot, Ubuntu will open automatically and ask you to create a UNIX username and password. <strong>Pick something simple and memorable</strong> — this is your Linux account, separate from your Windows login.</li>
+  </ol>
+  <div class="warn">The first launch downloads ~1 GB. This is the step that takes the most time. Start it early.</div>
+  <div class="verify">✔ Verify: Open PowerShell and run: <code>wsl -l -v</code> — you should see Ubuntu listed with STATE "Running" and VERSION 2.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">3</span> <span class="step-title">Windows Terminal</span>
+  <p>A much better terminal than the default Command Prompt. It lets you run WSL, PowerShell, and regular command prompt in tabs side by side.</p>
+  <ol>
+    <li>Open the <strong>Microsoft Store</strong> (search "Microsoft Store" in the Start menu).</li>
+    <li>Search for <strong>Windows Terminal</strong> and click <strong>Install</strong>.</li>
+  </ol>
+  <div class="verify">✔ Verify: Launch Windows Terminal. Click the <strong>˅</strong> (down arrow) next to the + tab button — "Ubuntu" should appear in the dropdown. Click it to open a WSL session.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">4</span> <span class="step-title">Git for Windows (Windows-side)</span>
+  <p>Allows Windows tools like VS Code to talk to Git repositories even when files live inside WSL.</p>
+  <ol>
+    <li>Go to <strong>https://git-scm.com/download/win</strong> in your browser.</li>
+    <li>Download the installer and run it with all default options.</li>
+  </ol>
+  <div class="verify">✔ Verify: Open PowerShell and run: <code>git --version</code> — should print a version number.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">5</span> <span class="step-title">Git inside WSL Ubuntu (Linux-side)</span>
+  <p>This is the Git that the actual project commands will use. Open Windows Terminal → Ubuntu tab and run the following commands one at a time:</p>
+  <pre>sudo apt update && sudo apt install -y git</pre>
+  <p>Then configure it with your name and email (use your work email):</p>
+  <pre>git config --global user.name "Your Full Name"
+git config --global user.email "you@marathon.com"</pre>
+  <div class="verify">✔ Verify: <code>git --version</code> inside WSL — should print a version number.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">6</span> <span class="step-title">VS Code (Visual Studio Code)</span>
+  <p>The code editor everyone on the team will use. It integrates directly with WSL.</p>
+  <ol>
+    <li>Go to <strong>https://code.visualstudio.com/</strong></li>
+    <li>Click <strong>Download for Windows</strong> and run the installer.</li>
+    <li><strong>Important:</strong> During installation, check the box that says <strong>"Add to PATH"</strong>.</li>
+  </ol>
+  <div class="verify">✔ Verify: Open PowerShell and run: <code>code --version</code> — should print a version number.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">7</span> <span class="step-title">VS Code — WSL Extension</span>
+  <p>This extension lets VS Code edit files that live inside WSL. Without it, editing is slow and unreliable.</p>
+  <ol>
+    <li>Open VS Code.</li>
+    <li>Press <strong>Ctrl + Shift + X</strong> to open the Extensions panel.</li>
+    <li>Search for <strong>WSL</strong>.</li>
+    <li>Install the extension called <strong>"WSL" by Microsoft</strong> (it may also appear as "Remote – WSL").</li>
+  </ol>
+  <div class="verify">✔ Verify: Open Windows Terminal → Ubuntu tab, navigate to any folder, and type <code>code .</code> — VS Code should open attached to that WSL folder (you'll see "WSL: Ubuntu" in the bottom-left corner of VS Code).</div>
+</div>
+
+<div class="step">
+  <span class="step-num">8</span> <span class="step-title">Node.js 20 LTS (inside WSL)</span>
+  <p>The JavaScript runtime that powers the development server and all project tooling. We install it using <strong>nvm</strong> so you can easily switch Node versions later.</p>
+  <p><strong>Open Windows Terminal → Ubuntu tab</strong> and run these commands one at a time:</p>
+  <pre>curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash</pre>
+  <p>Now <strong>close the Ubuntu tab and open a new one</strong> (this reloads the shell so nvm is available), then run:</p>
+  <pre>nvm install 20
+nvm use 20
+nvm alias default 20</pre>
+  <div class="verify">✔ Verify: <code>node -v</code> should print <code>v20.x.x</code>. <code>npm -v</code> should print <code>10.x.x</code> or higher.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">9</span> <span class="step-title">Quality-of-life tools in WSL</span>
+  <p>Installs a set of small utilities (file viewer, JSON parser, etc.) used throughout the hackathon. Run in WSL Ubuntu:</p>
+  <pre>sudo apt install -y curl wget jq tree htop unzip build-essential</pre>
+  <div class="verify">✔ Verify: <code>jq --version</code> and <code>tree --version</code> both print version numbers.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">10</span> <span class="step-title">Azure DevOps / Git repo access</span>
+  <p>Your source code lives in Azure DevOps. Your coach will walk you through the exact clone URL on hackathon morning, as the team repo setup may vary.</p>
+  <p>In the meantime, confirm you can log in:</p>
+  <ol>
+    <li>Go to <strong>aex.dev.azure.com</strong> in your browser.</li>
+    <li>Log in with your Azure username and new password.</li>
+    <li>Confirm you can see the project repository.</li>
+  </ol>
+  <div class="warn">The exact SSH key or credential setup may vary by team. Your coach will guide you through this on Monday morning if needed.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">11</span> <span class="step-title">A modern browser with DevTools <span class="optional">RECOMMENDED</span></span>
+  <p>You already have Edge. Install Chrome as a backup for cross-browser testing.</p>
+  <ol>
+    <li>Go to <strong>https://www.google.com/chrome/</strong> and install it.</li>
+  </ol>
+  <div class="verify">✔ Verify: Press <strong>F12</strong> in either browser — the Developer Tools panel should open.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">12</span> <span class="step-title">Anthropic API Key <span class="optional">OPTIONAL — only if your app calls Claude</span></span>
+  <p>If your project will have an AI chatbot or use Claude for analysis, you need an API key.</p>
+  <ol>
+    <li>Go to <strong>console.anthropic.com</strong></li>
+    <li>Sign in or create an account.</li>
+    <li>Go to <strong>Settings → API Keys → Create Key</strong>.</li>
+    <li>Load $5–10 of credits (enough for the whole hackathon).</li>
+    <li>Copy and save the key somewhere secure. You will paste it into a <code>.env.local</code> file in your project as: <code>VITE_ANTHROPIC_API_KEY=sk-ant-...</code></li>
+  </ol>
+  <div class="danger"><strong>Never commit your API key to git.</strong> Always put it in <code>.env.local</code>, which is gitignored. If you accidentally commit it, the key must be revoked immediately.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">13</span> <span class="step-title">Claude Code CLI <span class="optional">OPTIONAL — strongly recommended for hackathon</span></span>
+  <p>This is the AI pair-coder that lives in your terminal. It can read, write, and run code in your repo. Massively speeds up the hackathon.</p>
+  <p>Run in WSL Ubuntu:</p>
+  <pre>npm install -g @anthropic-ai/claude-code</pre>
+  <p>Then in your project folder, type <code>claude</code> to start a session.</p>
+  <div class="verify">✔ Verify: <code>claude --version</code> prints a version number.</div>
+</div>
+
+<div class="step">
+  <span class="step-num">14</span> <span class="step-title">Docker Desktop <span class="optional">OPTIONAL — only if your project uses containers</span></span>
+  <p>Only needed if your project runs local databases or containerized services.</p>
+  <ol>
+    <li>Go to <strong>https://www.docker.com/products/docker-desktop/</strong> and install it.</li>
+    <li>Reboot after install.</li>
+    <li>Open Docker Desktop → <strong>Settings → Resources → WSL Integration</strong> → enable for Ubuntu.</li>
+  </ol>
+  <div class="verify">✔ Verify: In WSL: <code>docker run hello-world</code> — should print "Hello from Docker!"</div>
+</div>
+
+<hr/>
+
+<h2>Part 3 — Final Smoke Test</h2>
+<p>After completing all steps, run this end-to-end test to confirm your environment is fully working.</p>
+
+<div class="step">
+  <span class="step-num">✓</span> <span class="step-title">Clone and run the project</span>
+  <p>Open Windows Terminal → Ubuntu tab. Run:</p>
+  <pre>cd ~
+mkdir -p projects
+cd projects</pre>
+  <p>Your coach will give you the clone URL on Monday. Once you have it:</p>
+  <pre>git clone &lt;YOUR-REPO-URL&gt;
+cd &lt;repo-folder&gt;
+npm install
+npm run dev</pre>
+  <div class="ok">✔ <strong>Success:</strong> Your browser opens at <strong>http://localhost:5173</strong> and the app loads. Your environment is ready.</div>
+  <div class="warn">If <code>npm install</code> hangs on <code>csstype</code> or similar: Ctrl+C and retry with <code>npm install --legacy-peer-deps</code>.</div>
+</div>
+
+<hr/>
+
+<h2>Part 4 — Critical Gotchas (read before Monday)</h2>
+
+<table>
+  <tr><th>#</th><th>Rule</th><th>Why it matters</th></tr>
+  <tr>
+    <td>1</td>
+    <td><strong>Always work inside WSL — not through Windows Explorer.</strong> Open VS Code from the WSL terminal using <code>code .</code></td>
+    <td>Editing WSL files from Windows Explorer (<code>\\wsl$\Ubuntu\...</code>) breaks file-watching and hot reload.</td>
+  </tr>
+  <tr>
+    <td>2</td>
+    <td><strong>Clone repos into your WSL home directory</strong> (<code>~/projects/</code>), <strong>not into <code>/mnt/c/...</code></strong></td>
+    <td><code>npm install</code> is many times faster on the WSL filesystem than on a Windows-mounted drive.</td>
+  </tr>
+  <tr>
+    <td>3</td>
+    <td><strong>Environment variables for Vite must start with <code>VITE_</code></strong>, e.g. <code>VITE_ANTHROPIC_API_KEY=...</code></td>
+    <td>Variables without the prefix are invisible to browser code. This is a silent failure.</td>
+  </tr>
+  <tr>
+    <td>4</td>
+    <td><strong>Never commit your API key.</strong> Add <code>.env*.local</code> to <code>.gitignore</code> before your first <code>git add</code>.</td>
+    <td>Leaked API keys must be revoked immediately and can result in unexpected charges.</td>
+  </tr>
+  <tr>
+    <td>5</td>
+    <td><strong>Do not commit code to Azure DevOps before the hackathon starts.</strong> Only a blank README is allowed.</td>
+    <td>Committing code early disqualifies the entire team.</td>
+  </tr>
+  <tr>
+    <td>6</td>
+    <td><strong>The first WSL Ubuntu boot is slow</strong> — it downloads ~1 GB of Ubuntu.</td>
+    <td>Do not attempt this for the first time Monday morning at 8 AM.</td>
+  </tr>
+</table>
+
+<hr/>
+
+<h2>Part 5 — Recommended Install Order (Sunday Evening)</h2>
+<p>Follow this sequence to avoid dependency issues:</p>
+<ol>
+  <li><strong>Steps 1–3</strong> (Windows Updates → WSL2 → Windows Terminal) → <strong>Reboot</strong></li>
+  <li><strong>Steps 4–5</strong> (Git on Windows + Git in WSL)</li>
+  <li><strong>Steps 6–7</strong> (VS Code + WSL Extension)</li>
+  <li><strong>Step 8–9</strong> (Node.js via nvm + CLI tools)</li>
+  <li><strong>Step 10</strong> (Azure DevOps login check)</li>
+  <li><strong>Step 11</strong> (Chrome browser)</li>
+  <li><strong>Smoke test</strong> — clone a test repo and run <code>npm run dev</code></li>
+  <li><strong>Steps 12–13</strong> (Anthropic API key + Claude Code) — only if your project uses AI features</li>
+  <li><strong>Step 14</strong> (Docker) — only if your project uses containers</li>
+</ol>
+
+<div class="ok"><strong>Done?</strong> If localhost:5173 loads in Chrome after the smoke test, your environment is 100% ready. See you Monday.</div>
+
+</body>
+</html>
