@@ -37,7 +37,7 @@ export const LAYER_BY_TYPE: Record<FacilityType, LayerSpec> = Object.fromEntries
 ) as Record<FacilityType, LayerSpec>;
 
 export interface RegionPreset {
-  id: 'national' | Region;
+  id: string;
   label: string;
   /** Leaflet bounds: [[swLat, swLng], [neLat, neLng]] */
   bounds: [[number, number], [number, number]];
@@ -49,6 +49,7 @@ export const REGION_PRESETS: RegionPreset[] = [
   { id: 'gulf-coast',    label: 'Gulf Coast',       bounds: [[27.0, -98.5],  [32.5,  -88.0]] },
   { id: 'midwest',       label: 'Midwest',          bounds: [[36.5, -92.0],  [44.5,  -80.0]] },
   { id: 'mid-continent', label: 'Mid-Continent',    bounds: [[31.5, -104.5], [40.0,  -91.0]] },
+  { id: 'bakken',        label: 'Bakken / ND',      bounds: [[45.5, -105.0], [49.5,  -96.5]] },
   { id: 'west-coast',    label: 'West Coast',       bounds: [[32.5, -125.0], [49.0, -116.0]] },
   { id: 'northeast',     label: 'Northeast / Marcellus', bounds: [[37.5, -83.5], [42.5,  -74.5]] },
 ];
