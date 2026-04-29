@@ -9,23 +9,30 @@ import {
 
 interface CopilotContextValue {
   isOpen: boolean;
-  open(): void;
+  pendingPrompt: string | null;
+  open(prompt?: string): void;
   close(): void;
   toggle(): void;
+  clearPendingPrompt(): void;
 }
 
 const Ctx = createContext<CopilotContextValue | null>(null);
 
 export function CopilotProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
-  const open = useCallback(() => setIsOpen(true), []);
+  const open = useCallback((prompt?: string) => {
+    if (prompt) setPendingPrompt(prompt);
+    setIsOpen(true);
+  }, []);
   const close = useCallback(() => setIsOpen(false), []);
   const toggle = useCallback(() => setIsOpen((v) => !v), []);
+  const clearPendingPrompt = useCallback(() => setPendingPrompt(null), []);
 
   const value = useMemo<CopilotContextValue>(
-    () => ({ isOpen, open, close, toggle }),
-    [isOpen, open, close, toggle],
+    () => ({ isOpen, pendingPrompt, open, close, toggle, clearPendingPrompt }),
+    [isOpen, pendingPrompt, open, close, toggle, clearPendingPrompt],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

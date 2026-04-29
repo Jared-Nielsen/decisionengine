@@ -236,7 +236,7 @@ export function CommandBar({ onOpenLenses, lensesActive }: CommandBarProps) {
         {/* GenAI Copilot orb */}
         <button
           type="button"
-          onClick={openCopilot}
+          onClick={() => openCopilot()}
           aria-label="Open GenAI Copilot"
           title="GenAI Copilot"
           className={[

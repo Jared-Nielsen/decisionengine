@@ -36,7 +36,7 @@ const SLIDES: Slide[] = [
     accent: '#fbbf24',
     estSecs: 30,
     narration:
-      "PRISM is Marathon Petroleum's Enterprise Value Optimizer — bringing together stochastic optimization, real-time margin intelligence, and multi-site scheduling into a single, unified decision platform. Every planner, operator, and executive sees the same live data, runs against the same models, and receives the same ranked recommendations at the same moment. That coherence is what turns potential margin into realized margin, at every site, every shift.",
+      "PRISM is Marathon Petroleum's Enterprise Value Optimizer — bringing together stochastic optimization, real-time margin intelligence, and multi-site scheduling into a single, unified decision platform. Every planner, operator, and executive sees the same synthesized data, runs against the same models, and receives the same ranked recommendations at the same moment. That coherence is what turns potential margin into realized margin, at every site, every shift.",
   },
   {
     shortTitle: 'Mission Control',
@@ -47,7 +47,7 @@ const SLIDES: Slide[] = [
     accent: '#22d3ee',
     estSecs: 28,
     narration:
-      "Mission Control is PRISM's wall-ready operating room. Satellite imagery, live margin signals, and stochastic optimizer outputs fuse into one real-time picture — built for the control room and the boardroom alike. Every KPI, every active alert, every prescriptive action is visible at a glance, updated continuously, and traceable to source. This is the view that starts every morning briefing at every site.",
+      "Mission Control is PRISM's wall-ready operating room. Satellite imagery, synthesized margin signals, and stochastic optimizer outputs fuse into one integrated picture — built for the control room and the boardroom alike. Every KPI, every active alert, every prescriptive action is visible at a glance, fully traceable to source. This is the view that starts every morning briefing at every site.",
   },
   {
     shortTitle: 'Margin Intelligence',
@@ -69,7 +69,7 @@ const SLIDES: Slide[] = [
     accent: '#a78bfa',
     estSecs: 32,
     narration:
-      "The Stochastic Optimizer is PRISM's mathematical core: ten production-grade implementations spanning MILP, MINLP, Monte Carlo simulation, and reinforcement learning. The Two-Stage Crude Purchase engine shown here optimizes cargo nominations across fifty simultaneous scenarios — varying price, assay quality, and unit outage — with Conditional Value at Risk built in. These are not demonstrations. These are live optimization runs executing against real market and production data.",
+      "The Stochastic Optimizer is PRISM's mathematical core: ten production-grade implementations spanning MILP, MINLP, Monte Carlo simulation, and reinforcement learning. The Two-Stage Crude Purchase engine shown here optimizes cargo nominations across fifty simultaneous scenarios — varying price, assay quality, and unit outage — with Conditional Value at Risk built in. What you are seeing are live optimization runs against synthesized, representative refinery data — purpose-built to reflect real-world conditions without using proprietary production figures.",
   },
   {
     shortTitle: 'Digital Twin',
@@ -86,12 +86,12 @@ const SLIDES: Slide[] = [
     shortTitle: 'Data Foundation',
     title: 'Data Foundation',
     lens: 'Data Fabric',
-    subtitle: 'Live connections · PI · SAP · DRA · Logistics.',
+    subtitle: 'Synthesized data fabric · PI · SAP · DRA · Logistics.',
     url: '/prism/data-foundation?popout=1',
     accent: '#60a5fa',
     estSecs: 30,
     narration:
-      "Every PRISM decision traces directly to live source data — not mocked, not approximated. PI historian, SAP, DRA, and logistics and trading systems are all integrated through a unified data fabric with documented lineage, freshness indicators, and full source traceability. When PRISM reports a margin gap at a specific unit, that number traces back to the sensor reading that produced it — with a timestamp and a source record.",
+      "Every PRISM decision traces directly to its source — through a unified data fabric connecting PI historian, SAP, DRA, and logistics and trading systems. The data shown here is synthesized to represent real-world refinery conditions without using proprietary figures. The integration architecture, lineage tracking, and source traceability are fully production-ready — in a live deployment this fabric would connect directly to your systems, with freshness indicators and full audit trails on every value.",
   },
   {
     shortTitle: 'Analytics & Reference',
@@ -122,6 +122,38 @@ const TOTAL_EST_SECS = SLIDES.reduce((a, s) => a + s.estSecs, 0);
 const QA_NARRATION =
   "Thank you for your time. PRISM represents a genuine step-change in how Marathon Petroleum's refining enterprise makes decisions — unified data, live optimization, and closed-loop execution at scale. We'd love to hear your questions.";
 
+// Pages not featured in the deck — rotate live in the Q&A background.
+interface BgPage { title: string; url: string; lens: string; }
+const BG_PAGES: BgPage[] = [
+  { title: 'Command Center',                   url: '/prism?popout=1',                                              lens: 'Command Surface' },
+  { title: 'Satellite View Analyzer',          url: '/prism/satellite-view?popout=1',                              lens: 'Geospatial' },
+  { title: 'Turnaround & Capex Scheduler',     url: '/prism/turnaround-capex?popout=1',                            lens: 'CapEx Planning' },
+  { title: 'What-If Simulator',                url: '/prism/what-if?popout=1',                                     lens: 'Scenario Engine' },
+  { title: 'Feedstock Intelligence',           url: '/prism/intelligence/feedstock-intelligence?popout=1',         lens: 'Supply & Feedstock' },
+  { title: 'Crude Scheduling & Trading',       url: '/prism/intelligence/crude-scheduling?popout=1',               lens: 'Supply & Feedstock' },
+  { title: 'Yield & Product Slate Maximizer',  url: '/prism/intelligence/yield-slate?popout=1',                    lens: 'Production Optimization' },
+  { title: 'Energy & Carbon Intelligence',     url: '/prism/intelligence/energy-carbon?popout=1',                  lens: 'Production Optimization' },
+  { title: 'Blending & Offsites',              url: '/prism/intelligence/blending-offsites?popout=1',              lens: 'Production Optimization' },
+  { title: 'Asset Reliability & Maintenance',  url: '/prism/intelligence/asset-reliability?popout=1',              lens: 'Asset Performance' },
+  { title: 'Process Safety & Operational Risk',url: '/prism/intelligence/process-safety?popout=1',                 lens: 'Asset Performance' },
+  { title: 'Integrated Logistics & MPLX',      url: '/prism/intelligence/logistics-mplx?popout=1',                 lens: 'Logistics Network' },
+  { title: 'Inventory & Working Capital',       url: '/prism/intelligence/inventory-capital?popout=1',             lens: 'Logistics Network' },
+  { title: 'Decarbonization Simulator',        url: '/prism/intelligence/decarbonization?popout=1',                lens: 'Sustainability' },
+  { title: 'Model Explainability & Audit',     url: '/prism/intelligence/model-explainability?popout=1',           lens: 'Governance & Trust' },
+  { title: 'Cybersecurity & OT Resilience',    url: '/prism/intelligence/cybersecurity-ot?popout=1',               lens: 'Governance & Trust' },
+  { title: 'Production Accounting',            url: '/prism/intelligence/production-accounting?popout=1',          lens: 'Governance & Trust' },
+  { title: 'Reports & Exports',                url: '/prism/reports?popout=1',                                     lens: 'Workspace' },
+  { title: 'Refinery LP Optimizer',            url: '/prism/stochastic-optimizer/refinery-lp?popout=1',            lens: 'Stochastic Optimization' },
+  { title: 'Multi-Period S&OP Planning',        url: '/prism/stochastic-optimizer/multi-period?popout=1',          lens: 'Stochastic Optimization' },
+  { title: 'Nonlinear Yield Optimization',     url: '/prism/stochastic-optimizer/yield-minlp?popout=1',            lens: 'Stochastic Optimization' },
+  { title: 'Margin Monte Carlo & VaR',         url: '/prism/stochastic-optimizer/margin-montecarlo?popout=1',      lens: 'Stochastic Optimization' },
+  { title: 'RL Setpoint Policy',               url: '/prism/stochastic-optimizer/rl-setpoint?popout=1',            lens: 'Stochastic Optimization' },
+  { title: 'Multi-Site Lagrangian Decomp.',    url: '/prism/stochastic-optimizer/multi-site-decomp?popout=1',      lens: 'Stochastic Optimization' },
+];
+
+const BG_ROTATE_MS = 8_000;
+const BG_FADE_MS   = 400;
+
 type Phase = number | 'qa';
 
 // =============================================================================
@@ -130,7 +162,7 @@ type Phase = number | 'qa';
 
 export function PitchDeck() {
   const [phase, setPhase] = useState<Phase>(0);
-  const [showCC, setShowCC] = useState(true);
+  const [showCC, setShowCC] = useState(false);
   const [showCarousel, setShowCarousel] = useState(false);
   const [elapsedSecs, setElapsedSecs] = useState(0);
 
@@ -415,38 +447,61 @@ export function PitchDeck() {
 // =============================================================================
 
 function QASlide({ onClose }: { onClose: () => void }) {
+  const [bgIdx, setBgIdx] = useState(0);
+  const [bgOpacity, setBgOpacity] = useState(1);
+
+  // Auto-rotate background pages with a fade-out → swap → fade-in cycle.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setBgOpacity(0);
+      window.setTimeout(() => {
+        setBgIdx((i) => (i + 1) % BG_PAGES.length);
+        setBgOpacity(1);
+      }, BG_FADE_MS);
+    }, BG_ROTATE_MS);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const bg = BG_PAGES[bgIdx];
+
   return (
     <div className="relative flex h-screen w-screen flex-col items-center justify-center overflow-hidden bg-ink-950 text-slate-100">
-      {/* Radial glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ background: 'radial-gradient(ellipse 70% 55% at 50% 50%, rgba(251,191,36,0.10) 0%, transparent 70%)' }}
+
+      {/* Rotating live-app background */}
+      <iframe
+        key={bgIdx}
+        src={bg.url}
+        title={bg.title}
+        className="absolute inset-0 h-full w-full border-0"
+        style={{ opacity: bgOpacity, transition: `opacity ${BG_FADE_MS}ms ease-in-out` }}
       />
-      {/* Grid */}
+
+      {/* Dark overlay — light enough to see the page, dark enough to read the Q&A content */}
+      <div className="pointer-events-none absolute inset-0 bg-ink-950/50" />
+
+      {/* "Now showing" label — top-right */}
       <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage: 'linear-gradient(rgba(251,191,36,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,0.8) 1px, transparent 1px)',
-          backgroundSize: '100px 100px',
-        }}
-      />
-      {/* Watermark */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute select-none font-semibold leading-none tracking-tight text-white/[0.03]"
-        style={{ fontSize: 'clamp(160px, 28vw, 320px)' }}
+        className="absolute right-5 top-5 z-20 flex items-center gap-2 rounded-full border border-ink-700/60 bg-ink-950/80 px-3 py-1.5 backdrop-blur-sm"
+        style={{ transition: `opacity ${BG_FADE_MS}ms ease-in-out`, opacity: bgOpacity }}
       >
-        Q&A
+        <span className="h-1.5 w-1.5 rounded-full bg-amber-400/70" />
+        <span className="font-mono text-[10px] text-slate-400">{bg.lens}</span>
+        <span className="text-[10px] text-slate-500">·</span>
+        <span className="text-[10px] text-slate-300">{bg.title}</span>
       </div>
 
+      {/* Page counter — bottom-right */}
+      <div className="absolute bottom-5 right-5 z-20 font-mono text-[10px] text-slate-600">
+        {bgIdx + 1} / {BG_PAGES.length}
+      </div>
+
+      {/* Q&A foreground content */}
       <div className="relative z-10 flex flex-col items-center text-center">
         <img
           src={prismLogoLarge}
           alt="PRISM"
-          className="mb-8 h-16 w-auto select-none opacity-60"
-          style={{ filter: 'drop-shadow(0 0 24px rgba(251,191,36,0.3))' }}
+          className="mb-8 h-14 w-auto select-none opacity-70"
+          style={{ filter: 'drop-shadow(0 0 24px rgba(251,191,36,0.4))' }}
         />
 
         <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/5 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.3em] text-amber-300">
@@ -454,24 +509,24 @@ function QASlide({ onClose }: { onClose: () => void }) {
           Open Discussion
         </span>
 
-        <h1 className="text-7xl font-semibold tracking-tight text-white sm:text-8xl lg:text-[100px]">
+        <h1 className="text-7xl font-semibold tracking-tight text-white sm:text-8xl lg:text-[96px]">
           Any <span className="text-amber-400">Questions?</span>
         </h1>
 
-        <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-slate-300">
+        <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
           We'd love to discuss how PRISM fits your priorities — from targeted quick wins
           to full enterprise deployment.
         </p>
 
-        <div className="mt-10 grid grid-cols-3 gap-3">
+        <div className="mt-8 grid grid-cols-3 gap-3">
           {[
-            { label: 'Pilot scope', text: 'Data access & quick-win lens' },
-            { label: 'ROI model', text: 'Site-specific margin analysis' },
-            { label: 'Timeline', text: 'Phased rollout planning' },
+            { label: 'Pilot scope',  text: 'Data access & quick-win lens' },
+            { label: 'ROI model',    text: 'Site-specific margin analysis' },
+            { label: 'Timeline',     text: 'Phased rollout planning' },
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-xl border border-ink-700 bg-ink-900/60 px-5 py-4 text-left backdrop-blur-sm"
+              className="rounded-xl border border-ink-700/80 bg-ink-900/70 px-5 py-4 text-left backdrop-blur-sm"
             >
               <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300">{item.label}</div>
               <div className="mt-1 text-sm text-slate-200">{item.text}</div>
@@ -479,10 +534,10 @@ function QASlide({ onClose }: { onClose: () => void }) {
           ))}
         </div>
 
-        <div className="mt-10 flex items-center gap-3">
+        <div className="mt-8 flex items-center gap-3">
           <button
             type="button"
-            onClick={() => { window.location.href = '/prism?openCopilot=1'; }}
+            onClick={() => { window.location.href = '/prism?openCopilot=1&copilotPrompt=' + encodeURIComponent('Tell me a refining joke'); }}
             className="inline-flex items-center gap-2 rounded-md bg-amber-400 px-5 py-2.5 text-sm font-semibold text-ink-950 shadow-[0_0_30px_rgba(251,191,36,0.35)] transition hover:bg-amber-300"
           >
             <MessageSquare className="h-4 w-4" />
@@ -491,7 +546,7 @@ function QASlide({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-2 rounded-md border border-ink-600 bg-ink-900/60 px-5 py-2.5 text-sm font-medium text-slate-300 backdrop-blur transition hover:border-ink-500 hover:text-white"
+            className="inline-flex items-center gap-2 rounded-md border border-ink-700 bg-ink-900/70 px-5 py-2.5 text-sm font-medium text-slate-300 backdrop-blur transition hover:border-ink-600 hover:text-white"
           >
             <X className="h-4 w-4" />
             Close

@@ -154,7 +154,7 @@ const SYSTEM_PROMPT = [
 // ---------------------------------------------------------------------------
 
 export function CopilotPanel() {
-  const { isOpen, close } = useCopilot();
+  const { isOpen, close, pendingPrompt, clearPendingPrompt } = useCopilot();
   const [messages, setMessages] = useState<StoredMessage[]>(() => loadHistory());
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -189,17 +189,20 @@ export function CopilotPanel() {
     el.scrollTop = el.scrollHeight;
   }, [messages, isStreaming]);
 
+  // Focus the input when the panel opens; pre-fill any pending prompt.
   useEffect(() => {
-    if (isOpen) textareaRef.current?.focus();
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) {
+    if (isOpen) {
+      if (pendingPrompt) {
+        setInput(pendingPrompt);
+        clearPendingPrompt();
+      }
+      textareaRef.current?.focus();
+    } else {
       recognitionRef.current?.abort();
       recognitionRef.current = null;
       setIsListening(false);
     }
-  }, [isOpen]);
+  }, [isOpen, pendingPrompt, clearPendingPrompt]);
 
   useEffect(() => {
     if (!isOpen) return;
