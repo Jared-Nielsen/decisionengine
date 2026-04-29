@@ -118,4 +118,58 @@ export const EXTERNAL_SOURCES: DataSource[] = [
     },
     group: 'Markets',
   },
+
+  // ── Topology reference maps ─────────────────────────────────────────────────
+
+  {
+    id: 'mpc-operations-map-2015',
+    name: 'MPC / MPLX Operations Map — January 2015',
+    kind: 'other',
+    vendor: 'Marathon Petroleum Corporation / MPLX LP',
+    description:
+      'Official MPC and MPLX LP network operations map filed with the SEC (MPLX LP Form S-11, accession 000151029515000007, January 2015). Shows MPC refinery locations across the CONUS, the initial MPLX Marcellus/Utica gas gathering footprint in WV/PA/OH, Ohio Valley product pipeline system, and marine dock assets at Garyville and Texas City. Used as a primary topology reference for pipeline graph data in the Satellite View Curtailment Simulator.',
+    freshness: 'static — SEC regulatory filing snapshot (January 2015)',
+    jsonSample: `{
+  "source": "SEC EDGAR",
+  "entity": "MPLX LP",
+  "cik": "1510295",
+  "accession": "000151029515000007",
+  "filename": "mpcoperationsmap012815v2.jpg",
+  "type": "topology-reference-map",
+  "asOf": "2015-01-28"
+}`,
+    qualityMetrics: [
+      { label: 'Coverage — MPC refineries', value: '11 of 11', tone: 'ok' },
+      { label: 'Coverage — MPLX gathering (2015 footprint)', value: 'NE / Ohio Valley', tone: 'ok' },
+      { label: 'Data vintage', value: 'Jan 2015', tone: 'warn' },
+      { label: 'Format', value: 'JPEG (EDGAR filing)', tone: 'neutral' },
+    ],
+    schema: 'JPEG image — topology reference only; not a machine-readable data feed',
+    group: 'Reference',
+  },
+  {
+    id: 'mplx-operations-map-2022',
+    name: 'MPLX Operations Map — January 2022',
+    kind: 'other',
+    vendor: 'Marathon Petroleum Corporation / MPLX LP',
+    description:
+      'MPLX LP investor-relations operations map published January 2022. Shows the full expanded MPLX midstream footprint after the Andeavor / Tesoro Logistics (ANDX) acquisition: Marcellus/Utica (NE), Permian Delaware Basin (NM/TX), Eagle Ford (TX), SCOOP/STACK (OK), Bakken/Three Forks gathering (ND), Rockies, and San Juan Basin / Four Corners NGL system (NM/CO). Also shows NGL fractionation at Hopedale (OH) and Mont Belvieu (TX), and the Utopia NGL pipeline. Used as primary reference for the post-2019 MPLX gathering system topology in the Satellite View.',
+    freshness: 'static — investor presentation snapshot (January 2022)',
+    jsonSample: `{
+  "source": "MarathonPetroleum.com",
+  "entity": "MPLX LP",
+  "path": "/content/inline-images/marathonpetroleum/News/Image_Gallery/MPLX/1409/MPLX-Operation-MAP_1-25.Jan22_1000w.jpg",
+  "type": "topology-reference-map",
+  "asOf": "2022-01-25",
+  "systems": ["Marcellus/Utica","Permian Delaware","Eagle Ford","SCOOP-STACK","Bakken","Rockies","San Juan Basin"]
+}`,
+    qualityMetrics: [
+      { label: 'Coverage — MPLX gathering systems', value: '7 basins', tone: 'ok' },
+      { label: 'Coverage — NGL fractionation', value: 'Hopedale + Mont Belvieu', tone: 'ok' },
+      { label: 'Data vintage', value: 'Jan 2022', tone: 'warn' },
+      { label: 'Format', value: 'JPEG (IR website)', tone: 'neutral' },
+    ],
+    schema: 'JPEG image — topology reference only; not a machine-readable data feed',
+    group: 'Reference',
+  },
 ];
