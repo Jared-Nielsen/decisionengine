@@ -39,7 +39,7 @@ export interface StochasticUseCase {
 export const STOCHASTIC_USE_CASES: StochasticUseCase[] = [
   {
     slug: 'refinery-lp',
-    title: 'Refinery LP — Slate &amp; Cut-point Optimizer',
+    title: 'Refinery LP — Slate & Cut-point Optimizer',
     formulation: 'lp-milp',
     formulationLabel: 'LP / MILP',
     icon: Sigma,
@@ -62,7 +62,7 @@ export const STOCHASTIC_USE_CASES: StochasticUseCase[] = [
   },
   {
     slug: 'multi-period',
-    title: 'Multi-Period S&amp;OP Planning',
+    title: 'Multi-Period S&OP Planning',
     formulation: 'lp-milp',
     formulationLabel: 'Multi-period LP',
     icon: CalendarDays,
@@ -119,7 +119,7 @@ export const STOCHASTIC_USE_CASES: StochasticUseCase[] = [
   },
   {
     slug: 'margin-montecarlo',
-    title: 'Margin Monte Carlo &amp; VaR',
+    title: 'Margin Monte Carlo & VaR',
     formulation: 'monte-carlo',
     formulationLabel: 'Monte Carlo',
     icon: Sparkles,
