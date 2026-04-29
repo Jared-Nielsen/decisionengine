@@ -6,6 +6,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   HORIZON_WEEKS,
   PRODUCTION_COLORS,
@@ -48,6 +49,8 @@ export function MultiPeriod() {
       subtitle="Rolling-horizon plan across crude, units, blends, sales, and tankage. 12-week deterministic LP with stochastic overlay."
     >
       <div className="flex flex-col gap-6">
+        <StochasticRoiBanner />
+
         <KpiStrip kpis={kpis} />
 
         <SectionHeading

@@ -9,6 +9,7 @@ import {
   Gauge,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   INPUTS,
   N_DRAWS,
@@ -37,6 +38,7 @@ export function MarginMonteCarlo() {
       subtitle="Correlated price and outage simulation against the LP plan."
     >
       <div className="space-y-4">
+        <StochasticRoiBanner />
         <KpiStrip />
         <MarginHistogram />
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

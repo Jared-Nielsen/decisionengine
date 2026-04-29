@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Activity, ArrowDown, ArrowUp, Cpu, ShieldCheck, Sparkles } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   ACTION_BINS,
   ACTION_MAX,
@@ -46,6 +47,7 @@ export function RlSetpoint() {
       highlight
     >
       <div className="flex flex-col gap-4">
+        <StochasticRoiBanner />
         <KpiStrip />
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
           <RewardCurve />

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Activity, AlertTriangle, GitBranch, Sigma } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   GRADE_COLORS,
   RECOURSE_COLORS,
@@ -44,6 +45,8 @@ export function CrudeStochastic() {
       highlight
     >
       <div className="space-y-4">
+        <StochasticRoiBanner />
+
         <KpiStrip kpis={kpis} />
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

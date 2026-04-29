@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   THEME,
   buildBinaries,
@@ -55,6 +56,8 @@ export function YieldMinlp({ highlight }: YieldMinlpProps) {
       highlight={highlight}
     >
       <div className="space-y-4">
+        <StochasticRoiBanner />
+
         <KpiStrip kpis={kpis} />
 
         <SurfacePanel data={surface} />

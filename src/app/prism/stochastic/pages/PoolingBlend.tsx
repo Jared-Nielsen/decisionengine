@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   buildIterations,
   buildRecipes,
@@ -41,6 +42,9 @@ export function PoolingBlend() {
       title="Pooling Problem — Recursive Blending"
       subtitle="Source-pool-product pooling solved with recursion on quality."
     >
+      <div className="mb-4">
+        <StochasticRoiBanner />
+      </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-12">
           <KpiStrip />

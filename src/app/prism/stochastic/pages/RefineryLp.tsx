@@ -8,6 +8,7 @@ import {
   Thermometer,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   buildConstraints,
   buildContour,
@@ -44,6 +45,8 @@ export function RefineryLp() {
       highlight
     >
       <div className="space-y-4">
+        <StochasticRoiBanner />
+
         <SolveSummaryBanner summary={summary} />
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
