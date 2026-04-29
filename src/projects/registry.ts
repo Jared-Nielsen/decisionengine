@@ -7,6 +7,7 @@ import { iacGeneratorProject }       from './iac-generator';
 import { dldaProject }               from './dlda';
 import { patchingSchedulerProject }  from './patching-scheduler';
 import { evoProject }                from './evo';
+import { tarSchedulerProject }  from './tar-scheduler';
 
 /**
  * Add new sub-projects here. Each project provides its own layout, routes,
@@ -21,6 +22,7 @@ export const projects: ProjectManifest[] = [
   dldaProject,
   patchingSchedulerProject,
   evoProject,
+  tarSchedulerProject,
 ];
 
 export const projectsById: Record<string, ProjectManifest> = Object.fromEntries(
