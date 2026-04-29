@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D90 — Asset Lifecycle & TAR Scheduler</title>
+<style>
+  :root {
+    --ink:   #0a0e1a;
+    --ink2:  #141928;
+    --ink3:  #1e2638;
+    --ink4:  #2a3350;
+    --accent:#00d4ff;
+    --ok:    #22c55e;
+    --warn:  #f59e0b;
+    --danger:#ef4444;
+    --tar:   #a855f7;
+    --muted: #64748b;
+    --text:  #e2e8f0;
+    --text2: #94a3b8;
+    --border:#1e2638;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--ink);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;overflow-x:hidden;}
+
+  /* NAV */
+  nav{background:var(--ink2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;height:52px;position:sticky;top:0;z-index:100;gap:4px;}
+  nav .logo{font-size:15px;font-weight:700;color:var(--accent);margin-right:16px;letter-spacing:-.3px;}
+  .tab-btn{background:none;border:none;color:var(--text2);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;transition:.15s;}
+  .tab-btn.active,.tab-btn:hover{background:var(--ink3);color:var(--text);}
+  .tab-btn.active{color:var(--accent);}
+  .live-badge{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ok);}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse 1.5s infinite;}
+
+  /* PANELS */
+  .panel{display:none;padding:20px;max-width:1600px;margin:0 auto;}
+  .panel.active{display:block;}
+
+  /* CARDS */
+  .card{background:var(--ink2);border:1px solid var(--border);border-radius:10px;padding:16px;}
+  .card-title{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+
+  /* KPI STRIP */
+  .kpi{background:var(--ink2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;}
+  .kpi .val{font-size:26px;font-weight:700;line-height:1;}
+  .kpi .lbl{font-size:11px;color:var(--text2);margin-top:4px;}
+  .kpi.ok .val{color:var(--ok);}
+  .kpi.warn .val{color:var(--warn);}
+  .kpi.danger .val{color:var(--danger);}
+  .kpi.accent .val{color:var(--accent);}
+  .kpi.tar .val{color:var(--tar);}
+
+  /* STATUS BADGES */
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+  .badge.ok{background:rgba(34,197,94,.15);color:var(--ok);}
+  .badge.warn{background:rgba(245,158,11,.15);color:var(--warn);}
+  .badge.danger{background:rgba(239,68,68,.15);color:var(--danger);}
+  .badge.tar{background:rgba(168,85,247,.15);color:var(--tar);}
+  .badge.decom{background:rgba(100,116,139,.15);color:var(--muted);}
+  .badge-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+  .badge.ok .badge-dot{animation:pulse 2s infinite;}
+
+  /* ASSET REGISTRY TABLE */
+  .asset-table{width:100%;border-collapse:collapse;}
+  .asset-table th{text-align:left;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;padding:8px 12px;border-bottom:1px solid var(--border);}
+  .asset-table td{padding:9px 12px;border-bottom:1px solid rgba(30,38,56,.7);vertical-align:middle;}
+  .asset-table tr:hover td{background:rgba(255,255,255,.02);}
+  .asset-table tr.flagged td{background:rgba(168,85,247,.05);}
+  .asset-table tr.risk-high td{background:rgba(239,68,68,.04);}
+
+  /* LIFECYCLE FLOW */
+  .lifecycle-flow{display:flex;align-items:center;gap:0;overflow-x:auto;padding:8px 0;}
+  .lc-step{display:flex;align-items:center;}
+  .lc-node{background:var(--ink3);border:1.5px solid var(--border);border-radius:8px;padding:10px 14px;text-align:center;font-size:12px;font-weight:600;cursor:pointer;transition:.2s;min-width:110px;position:relative;}
+  .lc-node:hover{border-color:var(--accent);color:var(--accent);}
+  .lc-node.active{border-color:var(--accent);color:var(--accent);box-shadow:0 0 12px rgba(0,212,255,.2);}
+  .lc-node.warn-node{border-color:var(--warn);color:var(--warn);}
+  .lc-node.danger-node{border-color:var(--danger);color:var(--danger);}
+  .lc-node.tar-node{border-color:var(--tar);color:var(--tar);}
+  .lc-arrow{width:32px;height:2px;background:linear-gradient(90deg,var(--ink4),var(--accent));position:relative;flex-shrink:0;}
+  .lc-arrow::after{content:'';position:absolute;right:-5px;top:-4px;border:5px solid transparent;border-left-color:var(--accent);}
+  .lc-node .lc-count{position:absolute;top:-6px;right:-6px;background:var(--accent);color:var(--ink);border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+  .lc-node .lc-count.danger{background:var(--danger);color:#fff;}
+  .lc-node .lc-count.warn{background:var(--warn);color:var(--ink);}
+
+  /* WORKFLOW DIAGRAM */
+  .workflow-canvas{position:relative;width:100%;height:420px;background:var(--ink);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .wf-node{position:absolute;background:var(--ink3);border:1.5px solid var(--ink4);border-radius:10px;padding:12px 16px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;transition:.3s;min-width:130px;}
+  .wf-node:hover{transform:scale(1.04);}
+  .wf-node.active-wf{border-color:var(--accent);box-shadow:0 0 16px rgba(0,212,255,.3);color:var(--accent);}
+  .wf-node.ok-wf{border-color:var(--ok);color:var(--ok);}
+  .wf-node.warn-wf{border-color:var(--warn);color:var(--warn);}
+  .wf-node.danger-wf{border-color:var(--danger);color:var(--danger);animation:borderPulse 1.5s infinite;}
+  .wf-node.tar-wf{border-color:var(--tar);color:var(--tar);}
+  .wf-node .sub{font-size:10px;font-weight:400;color:var(--text2);margin-top:3px;}
+  svg.wf-lines{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+  .flow-packet{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;}
+
+  /* GANTT */
+  .gantt-wrap{overflow-x:auto;}
+  .gantt-table{width:100%;border-collapse:collapse;min-width:900px;}
+  .gantt-table th{background:var(--ink3);font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;padding:8px 10px;border:1px solid var(--border);text-align:center;}
+  .gantt-table td{border:1px solid var(--border);padding:4px 8px;vertical-align:middle;}
+  .gantt-label{font-size:12px;font-weight:600;white-space:nowrap;min-width:160px;}
+  .gantt-cell{position:relative;height:30px;}
+  .gantt-bar{position:absolute;height:20px;top:5px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;overflow:hidden;transition:.5s;}
+  .gantt-bar .fill{position:absolute;left:0;top:0;height:100%;border-radius:5px;opacity:.4;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+  .gantt-bar .label{position:relative;z-index:1;white-space:nowrap;padding:0 6px;}
+  .bar-preTAR{background:rgba(0,212,255,.25);border:1px solid rgba(0,212,255,.5);}
+  .bar-preTAR .fill{background:var(--accent);}
+  .bar-exec{background:rgba(239,68,68,.25);border:1px solid rgba(239,68,68,.5);}
+  .bar-exec .fill{background:var(--danger);}
+  .bar-startup{background:rgba(34,197,94,.25);border:1px solid rgba(34,197,94,.5);}
+  .bar-startup .fill{background:var(--ok);}
+  .bar-crit{background:rgba(168,85,247,.25);border:1px solid rgba(168,85,247,.5);}
+  .bar-crit .fill{background:var(--tar);}
+  .crit-path-label{font-size:9px;color:var(--tar);font-weight:700;}
+  .phase-header{background:var(--ink3) !important;font-size:11px;font-weight:700;color:var(--text);text-align:center;letter-spacing:.5px;}
+
+  /* PROGRESS BARS */
+  .prog-wrap{background:var(--ink3);border-radius:4px;height:8px;overflow:hidden;margin-top:4px;}
+  .prog-fill{height:100%;border-radius:4px;transition:width 1.5s cubic-bezier(.4,0,.2,1);}
+  .prog-ok{background:var(--ok);}
+  .prog-warn{background:var(--warn);}
+  .prog-danger{background:var(--danger);}
+  .prog-accent{background:var(--accent);}
+  .prog-tar{background:var(--tar);}
+
+  /* CREW BOARD */
+  .crew-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+  .crew-card{background:var(--ink3);border:1.5px solid var(--border);border-radius:10px;padding:12px;cursor:grab;transition:.2s;user-select:none;}
+  .crew-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .crew-card.assigned{border-color:var(--ok);}
+  .crew-card.overloaded{border-color:var(--danger);animation:borderPulse 2s infinite;}
+  .crew-name{font-weight:700;font-size:13px;}
+  .crew-role{font-size:11px;color:var(--text2);margin-top:2px;}
+  .crew-util{margin-top:8px;}
+  .crew-unit{font-size:10px;color:var(--accent);margin-top:6px;padding:3px 8px;background:rgba(0,212,255,.08);border-radius:4px;display:inline-block;}
+
+  /* RISK MATRIX */
+  .risk-matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:100%;}
+  .risk-cell{border-radius:5px;height:56px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-direction:column;gap:3px;cursor:pointer;transition:.2s;}
+  .risk-cell:hover{transform:scale(1.05);}
+  .risk-cell .count{font-size:18px;font-weight:800;}
+  .r-low{background:rgba(34,197,94,.15);color:var(--ok);}
+  .r-med{background:rgba(245,158,11,.15);color:var(--warn);}
+  .r-high{background:rgba(239,68,68,.15);color:var(--danger);}
+  .r-crit{background:rgba(239,68,68,.3);color:var(--danger);animation:cellPulse 2s infinite;}
+
+  /* INTEGRATION NODES */
+  .int-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .int-card{background:var(--ink3);border:1.5px solid var(--border);border-radius:10px;padding:14px;text-align:center;transition:.2s;}
+  .int-card:hover{border-color:var(--accent);}
+  .int-icon{font-size:24px;margin-bottom:8px;}
+  .int-name{font-size:13px;font-weight:700;}
+  .int-status{font-size:11px;color:var(--ok);margin-top:4px;}
+  .int-fields{text-align:left;margin-top:10px;font-size:11px;color:var(--text2);}
+  .int-field{padding:3px 0;border-bottom:1px solid var(--border);}
+
+  /* SECTION HEADER */
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .section-title{font-size:16px;font-weight:700;}
+  .section-sub{font-size:12px;color:var(--text2);margin-top:2px;}
+  .action-btn{background:var(--accent);color:var(--ink);border:none;padding:7px 16px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s;}
+  .action-btn:hover{opacity:.85;}
+  .action-btn.secondary{background:var(--ink3);color:var(--text);border:1px solid var(--border);}
+
+  /* CANDIDATE PANEL */
+  .candidate-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;background:var(--ink3);border:1px solid var(--border);margin-bottom:8px;transition:.2s;}
+  .candidate-item:hover{border-color:var(--accent);}
+  .candidate-item.auto-flagged{border-left:3px solid var(--danger);}
+  .candidate-score{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;flex-shrink:0;}
+  .score-crit{background:rgba(239,68,68,.2);color:var(--danger);}
+  .score-high{background:rgba(245,158,11,.2);color:var(--warn);}
+  .score-med{background:rgba(0,212,255,.15);color:var(--accent);}
+
+  /* TIMELINE */
+  .timeline{display:flex;flex-direction:column;gap:0;}
+  .tl-item{display:flex;gap:12px;padding:10px 0;}
+  .tl-dot-col{display:flex;flex-direction:column;align-items:center;width:16px;flex-shrink:0;}
+  .tl-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--accent);background:var(--ink);flex-shrink:0;margin-top:2px;}
+  .tl-dot.done{background:var(--ok);border-color:var(--ok);}
+  .tl-dot.active{background:var(--accent);animation:pulse 1.5s infinite;}
+  .tl-dot.warn{border-color:var(--warn);}
+  .tl-line{flex:1;width:2px;background:var(--border);}
+  .tl-content{flex:1;padding-bottom:4px;}
+  .tl-title{font-size:12px;font-weight:600;}
+  .tl-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+
+  /* ANIMATIONS */
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+  @keyframes borderPulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+  @keyframes cellPulse{0%,100%{background:rgba(239,68,68,.3);}50%{background:rgba(239,68,68,.5);}}
+  @keyframes flowMove{from{stroke-dashoffset:30;}to{stroke-dashoffset:0;}}
+  @keyframes slideIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes packetMove{0%{opacity:0;}5%{opacity:1;}95%{opacity:1;}100%{opacity:0;}}
+  .panel.active{animation:slideIn .25s ease;}
+
+  /* TOOLTIP */
+  .tooltip-wrap{position:relative;display:inline-block;}
+  .tooltip-box{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink2);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:11px;color:var(--text);white-space:nowrap;z-index:200;min-width:180px;}
+  .tooltip-wrap:hover .tooltip-box{display:block;}
+
+  /* SCROLL */
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:var(--ink2);}
+  ::-webkit-scrollbar-thumb{background:var(--ink4);border-radius:3px;}
+
+  /* DIVIDER */
+  .divider{height:1px;background:var(--border);margin:20px 0;}
+  .mb16{margin-bottom:16px;}
+  .mb12{margin-bottom:12px;}
+  .flex{display:flex;}
+  .gap8{gap:8px;}
+  .gap12{gap:12px;}
+  .items-center{align-items:center;}
+  .justify-between{justify-content:space-between;}
+  .text-sm{font-size:12px;}
+  .text-xs{font-size:11px;}
+  .text-muted{color:var(--text2);}
+  .font-bold{font-weight:700;}
+  .mt8{margin-top:8px;}
+  .mt12{margin-top:12px;}
+  .mt16{margin-top:16px;}
+  .w-full{width:100%;}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">⚙ D90 Decision Engine</span>
+  <button class="tab-btn active" onclick="showPanel('asset')">Asset Registry</button>
+  <button class="tab-btn" onclick="showPanel('workflow')">Work Order Flow</button>
+  <button class="tab-btn" onclick="showPanel('tar')">TAR Scheduler</button>
+  <button class="tab-btn" onclick="showPanel('risk')">Risk Prioritization</button>
+  <button class="tab-btn" onclick="showPanel('integration')">Integrations</button>
+  <div class="live-badge"><div class="live-dot"></div> LIVE · 14:37 CST</div>
+</nav>
+
+<!-- ═══════════════════════ ASSET REGISTRY ═══════════════════════ -->
+<div id="panel-asset" class="panel active">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Asset Lifecycle Registry</div>
+      <div class="section-sub">Full lifecycle tracking: acquisition → commissioning → maintenance → decommission</div>
+    </div>
+    <div class="flex gap8">
+      <button class="action-btn secondary" onclick="filterAssets('all')">All</button>
+      <button class="action-btn secondary" onclick="filterAssets('risk')">At-Risk</button>
+      <button class="action-btn secondary" onclick="filterAssets('tar')">TAR Candidates</button>
+      <button class="action-btn" onclick="pushToTAR()">→ Push to TAR</button>
+    </div>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="grid4 mb16">
+    <div class="kpi ok"><div class="val" id="kpi-active">0</div><div class="lbl">Active Assets</div></div>
+    <div class="kpi warn"><div class="val" id="kpi-risk">0</div><div class="lbl">At-Risk</div></div>
+    <div class="kpi danger"><div class="val" id="kpi-overdue">0</div><div class="lbl">Overdue Inspection</div></div>
+    <div class="kpi tar"><div class="val" id="kpi-tar">0</div><div class="lbl">TAR Candidates</div></div>
+  </div>
+
+  <!-- Lifecycle Flow -->
+  <div class="card mb16">
+    <div class="card-title">Asset Lifecycle Flow</div>
+    <div class="lifecycle-flow" id="lifecycle-flow"></div>
+    <div class="text-xs text-muted mt8">Click a stage to filter registry below</div>
+  </div>
+
+  <!-- Asset Table -->
+  <div class="card">
+    <div class="card-title">Asset Registry — <span id="asset-count">24 assets</span></div>
+    <table class="asset-table" id="asset-table">
+      <thead>
+        <tr>
+          <th>Asset ID</th>
+          <th>Description</th>
+          <th>Unit</th>
+          <th>Lifecycle Stage</th>
+          <th>Status</th>
+          <th>Age (yrs)</th>
+          <th>Last Insp.</th>
+          <th>Failure Prob.</th>
+          <th>Criticality</th>
+          <th>TAR Candidate</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="asset-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════ WORK ORDER FLOW ═══════════════════════ -->
+<div id="panel-workflow" class="panel">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Work Order Workflow</div>
+      <div class="section-sub">Detection → Approval → Scheduling → Execution → Close-out · Animated flow packets</div>
+    </div>
+    <div class="flex gap8">
+      <button class="action-btn secondary" onclick="resetFlow()">Reset</button>
+      <button class="action-btn" onclick="animateFlow()">▶ Simulate Flow</button>
+    </div>
+  </div>
+
+  <div class="grid2 mb16">
+    <div>
+      <!-- Workflow Canvas -->
+      <div class="card">
+        <div class="card-title">Work Order State Machine</div>
+        <div class="workflow-canvas" id="wf-canvas">
+          <svg class="wf-lines" id="wf-svg"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="flex" style="flex-direction:column;gap:16px;">
+      <!-- Stage Detail -->
+      <div class="card" style="flex:1;">
+        <div class="card-title">Stage Detail — <span id="stage-name" style="color:var(--accent)">Click a node</span></div>
+        <div id="stage-detail" class="text-muted text-sm">Select a workflow node to see stage requirements, approvers, and SLA targets.</div>
+      </div>
+      <!-- Queue Stats -->
+      <div class="card" style="flex:1;">
+        <div class="card-title">Queue Snapshot</div>
+        <div id="queue-stats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Work Order Timeline -->
+  <div class="card">
+    <div class="card-title">Active Work Orders — Timeline</div>
+    <div id="wo-timeline"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ TAR SCHEDULER ═══════════════════════ -->
+<div id="panel-tar" class="panel">
+  <div class="section-header">
+    <div>
+      <div class="section-title">TAR Scheduler — Spring 2026 Turnaround</div>
+      <div class="section-sub">FCC · CDU · Coker · Hydrotreater · Amine · Utilities · Critical path highlighted</div>
+    </div>
+    <div class="flex gap8">
+      <button class="action-btn secondary" onclick="toggleCritPath()">Critical Path</button>
+      <button class="action-btn secondary" onclick="showCandidates()">TAR Candidates</button>
+      <button class="action-btn" onclick="animateProgress()">▶ Animate Progress</button>
+    </div>
+  </div>
+
+  <!-- TAR KPIs -->
+  <div class="grid4 mb16">
+    <div class="kpi accent"><div class="val">Day 0</div><div class="lbl">Kick-off: 2026-03-15</div></div>
+    <div class="kpi warn"><div class="val">42 d</div><div class="lbl">Planned Duration</div></div>
+    <div class="kpi tar"><div class="val">$48.2M</div><div class="lbl">Budget</div></div>
+    <div class="kpi ok"><div class="val" id="tar-pct">0%</div><div class="lbl">Overall Complete</div></div>
+  </div>
+
+  <!-- Phase Legend -->
+  <div class="card mb16 flex gap12 items-center" style="padding:10px 16px;flex-wrap:wrap;">
+    <span class="text-xs text-muted font-bold">PHASE LEGEND</span>
+    <span class="badge" style="background:rgba(0,212,255,.15);color:var(--accent);">Pre-TAR Prep</span>
+    <span class="badge danger">Execution (Shutdown)</span>
+    <span class="badge ok">Startup & Commissioning</span>
+    <span class="badge tar">Critical Path</span>
+    <span style="margin-left:auto;font-size:11px;color:var(--text2);">▓ = Progress Fill</span>
+  </div>
+
+  <!-- Gantt -->
+  <div class="card mb16">
+    <div class="card-title">Gantt — Work Package Schedule</div>
+    <div class="gantt-wrap">
+      <table class="gantt-table" id="gantt-table"></table>
+    </div>
+  </div>
+
+  <!-- TAR Candidates from Risk -->
+  <div class="card mb16" id="tar-candidates-panel" style="display:none;">
+    <div class="card-title flex items-center gap8">
+      <span>TAR Scope Candidates — Auto-flagged from Asset Risk</span>
+      <span class="badge danger">AUTO</span>
+    </div>
+    <div id="tar-candidates-list"></div>
+  </div>
+
+  <!-- Crew Board -->
+  <div class="card">
+    <div class="card-title">Contractor Crew Allocation Board</div>
+    <div class="crew-board" id="crew-board"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ RISK PRIORITIZATION ═══════════════════════ -->
+<div id="panel-risk" class="panel">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Risk-Based Prioritization</div>
+      <div class="section-sub">Criticality × Failure Probability matrix · Age-adjusted scoring · Auto-TAR escalation</div>
+    </div>
+    <button class="action-btn" onclick="recalcRisk()">Recalculate Risk</button>
+  </div>
+
+  <div class="grid2 mb16">
+    <div class="card">
+      <div class="card-title">Risk Matrix (Consequence × Likelihood)</div>
+      <div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:8px;">
+        <span class="text-xs text-muted" style="width:80px;text-align:right;">Consequence →</span>
+      </div>
+      <div class="risk-matrix" id="risk-matrix"></div>
+      <div class="flex gap12 mt12" style="flex-wrap:wrap;">
+        <span class="text-xs" style="color:var(--ok);">■ Low</span>
+        <span class="text-xs" style="color:var(--warn);">■ Medium</span>
+        <span class="text-xs" style="color:var(--danger);">■ High / Critical</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Prioritization Formula</div>
+      <div style="font-size:13px;color:var(--accent);font-family:monospace;margin-bottom:12px;padding:10px;background:var(--ink3);border-radius:6px;line-height:1.8;">
+        Risk Score = (Criticality × 0.35)<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ (FailureProb × 0.40)<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ (AgeIndex × 0.25)
+      </div>
+      <div class="text-sm text-muted mb12">Where AgeIndex = min(age / design_life, 1.0)</div>
+      <div class="divider" style="margin:10px 0;"></div>
+      <div class="text-xs font-bold text-muted mb12">ESCALATION RULES</div>
+      <div class="timeline" id="escalation-rules"></div>
+    </div>
+  </div>
+
+  <!-- Top Risk Assets -->
+  <div class="card">
+    <div class="card-title">Top Risk Assets — TAR Escalation Queue</div>
+    <div id="risk-queue"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ INTEGRATIONS ═══════════════════════ -->
+<div id="panel-integration" class="panel">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Integration Touchpoints</div>
+      <div class="section-sub">CMMS · SAP PM · Inspection Databases · Real-time sync status</div>
+    </div>
+    <button class="action-btn" onclick="syncAll()">↻ Sync All</button>
+  </div>
+
+  <div class="int-grid mb16" id="int-cards"></div>
+
+  <!-- Data Flow Diagram -->
+  <div class="card mb16">
+    <div class="card-title">Data Flow — D90 ↔ External Systems</div>
+    <div class="workflow-canvas" id="int-canvas" style="height:300px;">
+      <svg class="wf-lines" id="int-svg"></svg>
+    </div>
+  </div>
+
+  <!-- Field Mapping -->
+  <div class="grid3">
+    <div class="card">
+      <div class="card-title">CMMS Field Mapping</div>
+      <div id="cmms-fields"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">SAP PM Field Mapping</div>
+      <div id="sap-fields"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Inspection DB Mapping</div>
+      <div id="insp-fields"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const ASSETS = [
+  {id:'E-101',desc:'High-Press Steam Exchanger',unit:'CDU',stage:'Preventive Maintenance',status:'ok',age:12,lastInsp:'2024-11',failProb:22,criticality:'High',tarCandidate:false},
+  {id:'C-201',desc:'FCC Main Fractionator',unit:'FCC',stage:'Inspection',status:'warn',age:18,lastInsp:'2023-08',failProb:58,criticality:'Critical',tarCandidate:true},
+  {id:'P-305',desc:'Coker Feed Pump',unit:'Coker',stage:'Repair / Overhaul',status:'danger',age:24,lastInsp:'2022-12',failProb:81,criticality:'Critical',tarCandidate:true},
+  {id:'V-402',desc:'Amine Absorber Tower',unit:'Amine',stage:'Preventive Maintenance',status:'ok',age:9,lastInsp:'2025-01',failProb:14,criticality:'Medium',tarCandidate:false},
+  {id:'K-501',desc:'Hydrotreater Comp.',unit:'HDT',stage:'Inspection',status:'warn',age:16,lastInsp:'2023-11',failProb:47,criticality:'High',tarCandidate:true},
+  {id:'T-601',desc:'Crude Distillation Column',unit:'CDU',stage:'Preventive Maintenance',status:'ok',age:11,lastInsp:'2024-09',failProb:19,criticality:'Critical',tarCandidate:false},
+  {id:'H-702',desc:'Fired Heater F-101',unit:'FCC',stage:'Inspection',status:'warn',age:21,lastInsp:'2022-06',failProb:67,criticality:'Critical',tarCandidate:true},
+  {id:'R-801',desc:'CCR Reactor',unit:'CCR',stage:'Commissioning',status:'ok',age:2,lastInsp:'2025-03',failProb:5,criticality:'High',tarCandidate:false},
+  {id:'D-901',desc:'Debutanizer Tower',unit:'FCC',stage:'Preventive Maintenance',status:'ok',age:8,lastInsp:'2024-07',failProb:11,criticality:'Medium',tarCandidate:false},
+  {id:'F-1001',desc:'SRU Incinerator',unit:'SRU',stage:'Decommission',status:'decom',age:35,lastInsp:'2021-04',failProb:90,criticality:'Low',tarCandidate:false},
+  {id:'E-1102',desc:'Overhead Condenser',unit:'CDU',stage:'Preventive Maintenance',status:'ok',age:14,lastInsp:'2024-02',failProb:28,criticality:'High',tarCandidate:false},
+  {id:'P-1205',desc:'Coker Quench Pump',unit:'Coker',stage:'Repair / Overhaul',status:'danger',age:22,lastInsp:'2022-09',failProb:74,criticality:'High',tarCandidate:true},
+  {id:'V-1301',desc:'Hydrotreater HP Sep.',unit:'HDT',stage:'Inspection',status:'warn',age:17,lastInsp:'2023-04',failProb:51,criticality:'High',tarCandidate:true},
+  {id:'C-1401',desc:'Absorber Lean/Rich HX',unit:'Amine',stage:'Preventive Maintenance',status:'ok',age:6,lastInsp:'2025-01',failProb:9,criticality:'Medium',tarCandidate:false},
+  {id:'T-1502',desc:'LPG Storage Sphere',unit:'Storage',stage:'Inspection',status:'warn',age:19,lastInsp:'2023-07',failProb:43,criticality:'High',tarCandidate:false},
+  {id:'A-1601',desc:'Cooling Tower Cell 3',unit:'Utilities',stage:'Acquisition',status:'ok',age:0,lastInsp:'N/A',failProb:2,criticality:'Low',tarCandidate:false},
+  {id:'G-1701',desc:'Steam Turbine GT-4',unit:'Power',stage:'Repair / Overhaul',status:'danger',age:26,lastInsp:'2022-03',failProb:79,criticality:'Critical',tarCandidate:true},
+  {id:'E-1801',desc:'Coker HAGO Splitter',unit:'Coker',stage:'Preventive Maintenance',status:'ok',age:10,lastInsp:'2024-10',failProb:18,criticality:'Medium',tarCandidate:false},
+  {id:'P-1901',desc:'Charge Pump CDU-1',unit:'CDU',stage:'Preventive Maintenance',status:'ok',age:13,lastInsp:'2024-04',failProb:24,criticality:'High',tarCandidate:false},
+  {id:'R-2001',desc:'Merox Reactor R-2',unit:'Treating',stage:'Inspection',status:'warn',age:15,lastInsp:'2023-10',failProb:36,criticality:'Medium',tarCandidate:false},
+  {id:'K-2101',desc:'FCC Air Blower',unit:'FCC',stage:'Repair / Overhaul',status:'danger',age:23,lastInsp:'2022-05',failProb:83,criticality:'Critical',tarCandidate:true},
+  {id:'V-2201',desc:'Regenerator Cyclones',unit:'FCC',stage:'Inspection',status:'warn',age:20,lastInsp:'2023-02',failProb:62,criticality:'Critical',tarCandidate:true},
+  {id:'H-2301',desc:'SRU Waste Heat Boiler',unit:'SRU',stage:'Preventive Maintenance',status:'ok',age:11,lastInsp:'2024-06',failProb:21,criticality:'High',tarCandidate:false},
+  {id:'C-2401',desc:'Amine Regen Column',unit:'Amine',stage:'Inspection',status:'warn',age:16,lastInsp:'2023-09',failProb:44,criticality:'High',tarCandidate:false},
+];
+
+const LIFECYCLE_STAGES = [
+  {label:'Acquisition',color:'accent',icon:'📦'},
+  {label:'Commissioning',color:'ok',icon:'🔧'},
+  {label:'Preventive Maintenance',color:'accent',icon:'⚙️'},
+  {label:'Inspection',color:'warn',icon:'🔍'},
+  {label:'Repair / Overhaul',color:'danger',icon:'🛠️'},
+  {label:'Decommission',color:'muted',icon:'🗑️'},
+];
+
+const WF_NODES = [
+  {id:'detect',label:'Detection',sub:'Sensor / Inspector',x:40,y:50,type:'danger-wf'},
+  {id:'assess',label:'Assessment',sub:'Reliability Eng.',x:210,y:50,type:'warn-wf'},
+  {id:'approve',label:'Approval',sub:'Superintendent',x:380,y:50,type:'warn-wf'},
+  {id:'plan',label:'Planning',sub:'Scheduler / CMMS',x:550,y:50,type:'active-wf'},
+  {id:'resource',label:'Resources',sub:'Procurement / Crew',x:720,y:50,type:'active-wf'},
+  {id:'execute',label:'Execution',sub:'Craft / Contractor',x:550,y:200,type:'ok-wf'},
+  {id:'qc',label:'QC / Testing',sub:'Inspection / NDT',x:380,y:200,type:'ok-wf'},
+  {id:'closeout',label:'Close-Out',sub:'SAP / CMMS Update',x:210,y:200,type:'ok-wf'},
+  {id:'archive',label:'Archive',sub:'DMS / Historian',x:40,y:200,type:'active-wf'},
+];
+
+const WF_EDGES = [
+  ['detect','assess'],['assess','approve'],['approve','plan'],['plan','resource'],['resource','execute'],
+  ['execute','qc'],['qc','closeout'],['closeout','archive'],
+  ['assess','detect'], // rejection loop
+];
+
+const STAGE_DETAILS = {
+  detect:{title:'Detection',desc:'Triggered by: sensor anomaly, operator observation, scheduled route, or risk score threshold breach. Auto-creates draft work order in CMMS.',approver:'Control Room / Operator',sla:'< 2 hours to assessment',inputs:'PHD historian, DCS alarms, inspection findings'},
+  assess:{title:'Assessment',desc:'Reliability engineer evaluates severity, urgency, failure mode, and isolation requirements. References asset risk score and failure history.',approver:'Reliability Engineer',sla:'< 8 hours',inputs:'Asset risk score, P&ID, FMEA, inspection records'},
+  approve:{title:'Approval',desc:'Work order formally approved with cost estimate, safety review (MOC if needed), and priority classification.',approver:'Superintendent / Area Manager',sla:'< 24 hours',inputs:'Cost estimate, MOC checklist, isolations plan'},
+  plan:{title:'Planning',desc:'Scheduler creates work packages, assigns craft, sequences tasks, and loads into CMMS. TAR items queued to Gantt.',approver:'Maintenance Planner',sla:'48 hours',inputs:'CMMS, SAP PM, craft availability, TAR scope'},
+  resource:{title:'Resource Assignment',desc:'Materials issued from stores, contractor POs raised, equipment reserved, scaffold ordered.',approver:'Materials / Procurement',sla:'72 hours',inputs:'SAP MM, stores inventory, contractor roster'},
+  execute:{title:'Execution',desc:'Craft and contractors execute work under permit-to-work (PTW). Field progress updates feed CMMS daily.',approver:'Maintenance Supervisor',sla:'Per WO schedule',inputs:'PTW system, field tablets, CMMS mobile'},
+  qc:{title:'QC / Testing',desc:'Inspector verifies work quality, NDT conducted as required, functional test signed off, HSE walk-down complete.',approver:'QA/QC Inspector',sla:'Per WO schedule',inputs:'Inspection checklist, NDT reports, punch list'},
+  closeout:{title:'Close-Out',desc:'As-built updates, SAP PM actuals posted, asset history updated, lessons learned captured.',approver:'Planner + Engineer',sla:'< 48h after completion',inputs:'SAP PM, CMMS, document management'},
+  archive:{title:'Archive',desc:'Final records stored in DMS, asset lifecycle stage updated, next maintenance interval scheduled.',approver:'Reliability / Document Control',sla:'< 5 business days',inputs:'DMS, CMMS, risk database'},
+};
+
+const GANTT_ROWS = [
+  {phase:'PRE-TAR PREPARATION',isPhase:true},
+  {label:'Engineering & Scope Freeze',unit:'',type:'preTAR',start:0,end:30,pct:90,crit:false},
+  {label:'Permit & Regulatory Filings',unit:'',type:'preTAR',start:5,end:25,pct:85,crit:false},
+  {label:'Material & Equipment Procurement',unit:'',type:'preTAR',start:10,end:40,pct:70,crit:true},
+  {label:'Scaffold Pre-erection',unit:'',type:'preTAR',start:25,end:42,pct:50,crit:false},
+  {label:'Contractor Mob. & Safety Induction',unit:'',type:'preTAR',start:35,end:45,pct:20,crit:false},
+  {phase:'EXECUTION — WEEK 1–3',isPhase:true},
+  {label:'FCC Shutdown & Degas',unit:'FCC',type:'exec',start:45,end:52,pct:0,crit:true},
+  {label:'CDU Isolation & Blinding',unit:'CDU',type:'exec',start:45,end:50,pct:0,crit:false},
+  {label:'Coker Unit — Feed Pump Overhaul',unit:'Coker',type:'exec',start:47,end:60,pct:0,crit:true},
+  {label:'FCC Main Fractionator Inspection',unit:'FCC',type:'exec',start:52,end:62,pct:0,crit:true},
+  {label:'Hydrotreater Comp. Overhaul',unit:'HDT',type:'exec',start:50,end:63,pct:0,crit:false},
+  {label:'Steam Turbine GT-4 Overhaul',unit:'Power',type:'exec',start:48,end:65,pct:0,crit:true},
+  {phase:'EXECUTION — WEEK 4–6',isPhase:true},
+  {label:'FCC Air Blower Replacement',unit:'FCC',type:'exec',start:60,end:72,pct:0,crit:true},
+  {label:'Regenerator Cyclone Rebuild',unit:'FCC',type:'exec',start:62,end:75,pct:0,crit:true},
+  {label:'CDU Column Internals',unit:'CDU',type:'exec',start:55,end:70,pct:0,crit:false},
+  {label:'Coker Quench Pump Replacement',unit:'Coker',type:'exec',start:58,end:68,pct:0,crit:false},
+  {label:'HDT High-Press Separator Insp.',unit:'HDT',type:'exec',start:60,end:70,pct:0,crit:false},
+  {phase:'STARTUP & COMMISSIONING',isPhase:true},
+  {label:'Pre-startup Safety Review (PSSR)',unit:'',type:'startup',start:75,end:80,pct:0,crit:true},
+  {label:'FCC Catalyst Load & Heatup',unit:'FCC',type:'startup',start:78,end:84,pct:0,crit:true},
+  {label:'CDU Startup & Draw-down',unit:'CDU',type:'startup',start:76,end:82,pct:0,crit:false},
+  {label:'Hydrotreater Soak & Stabilize',unit:'HDT',type:'startup',start:77,end:83,pct:0,crit:false},
+  {label:'Coker Unit Restart',unit:'Coker',type:'startup',start:80,end:87,pct:0,crit:false},
+  {label:'Full Rate Achievement',unit:'',type:'startup',start:84,end:90,pct:0,crit:true},
+];
+
+const CREW = [
+  {name:'Alpha Mechanical',role:'Senior Mechanic Crew',util:78,assigned:'FCC / Coker',count:12,status:'assigned'},
+  {name:'Beta NDT Services',role:'NDE Inspectors',util:95,assigned:'CDU / HDT / FCC',count:6,status:'overloaded'},
+  {name:'Gamma Scaffold',role:'Scaffold Specialists',util:60,assigned:'FCC',count:18,status:'assigned'},
+  {name:'Delta Electrical',role:'E&I Technicians',util:45,assigned:'Power / Utilities',count:8,status:''},
+  {name:'Epsilon Insulation',role:'Pipe Insulators',util:55,assigned:'CDU / Coker',count:10,status:'assigned'},
+  {name:'Zeta Welding',role:'Certified Welders',util:88,assigned:'FCC / Coker',count:9,status:'assigned'},
+  {name:'Eta QA/QC',role:'Quality Inspectors',util:100,assigned:'All Units',count:5,status:'overloaded'},
+  {name:'Theta Rigging',role:'Riggers / Crane Ops',util:40,assigned:'Heavy Lifts',count:7,status:''},
+];
+
+const INTEGRATIONS = [
+  {name:'Maximo CMMS',icon:'🔩',status:'Synced · 2 min ago',color:'ok',desc:'Work order lifecycle, asset master, PM schedules',fields:['WORKORDER','ASSET','SITEID','STATUS','SCHEDSTART','SCHEDFINISH','ACTLABHRS','DESCRIPTION']},
+  {name:'SAP Plant Maintenance',icon:'📊',status:'Synced · 1 min ago',color:'ok',desc:'PM orders, notifications, functional locations, costs',fields:['AUFNR','TPLNR','QMNUM','KTEXT','ISTAT','ARBPL','KOSTL','GSTRP']},
+  {name:'Inspection Database',icon:'🔍',status:'Synced · 5 min ago',color:'ok',desc:'API 510/570/653 inspection records, RBI data',fields:['EQUIP_ID','INSP_DATE','INSPECTOR','FINDINGS','CORR_RATE','RBI_SCORE','NEXT_DUE','CERT_NO']},
+  {name:'PHD Historian',icon:'📈',status:'Live · Real-time',color:'ok',desc:'Process sensor data, vibration, temperature, flow',fields:['TAG_ID','TIMESTAMP','VALUE','QUALITY','UNITS','ALARM_HI','ALARM_LO']},
+  {name:'PAS / DCS',icon:'⚡',status:'Live · Real-time',color:'ok',desc:'Control system alarms, process deviations, trips',fields:['ALARM_TAG','PRIORITY','MESSAGE','ACK_STATUS','TIMESTAMP']},
+  {name:'Document Mgmt (DMS)',icon:'📁',status:'Synced · 10 min ago',color:'ok',desc:'P&IDs, datasheets, inspection reports, as-builts',fields:['DOC_NO','REV','TITLE','DISCIPLINE','STATUS','LINKED_ASSET']},
+];
+
+const RISK_SCORES = ASSETS.map(a=>{
+  const ci = a.criticality==='Critical'?1:a.criticality==='High'?.7:a.criticality==='Medium'?.4:.2;
+  const fp = a.failProb/100;
+  const ai = Math.min(a.age/30,1);
+  return {...a, riskScore: Math.round((ci*35+fp*40+ai*25)*10)/10};
+}).sort((a,b)=>b.riskScore-a.riskScore);
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+
+function init(){
+  buildLifecycleFlow();
+  buildAssetTable(ASSETS);
+  updateKPIs();
+  buildWorkflow();
+  buildQueueStats();
+  buildWOTimeline();
+  buildGantt();
+  buildCrewBoard();
+  buildRiskMatrix();
+  buildEscalationRules();
+  buildRiskQueue();
+  buildIntegrations();
+  buildIntFlow();
+  animateKPIs();
+  setTimeout(()=>animateProgress(),800);
+}
+
+// ─── ASSET REGISTRY ──────────────────────────────────────────────────────────
+
+function buildLifecycleFlow(){
+  const el=document.getElementById('lifecycle-flow');
+  const counts={};
+  ASSETS.forEach(a=>{counts[a.stage]=(counts[a.stage]||0)+1;});
+  el.innerHTML=LIFECYCLE_STAGES.map((s,i)=>{
+    const cnt=counts[s.label]||0;
+    const colorClass=s.color==='danger'?'danger-node':s.color==='warn'?'warn-node':s.color==='ok'?'':'';
+    const cntClass=s.color==='danger'?'danger':s.color==='warn'?'warn':'';
+    return `<div class="lc-step">
+      <div class="tooltip-wrap">
+        <div class="lc-node ${colorClass}" onclick="filterByStage('${s.label}')" style="${s.label==='Preventive Maintenance'?'border-color:var(--accent);color:var(--accent);':''}">
+          <div>${s.icon}</div>
+          <div style="font-size:11px;margin-top:4px;">${s.label}</div>
+          ${cnt?`<div class="lc-count ${cntClass}">${cnt}</div>`:''}
+        </div>
+        <div class="tooltip-box">${cnt} asset(s) in ${s.label}</div>
+      </div>
+      ${i<LIFECYCLE_STAGES.length-1?'<div class="lc-arrow"></div>':''}
+    </div>`;
+  }).join('');
+}
+
+function updateKPIs(){
+  const active=ASSETS.filter(a=>a.status==='ok').length;
+  const risk=ASSETS.filter(a=>a.status==='warn').length;
+  const overdue=ASSETS.filter(a=>a.status==='danger').length;
+  const tar=ASSETS.filter(a=>a.tarCandidate).length;
+  animateNum('kpi-active',0,active,1200);
+  animateNum('kpi-risk',0,risk,1400);
+  animateNum('kpi-overdue',0,overdue,1600);
+  animateNum('kpi-tar',0,tar,1800);
+}
+
+function animateNum(id,from,to,dur){
+  const el=document.getElementById(id);
+  const start=performance.now();
+  function step(now){
+    const p=Math.min((now-start)/dur,1);
+    el.textContent=Math.round(from+(to-from)*p);
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+let currentFilter='all';
+function buildAssetTable(assets){
+  const tbody=document.getElementById('asset-tbody');
+  document.getElementById('asset-count').textContent=assets.length+' assets';
+  tbody.innerHTML=assets.map(a=>{
+    const statusBadge=a.status==='ok'?`<span class="badge ok"><span class="badge-dot"></span>Active</span>`:
+      a.status==='warn'?`<span class="badge warn"><span class="badge-dot"></span>At-Risk</span>`:
+      a.status==='danger'?`<span class="badge danger"><span class="badge-dot"></span>Overdue</span>`:
+      `<span class="badge decom"><span class="badge-dot"></span>Decom.</span>`;
+    const tarBadge=a.tarCandidate?`<span class="badge tar"><span class="badge-dot"></span>YES</span>`:'—';
+    const fpColor=a.failProb>65?'var(--danger)':a.failProb>35?'var(--warn)':'var(--ok)';
+    const rowClass=a.tarCandidate?'flagged':a.status==='danger'?'risk-high':'';
+    return `<tr class="${rowClass}">
+      <td style="font-family:monospace;font-size:12px;color:var(--accent);">${a.id}</td>
+      <td>${a.desc}</td>
+      <td><span style="font-size:11px;color:var(--text2);">${a.unit}</span></td>
+      <td><span style="font-size:11px;">${a.stage}</span></td>
+      <td>${statusBadge}</td>
+      <td style="text-align:center;">${a.age}</td>
+      <td style="text-align:center;font-size:11px;">${a.lastInsp}</td>
+      <td style="text-align:center;">
+        <span style="color:${fpColor};font-weight:700;">${a.failProb}%</span>
+        <div class="prog-wrap" style="width:60px;margin:3px auto 0;">
+          <div class="prog-fill ${a.failProb>65?'prog-danger':a.failProb>35?'prog-warn':'prog-ok'}" style="width:${a.failProb}%;"></div>
+        </div>
+      </td>
+      <td><span style="font-size:11px;font-weight:600;color:${a.criticality==='Critical'?'var(--danger)':a.criticality==='High'?'var(--warn)':'var(--text2)'};">${a.criticality}</span></td>
+      <td>${tarBadge}</td>
+      <td><button class="action-btn secondary" style="font-size:10px;padding:4px 10px;" onclick="showAssetDetail('${a.id}')">Detail</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterAssets(type){
+  if(type==='risk') buildAssetTable(ASSETS.filter(a=>a.status!=='ok'&&a.status!=='decom'));
+  else if(type==='tar') buildAssetTable(ASSETS.filter(a=>a.tarCandidate));
+  else buildAssetTable(ASSETS);
+}
+function filterByStage(stage){buildAssetTable(ASSETS.filter(a=>a.stage===stage));}
+function showAssetDetail(id){
+  const a=ASSETS.find(x=>x.id===id);
+  if(a) alert(`Asset: ${a.id} — ${a.desc}\nUnit: ${a.unit}\nStage: ${a.stage}\nAge: ${a.age} yrs\nFailure Prob: ${a.failProb}%\nCriticality: ${a.criticality}\nLast Inspection: ${a.lastInsp}\nTAR Candidate: ${a.tarCandidate?'YES':'No'}`);
+}
+function pushToTAR(){
+  const candidates=ASSETS.filter(a=>a.tarCandidate);
+  showPanel('tar');
+  setTimeout(()=>{showCandidates();},300);
+}
+
+// ─── WORKFLOW ─────────────────────────────────────────────────────────────────
+
+function buildWorkflow(){
+  const canvas=document.getElementById('wf-canvas');
+  const svg=document.getElementById('wf-svg');
+  const W=canvas.offsetWidth||900, H=440;
+  const scaleX=W/900, scaleY=H/300;
+
+  // Place nodes
+  WF_NODES.forEach(n=>{
+    const el=document.createElement('div');
+    el.className=`wf-node ${n.type}`;
+    el.id=`wfn-${n.id}`;
+    el.style.left=(n.x*scaleX+10)+'px';
+    el.style.top=(n.y*scaleY+10)+'px';
+    el.innerHTML=`<div>${n.label}</div><div class="sub">${n.sub}</div>`;
+    el.onclick=()=>showStageDetail(n.id);
+    canvas.appendChild(el);
+  });
+
+  // Draw edges
+  const defs=`<defs><marker id="ah" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="rgba(0,212,255,.5)"/></marker></defs>`;
+  svg.innerHTML=defs+WF_EDGES.map(([a,b])=>{
+    const na=WF_NODES.find(n=>n.id===a), nb=WF_NODES.find(n=>n.id===b);
+    if(!na||!nb)return '';
+    const x1=(na.x*scaleX+10+65), y1=(na.y*scaleY+10+30);
+    const x2=(nb.x*scaleX+10+65), y2=(nb.y*scaleY+10+30);
+    const isLoop=a==='assess'&&b==='detect';
+    if(isLoop) return `<path d="M${x1},${y1} C${x1},${y1-40} ${x2},${y2-40} ${x2},${y2}" stroke="rgba(239,68,68,.4)" stroke-width="1.5" fill="none" stroke-dasharray="5,3" marker-end="url(#ah)"/>`;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,212,255,.3)" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#ah)" style="animation:flowMove .8s linear infinite;"/>`;
+  }).join('');
+}
+
+let flowInterval=null;
+function animateFlow(){
+  if(flowInterval){clearInterval(flowInterval);flowInterval=null;return;}
+  const steps=['detect','assess','approve','plan','resource','execute','qc','closeout','archive'];
+  let i=0;
+  function step(){
+    steps.forEach(id=>document.getElementById(`wfn-${id}`)?.classList.remove('active-wf'));
+    const el=document.getElementById(`wfn-${steps[i]}`);
+    if(el){el.classList.add('active-wf');showStageDetail(steps[i]);}
+    i=(i+1)%steps.length;
+  }
+  step();
+  flowInterval=setInterval(step,1800);
+}
+function resetFlow(){
+  if(flowInterval){clearInterval(flowInterval);flowInterval=null;}
+  WF_NODES.forEach(n=>{const el=document.getElementById(`wfn-${n.id}`);if(el){el.className=`wf-node ${n.type}`;}});
+  document.getElementById('stage-name').textContent='Click a node';
+  document.getElementById('stage-detail').innerHTML='<span class="text-muted">Select a workflow node to see stage requirements, approvers, and SLA targets.</span>';
+}
+function showStageDetail(id){
+  const d=STAGE_DETAILS[id];if(!d)return;
+  document.getElementById('stage-name').textContent=d.title;
+  document.getElementById('stage-detail').innerHTML=`
+    <div class="mb12">${d.desc}</div>
+    <div class="text-xs text-muted mb12"><strong>Approver:</strong> ${d.approver}</div>
+    <div class="text-xs text-muted mb12"><strong>SLA Target:</strong> ${d.sla}</div>
+    <div class="text-xs text-muted"><strong>System Inputs:</strong> ${d.inputs}</div>`;
+}
+
+function buildQueueStats(){
+  const data=[
+    {stage:'Detection',count:3,color:'var(--danger)'},
+    {stage:'Assessment',count:7,color:'var(--warn)'},
+    {stage:'Approval Pending',count:4,color:'var(--warn)'},
+    {stage:'Planning',count:11,color:'var(--accent)'},
+    {stage:'In Execution',count:18,color:'var(--ok)'},
+    {stage:'QC / Testing',count:5,color:'var(--ok)'},
+    {stage:'Close-Out Pending',count:9,color:'var(--text2)'},
+  ];
+  document.getElementById('queue-stats').innerHTML=data.map(d=>`
+    <div class="flex items-center gap8 mb12">
+      <span class="text-xs" style="width:140px;color:var(--text2);">${d.stage}</span>
+      <div class="prog-wrap" style="flex:1;"><div class="prog-fill" style="width:${Math.min(d.count*4,100)}%;background:${d.color};"></div></div>
+      <span class="text-xs font-bold" style="color:${d.color};width:24px;text-align:right;">${d.count}</span>
+    </div>`).join('');
+}
+
+function buildWOTimeline(){
+  const items=[
+    {title:'P-305 Coker Feed Pump',sub:'Overhaul WO-20241132 · Day 3/14',dot:'active'},
+    {title:'K-2101 FCC Air Blower',sub:'Critical — Replacement WO-20241145 · Approved',dot:'warn'},
+    {title:'H-702 Fired Heater',sub:'Internal Inspection WO-20241098 · Planning',dot:''},
+    {title:'G-1701 Steam Turbine GT-4',sub:'Major Overhaul WO-20241156 · In Execution',dot:'active'},
+    {title:'V-2201 Regen. Cyclones',sub:'TAR Scope Item — Rebuild Planned Spring 2026',dot:''},
+    {title:'V-1301 HDT HP Separator',sub:'Inspection WO-20241103 · QC In Progress',dot:'done'},
+    {title:'P-1205 Coker Quench Pump',sub:'Replacement WO-20241119 · Closed',dot:'done'},
+  ];
+  document.getElementById('wo-timeline').innerHTML=`<div class="timeline">${items.map((t,i)=>`
+    <div class="tl-item">
+      <div class="tl-dot-col">
+        <div class="tl-dot ${t.dot}"></div>
+        ${i<items.length-1?'<div class="tl-line"></div>':''}
+      </div>
+      <div class="tl-content">
+        <div class="tl-title">${t.title}</div>
+        <div class="tl-sub">${t.sub}</div>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+// ─── TAR SCHEDULER ────────────────────────────────────────────────────────────
+
+const TOTAL_DAYS=90;
+let critPathVisible=true;
+let progressAnimated=false;
+
+function buildGantt(){
+  const cols=18; // columns = every 5 days
+  const daySpan=TOTAL_DAYS/cols;
+
+  let html=`<tr><th style="min-width:200px;">Work Package</th><th>Unit</th>`;
+  for(let i=0;i<cols;i++) html+=`<th style="font-size:10px;">${i===0?'Day 1':i===Math.floor(45/daySpan)?'Exec Start':i===Math.floor(75/daySpan)?'Startup':i===cols-1?'Day '+TOTAL_DAYS:''}</th>`;
+  html+='</tr>';
+
+  GANTT_ROWS.forEach(row=>{
+    if(row.isPhase){
+      html+=`<tr><td colspan="${cols+2}" class="phase-header">${row.phase}</td></tr>`;
+      return;
+    }
+    const startCol=Math.round(row.start/TOTAL_DAYS*cols);
+    const endCol=Math.round(row.end/TOTAL_DAYS*cols);
+    const barType=row.type==='preTAR'?'preTAR':row.type==='exec'?(row.crit&&critPathVisible?'crit':'exec'):row.type==='startup'?(row.crit&&critPathVisible?'crit':'startup'):'exec';
+
+    html+=`<tr>
+      <td class="gantt-label">${row.label}${row.crit&&critPathVisible?' <span class="crit-path-label">★CP</span>':''}</td>
+      <td style="font-size:10px;color:var(--text2);">${row.unit||'—'}</td>`;
+
+    for(let c=0;c<cols;c++){
+      if(c===startCol){
+        const span=Math.max(endCol-startCol,1);
+        html+=`<td class="gantt-cell" colspan="${span}">
+          <div class="gantt-bar bar-${barType}" style="width:100%;">
+            <div class="fill" id="gbar-${row.label.replace(/\s/g,'_')}" style="width:0%;"></div>
+            <div class="label">${row.pct>0?row.pct+'%':''}</div>
+          </div>
+        </td>`;
+        c+=span-1;
+      } else {
+        html+=`<td class="gantt-cell"></td>`;
+      }
+    }
+    html+='</tr>';
+  });
+
+  document.getElementById('gantt-table').innerHTML=html;
+}
+
+function animateProgress(){
+  progressAnimated=true;
+  let overall=0,count=0;
+  GANTT_ROWS.forEach(row=>{
+    if(row.isPhase||!row.pct)return;
+    const el=document.getElementById('gbar-'+row.label.replace(/\s/g,'_'));
+    if(el){el.style.width=row.pct+'%';overall+=row.pct;count++;}
+  });
+  const avg=count?Math.round(overall/count):0;
+  const tarPctEl=document.getElementById('tar-pct');
+  animateNum('tar-pct',0,avg,2000);
+  setTimeout(()=>{if(tarPctEl)tarPctEl.textContent=avg+'%';},2000);
+}
+
+function toggleCritPath(){critPathVisible=!critPathVisible;buildGantt();if(progressAnimated)animateProgress();}
+
+function showCandidates(){
+  const panel=document.getElementById('tar-candidates-panel');
+  panel.style.display='block';
+  const tarAssets=ASSETS.filter(a=>a.tarCandidate).sort((a,b)=>b.failProb-a.failProb);
+  document.getElementById('tar-candidates-list').innerHTML=tarAssets.map(a=>{
+    const ri=RISK_SCORES.find(r=>r.id===a.id);
+    const score=ri?ri.riskScore:0;
+    const scoreClass=score>65?'score-crit':score>40?'score-high':'score-med';
+    return `<div class="candidate-item auto-flagged">
+      <div class="candidate-score ${scoreClass}">${score}</div>
+      <div style="flex:1;">
+        <div class="font-bold text-sm">${a.id} — ${a.desc}</div>
+        <div class="text-xs text-muted mt8">${a.unit} · ${a.stage} · Age ${a.age} yrs · Fail Prob ${a.failProb}%</div>
+        <div class="flex gap8 mt8">
+          <span class="badge ${a.criticality==='Critical'?'danger':a.criticality==='High'?'warn':''}"><span class="badge-dot"></span>${a.criticality}</span>
+          <span class="badge danger"><span class="badge-dot"></span>Auto-Flagged</span>
+        </div>
+      </div>
+      <button class="action-btn" style="font-size:10px;padding:5px 12px;flex-shrink:0;">Add to Scope</button>
+    </div>`;
+  }).join('');
+}
+
+function buildCrewBoard(){
+  document.getElementById('crew-board').innerHTML=CREW.map(c=>`
+    <div class="crew-card ${c.status}" draggable="true">
+      <div class="crew-name">${c.name}</div>
+      <div class="crew-role">${c.role}</div>
+      <div class="crew-util mt8">
+        <div class="flex justify-between text-xs text-muted mb12">
+          <span>Utilization</span>
+          <span style="color:${c.util>=90?'var(--danger)':c.util>=70?'var(--warn)':'var(--ok)'};">${c.util}%</span>
+        </div>
+        <div class="prog-wrap">
+          <div class="prog-fill ${c.util>=90?'prog-danger':c.util>=70?'prog-warn':'prog-ok'}" style="width:${c.util}%;"></div>
+        </div>
+      </div>
+      <div class="flex justify-between mt8 text-xs text-muted">
+        <span>${c.count} personnel</span>
+        ${c.status==='overloaded'?'<span style="color:var(--danger);font-weight:700;">OVERLOADED</span>':''}
+      </div>
+      ${c.assigned?`<div class="crew-unit">${c.assigned}</div>`:''}
+    </div>`).join('');
+}
+
+// ─── RISK PRIORITIZATION ──────────────────────────────────────────────────────
+
+function buildRiskMatrix(){
+  const labels=['Negligible','Minor','Moderate','Major','Catastrophic'];
+  const likelihoods=['Rare','Unlikely','Possible','Likely','Almost Certain'];
+  const counts=[[0,0,0,1,0],[0,0,2,1,0],[0,1,2,1,1],[0,1,1,2,1],[1,0,2,2,3]];
+  let html='';
+  for(let r=4;r>=0;r--){
+    for(let c=0;c<5;c++){
+      const risk=r+c;
+      const cls=risk>=6?'r-crit':risk>=4?'r-high':risk>=2?'r-med':'r-low';
+      const cnt=counts[r][c];
+      html+=`<div class="risk-cell ${cls}" title="${likelihoods[r]} × ${labels[c]}">
+        <div class="count">${cnt||''}</div>
+        <div>${likelihoods[r].slice(0,3)}</div>
+      </div>`;
+    }
+  }
+  document.getElementById('risk-matrix').innerHTML=html;
+}
+
+function buildEscalationRules(){
+  const rules=[
+    {title:'Risk Score > 70',sub:'Auto-create TAR candidate, alert Reliability Manager',dot:'danger'},
+    {title:'Failure Prob. > 75%',sub:'Immediate engineering review required + WO escalation',dot:'danger'},
+    {title:'Overdue Inspection > 12 months',sub:'Flag for next TAR scope, restrict throughput',dot:'warn'},
+    {title:'Age > 80% of Design Life',sub:'Fitness-for-service study required before next outage',dot:'warn'},
+    {title:'Criticality = Critical + Age > 20 yrs',sub:'Auto-insert into TAR long-list; RBI update triggered',dot:'warn'},
+  ];
+  document.getElementById('escalation-rules').innerHTML=rules.map((r,i)=>`
+    <div class="tl-item">
+      <div class="tl-dot-col">
+        <div class="tl-dot ${r.dot}"></div>
+        ${i<rules.length-1?'<div class="tl-line"></div>':''}
+      </div>
+      <div class="tl-content">
+        <div class="tl-title">${r.title}</div>
+        <div class="tl-sub">${r.sub}</div>
+      </div>
+    </div>`).join('');
+}
+
+function buildRiskQueue(){
+  const top=RISK_SCORES.filter(a=>a.tarCandidate||a.riskScore>45).slice(0,10);
+  document.getElementById('risk-queue').innerHTML=top.map(a=>{
+    const scoreClass=a.riskScore>65?'score-crit':a.riskScore>45?'score-high':'score-med';
+    return `<div class="candidate-item ${a.tarCandidate?'auto-flagged':''}">
+      <div class="candidate-score ${scoreClass}">${a.riskScore}</div>
+      <div style="flex:1;">
+        <div class="font-bold text-sm">${a.id} — ${a.desc} <span class="text-xs text-muted">(${a.unit})</span></div>
+        <div class="flex gap8 mt8" style="flex-wrap:wrap;">
+          <span class="text-xs text-muted">Age: ${a.age}y</span>
+          <span class="text-xs" style="color:var(--warn);">Fail: ${a.failProb}%</span>
+          <span class="text-xs" style="color:${a.criticality==='Critical'?'var(--danger)':'var(--text2)'};">${a.criticality}</span>
+          <span class="text-xs text-muted">Last: ${a.lastInsp}</span>
+        </div>
+        <div class="prog-wrap mt8" style="width:200px;">
+          <div class="prog-fill ${a.riskScore>65?'prog-danger':a.riskScore>45?'prog-warn':'prog-accent'}" style="width:${a.riskScore}%;"></div>
+        </div>
+      </div>
+      <div>
+        ${a.tarCandidate?`<span class="badge tar"><span class="badge-dot"></span>TAR</span>`:''}
+        ${a.status==='danger'?`<span class="badge danger" style="margin-top:4px;display:flex;"><span class="badge-dot"></span>Overdue</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function recalcRisk(){
+  document.getElementById('risk-queue').innerHTML='<div class="text-muted text-sm" style="padding:20px;text-align:center;">Recalculating risk scores from CMMS + Inspection DB…</div>';
+  setTimeout(()=>buildRiskQueue(),1200);
+}
+
+// ─── INTEGRATIONS ─────────────────────────────────────────────────────────────
+
+function buildIntegrations(){
+  document.getElementById('int-cards').innerHTML=INTEGRATIONS.map(i=>`
+    <div class="int-card">
+      <div class="int-icon">${i.icon}</div>
+      <div class="int-name">${i.name}</div>
+      <div class="int-status">● ${i.status}</div>
+      <div class="text-xs text-muted mt8">${i.desc}</div>
+    </div>`).join('');
+
+  const fieldLists=[
+    {id:'cmms-fields',key:'Maximo CMMS'},
+    {id:'sap-fields',key:'SAP Plant Maintenance'},
+    {id:'insp-fields',key:'Inspection Database'},
+  ];
+  fieldLists.forEach(f=>{
+    const src=INTEGRATIONS.find(i=>i.name===f.key);
+    if(!src)return;
+    document.getElementById(f.id).innerHTML=src.fields.map(field=>`
+      <div class="int-field">
+        <span style="font-family:monospace;font-size:11px;color:var(--accent);">${field}</span>
+        <span class="text-xs text-muted" style="float:right;">↔ D90</span>
+      </div>`).join('');
+  });
+}
+
+function buildIntFlow(){
+  const canvas=document.getElementById('int-canvas');
+  const svg=document.getElementById('int-svg');
+  const W=canvas.offsetWidth||900, H=300;
+
+  const nodes=[
+    {id:'d90',label:'D90 Engine',x:400,y:120,color:'var(--accent)'},
+    {id:'cmms',label:'Maximo CMMS',x:80,y:50,color:'var(--ok)'},
+    {id:'sap',label:'SAP PM',x:80,y:180,color:'var(--ok)'},
+    {id:'insp',label:'Inspection DB',x:720,y:50,color:'var(--ok)'},
+    {id:'phd',label:'PHD Historian',x:720,y:180,color:'var(--ok)'},
+    {id:'dcs',label:'DCS / PAS',x:400,y:240,color:'var(--warn)'},
+  ];
+
+  nodes.forEach(n=>{
+    const el=document.createElement('div');
+    el.className='wf-node';
+    el.style.left=(n.x/900*W)+'px';
+    el.style.top=(n.y/300*H)+'px';
+    el.style.borderColor=n.color;
+    el.style.color=n.color;
+    el.style.minWidth='120px';
+    el.innerHTML=n.label;
+    canvas.appendChild(el);
+  });
+
+  const edges=[['cmms','d90'],['sap','d90'],['insp','d90'],['phd','d90'],['dcs','d90']];
+  const defs=`<defs><marker id="ah2" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="rgba(0,212,255,.5)"/></marker></defs>`;
+  svg.innerHTML=defs+edges.map(([a,b])=>{
+    const na=nodes.find(n=>n.id===a), nb=nodes.find(n=>n.id===b);
+    const x1=na.x/900*W+60, y1=na.y/300*H+20;
+    const x2=nb.x/900*W+60, y2=nb.y/300*H+20;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,212,255,.3)" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#ah2)" style="animation:flowMove .8s linear infinite;"/>`;
+  }).join('');
+}
+
+function syncAll(){
+  const cards=document.querySelectorAll('.int-card .int-status');
+  cards.forEach(c=>{c.textContent='● Syncing…';c.style.color='var(--warn)';});
+  setTimeout(()=>{
+    cards.forEach(c=>{c.textContent='● Synced just now';c.style.color='var(--ok)';});
+  },1500);
+}
+
+// ─── PANEL SWITCHING ──────────────────────────────────────────────────────────
+
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  const idx={'asset':0,'workflow':1,'tar':2,'risk':3,'integration':4}[id];
+  document.querySelectorAll('.tab-btn')[idx]?.classList.add('active');
+  if(id==='workflow'&&!document.getElementById('wfn-detect')) setTimeout(buildWorkflow,50);
+}
+
+// ─── KPI ANIMATION ON LOAD ────────────────────────────────────────────────────
+
+function animateKPIs(){
+  // Progress bars in asset table animate after a moment
+  setTimeout(()=>{
+    document.querySelectorAll('.prog-fill').forEach(el=>{
+      const w=el.style.width;el.style.width='0';
+      setTimeout(()=>el.style.width=w,100);
+    });
+  },200);
+}
+
+// Update live clock
+function updateClock(){
+  const now=new Date();
+  const timeStr=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false})+' CST';
+  document.querySelector('.live-badge').innerHTML=`<div class="live-dot"></div> LIVE · ${timeStr}`;
+}
+setInterval(updateClock,30000);
+
+// Boot
+window.addEventListener('load',()=>{setTimeout(init,100);});
+</script>
+</body>
+</html>

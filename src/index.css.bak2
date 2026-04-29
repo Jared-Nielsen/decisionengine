@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+  }
+
+  body {
+    font-feature-settings: 'cv11', 'ss01';
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(34, 211, 238, 0.06), transparent 60%),
+      radial-gradient(800px 400px at -10% 20%, rgba(99, 102, 241, 0.05), transparent 60%),
+      #070b14;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1a2542;
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #243155;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-ink-700 bg-ink-900/70 backdrop-blur-sm;
+  }
+  .panel-hover {
+    @apply transition-colors hover:border-ink-600;
+  }
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors;
+  }
+  .btn-primary {
+    @apply btn bg-accent-500 text-ink-950 hover:bg-accent-400;
+  }
+  .btn-ghost {
+    @apply btn text-slate-300 hover:bg-ink-800 hover:text-white;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+  .kbd {
+    @apply rounded border border-ink-600 bg-ink-800 px-1 py-0.5 font-mono text-[10px] text-slate-300;
+  }
+}
+
+@keyframes slideInFromRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Leaflet dark-theme overrides for the Satellite View. */
+.leaflet-container {
+  background: #070b14 !important;
+  font-family: inherit;
+}
+.leaflet-control-attribution {
+  background: rgba(11, 18, 32, 0.7) !important;
+  color: #64748b !important;
+  border: 1px solid #1a2542;
+  font-size: 10px !important;
+}
+.leaflet-control-attribution a {
+  color: #94a3b8 !important;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #0e1626 !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #1a2542;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+.leaflet-popup-close-button {
+  color: #94a3b8 !important;
+}
+.leaflet-tooltip.prism-leaflet-tooltip {
+  background: rgba(11, 18, 32, 0.92);
+  border: 1px solid #1a2542;
+  color: #e2e8f0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  padding: 4px 8px;
+}
+.leaflet-tooltip.prism-leaflet-tooltip::before {
+  border-top-color: #1a2542;
+}
