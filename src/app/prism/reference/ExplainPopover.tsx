@@ -35,6 +35,9 @@ import {
 import { findVizFormulas } from './formulas';
 import { speak, type SpeakHandle } from '@/lib/elevenlabs';
 import { LANGUAGES, translate, findLanguage } from '@/lib/translate';
+import { streamChat } from '@/lib/claude';
+import { hasAnthropic } from '@/lib/env';
+import type { VizFormulaSet } from './types';
 
 interface ExplainPopoverProps {
   vizId: string;
@@ -61,12 +64,11 @@ function saveStoredLang(code: string): void {
 
 export function ExplainButton({ vizId, className, defaultLang }: ExplainPopoverProps) {
   const set = findVizFormulas(vizId);
-  const explanation = set?.explanation;
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
 
-  if (!explanation) return null;
-
+  // Always render the icon — when no preset explanation is registered we
+  // auto-generate one via Claude on first open and cache it.
   return (
     <>
       <button
@@ -87,9 +89,11 @@ export function ExplainButton({ vizId, className, defaultLang }: ExplainPopoverP
       </button>
       {open && (
         <ExplainPopover
+          vizId={vizId}
+          set={set}
           anchor={triggerRef.current}
           title={set?.label ?? 'Explain'}
-          source={explanation}
+          presetExplanation={set?.explanation}
           defaultLang={defaultLang ?? loadStoredLang()}
           onClose={() => setOpen(false)}
         />
@@ -99,23 +103,75 @@ export function ExplainButton({ vizId, className, defaultLang }: ExplainPopoverP
 }
 
 interface ExplainPopoverInternalProps {
+  vizId: string;
+  set: VizFormulaSet | undefined;
   anchor: HTMLElement | null;
   title: string;
-  source: string;
+  presetExplanation: string | undefined;
   defaultLang: string;
   onClose: () => void;
 }
 
+const AUTO_CACHE_PREFIX = 'prism.explain.auto.';
+
+function loadAutoExplanation(vizId: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(AUTO_CACHE_PREFIX + vizId);
+  } catch {
+    return null;
+  }
+}
+
+function saveAutoExplanation(vizId: string, text: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(AUTO_CACHE_PREFIX + vizId, text);
+  } catch {
+    /* ignore */
+  }
+}
+
+function buildAutoExplainPrompt(set: VizFormulaSet): string {
+  const formulaLines = set.formulas
+    .slice(0, 6)
+    .map(
+      (f) =>
+        `- ${f.label}${f.plain ? ` :: ${f.plain}` : ''}${f.notes ? ` (${f.notes})` : ''}`,
+    )
+    .join('\n');
+  return [
+    `Visualization: ${set.label}`,
+    `Parent app: ${set.appLabel}`,
+    'Underlying formulas:',
+    formulaLines || '(none registered)',
+    '',
+    'Write a 4-6 sentence plain-language explanation of what this visualization',
+    'shows and how a refinery operator should read it. No bullet points, no',
+    'markdown, no preamble — just the explanation paragraph. Avoid math notation.',
+    'Refer to colors, axes, or layout the way a non-technical reader can imagine.',
+  ].join('\n');
+}
+
 function ExplainPopover({
+  vizId,
+  set,
   anchor,
   title,
-  source,
+  presetExplanation,
   defaultLang,
   onClose,
 }: ExplainPopoverInternalProps) {
   const [lang, setLang] = useState<string>(defaultLang);
+  // English source text — preset, generated, cached, or fallback.
+  const [source, setSource] = useState<string>(
+    () =>
+      presetExplanation ??
+      loadAutoExplanation(vizId) ??
+      '',
+  );
   const [text, setText] = useState<string>(source);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(!source);
   const [showLangMenu, setShowLangMenu] = useState<boolean>(false);
   const [audioActive, setAudioActive] = useState<boolean>(false);
   const speakHandleRef = useRef<SpeakHandle | null>(null);
@@ -204,9 +260,65 @@ function ExplainPopover({
     };
   }, []);
 
-  // Translate when language changes.
+  // First-open auto-generate when no preset explanation exists.
+  useEffect(() => {
+    if (source) return;
+    let cancelled = false;
+    if (!set || !hasAnthropic()) {
+      setSource(
+        set
+          ? `${set.label} — ${set.appLabel}. Plain-language summary not yet registered for this visualization.`
+          : 'No reference entry registered for this visualization.',
+      );
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+    setLoading(true);
+    (async () => {
+      try {
+        let acc = '';
+        for await (const chunk of streamChat({
+          system:
+            'You write short, friendly plain-language explanations of refinery / oil-and-gas optimization visualizations for operators. Output ONE paragraph, 4-6 sentences. No markdown, no headings, no preamble.',
+          messages: [{ role: 'user', content: buildAutoExplainPrompt(set) }],
+          maxTokens: 400,
+        })) {
+          acc += chunk;
+          if (!cancelled) {
+            setSource(acc);
+            setText(acc);
+          }
+        }
+        const trimmed = acc.trim();
+        if (trimmed && !cancelled) {
+          saveAutoExplanation(vizId, trimmed);
+          setSource(trimmed);
+        }
+      } catch {
+        if (!cancelled) {
+          setSource(
+            `${set.label} — auto-explanation unavailable (Claude request failed).`,
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // intentionally only run when source is empty
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Translate when language changes (or source becomes available).
   useEffect(() => {
     let cancelled = false;
+    if (!source) return () => {
+      cancelled = true;
+    };
     if (lang === 'en') {
       setText(source);
       setLoading(false);

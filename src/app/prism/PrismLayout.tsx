@@ -19,6 +19,7 @@ import { RefineryDataProvider } from './refinery/RefineryDataContext';
 import { CopilotPanel } from './copilot/CopilotPanel';
 import { VoiceTourProvider } from './voice-tour';
 import { VoiceTourOverlay } from './voice-tour/VoiceTourOverlay';
+import { BacktestProvider } from './stochastic/backtest';
 
 const PIN_KEY = 'prism.sidebar.pinned';
 
@@ -56,18 +57,20 @@ export function PrismLayout() {
       <RefineryProvider>
       <QuarterProvider>
       <RefineryDataProvider>
-        <ReferenceProvider>
-          <CopilotProvider>
-            <VoiceTourProvider>
-              <div className="h-screen bg-ink-950 text-slate-100">
-                <Outlet />
-                <ReferencePanel />
-                <CopilotPanel />
-                <VoiceTourOverlay />
-              </div>
-            </VoiceTourProvider>
-          </CopilotProvider>
-        </ReferenceProvider>
+        <BacktestProvider>
+          <ReferenceProvider>
+            <CopilotProvider>
+              <VoiceTourProvider>
+                <div className="h-screen bg-ink-950 text-slate-100">
+                  <Outlet />
+                  <ReferencePanel />
+                  <CopilotPanel />
+                  <VoiceTourOverlay />
+                </div>
+              </VoiceTourProvider>
+            </CopilotProvider>
+          </ReferenceProvider>
+        </BacktestProvider>
       </RefineryDataProvider>
       </QuarterProvider>
       </RefineryProvider>
@@ -81,6 +84,7 @@ export function PrismLayout() {
     <RefineryProvider>
     <QuarterProvider>
     <RefineryDataProvider>
+    <BacktestProvider>
     <ReferenceProvider>
     <CopilotProvider>
     <VoiceTourProvider>
@@ -200,6 +204,7 @@ export function PrismLayout() {
     </VoiceTourProvider>
     </CopilotProvider>
     </ReferenceProvider>
+    </BacktestProvider>
     </RefineryDataProvider>
     </QuarterProvider>
     </RefineryProvider>

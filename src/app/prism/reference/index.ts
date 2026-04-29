@@ -2,6 +2,7 @@ export { ReferenceProvider, useReference, type ReferenceView } from './Reference
 export { FormulaIcon } from './FormulaIcon';
 export { DataSourceIcon } from './DataSourceIcon';
 export { ExplainButton } from './ExplainPopover';
+export { ReferenceIconTrio } from './ReferenceIconTrio';
 export { ReferenceDropdown } from './ReferenceDropdown';
 export { ReferencePanel } from './ReferencePanel';
 export type {

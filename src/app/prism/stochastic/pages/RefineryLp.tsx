@@ -8,6 +8,7 @@ import {
   Thermometer,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import {
   buildConstraints,
   buildContour,
@@ -72,37 +73,6 @@ export function RefineryLp() {
 // Reusable building blocks
 // =============================================================================
 
-function Panel({
-  title,
-  subtitle,
-  icon,
-  right,
-  children,
-  className = '',
-}: {
-  title: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  right?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={`rounded-xl border border-ink-700 bg-ink-900/60 p-4 ${className}`}>
-      <header className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2">
-          {icon && <div className="mt-0.5 text-amber-400">{icon}</div>}
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">{title}</div>
-            {subtitle && <div className="mt-0.5 text-[11px] text-slate-500">{subtitle}</div>}
-          </div>
-        </div>
-        {right && <div className="text-[11px] text-slate-400">{right}</div>}
-      </header>
-      {children}
-    </section>
-  );
-}
 
 // =============================================================================
 // 1. Solve summary banner
@@ -247,6 +217,7 @@ function ContourPanel({ data }: { data: ContourModel }) {
 
   return (
     <Panel
+      vizId="refinery-lp:objective-contour"
       title="Objective contour (2D slice)"
       subtitle="Objective $/d across two key decision vars; LP optimum + neighbouring extreme points"
       icon={<Thermometer className="h-4 w-4" />}
@@ -480,6 +451,7 @@ function DecisionVarTable({ vars }: { vars: DecisionVar[] }) {
   };
   return (
     <Panel
+      vizId="refinery-lp:decision-vars"
       title="Active decision variables"
       subtitle="Top 20 by magnitude · saturation, reduced cost, basic flag"
       icon={<Layers className="h-4 w-4" />}
@@ -600,6 +572,7 @@ function ConstraintHeatmapPanel({ rows }: { rows: ConstraintRow[] }) {
 
   return (
     <Panel
+      vizId="refinery-lp:constraint-heatmap"
       title="Constraint pressure heatmap"
       subtitle="Slack % per constraint group; binding rows highlighted"
       icon={<Activity className="h-4 w-4" />}
@@ -699,6 +672,7 @@ function ParetoPanel({ model }: { model: ParetoModel }) {
 
   return (
     <Panel
+      vizId="refinery-lp:pareto-frontier"
       title="Pareto frontier — margin vs throughput"
       subtitle="Frontier of feasible LP solutions; current op + projected what-if"
       icon={<BarChart3 className="h-4 w-4" />}
@@ -826,6 +800,7 @@ function RecursivePanel({ data }: { data: RecursiveIteration[] }) {
 
   return (
     <Panel
+      vizId="refinery-lp:recursive-convergence"
       title="Recursive quality convergence"
       subtitle="LP iterations on octane / RVP / sulfur recursion"
       icon={<GitCompareArrows className="h-4 w-4" />}
@@ -941,6 +916,7 @@ function DualPricePanel({ duals }: { duals: DualPrice[] }) {
 
   return (
     <Panel
+      vizId="refinery-lp:dual-prices"
       title="Dual prices — top 10 by |value|"
       subtitle="Marginal $/unit relaxation. Positive = pay-to-relax; negative = revenue from tightening."
       icon={<Sigma className="h-4 w-4" />}

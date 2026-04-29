@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Box, Network, GitMerge, Activity, Layers } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { ReferenceIconTrio } from '../../reference';
 import {
   RESOURCE_COLOR,
   SANKEY_COL_X,
@@ -70,10 +71,18 @@ export function MultiSiteDecomp() {
 
 function KpiStrip({ kpis }: { kpis: KpiSpark[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      {kpis.map((k) => (
-        <KpiCard key={k.key} kpi={k} />
-      ))}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+          KPI Strip
+        </div>
+        <ReferenceIconTrio vizId="multi-site-decomp:kpi-strip" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {kpis.map((k) => (
+          <KpiCard key={k.key} kpi={k} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -168,6 +177,7 @@ function SiteFootprintMap({ sites, flows }: { sites: Site[]; flows: FlowEdge[] }
               <span className="capitalize">{k}</span>
             </span>
           ))}
+          <ReferenceIconTrio vizId="multi-site-decomp:site-footprint" />
         </div>
       </div>
 
@@ -312,6 +322,7 @@ function MasterSchematicPanel({ schematic }: { schematic: MasterSchematic }) {
             <span className="h-1.5 w-5 rounded" style={{ background: '#22d3ee' }} />
             dual ↑
           </span>
+          <ReferenceIconTrio vizId="multi-site-decomp:master-sub-schematic" />
         </div>
       </div>
 
@@ -491,6 +502,7 @@ function CoordinationIteratesPanel({ iterates }: { iterates: IterationPoint[] })
             best feasible ↑
           </span>
           <span className="font-mono text-emerald-300">final gap {finalGap.toFixed(2)}%</span>
+          <ReferenceIconTrio vizId="multi-site-decomp:coordination-iterates" />
         </div>
       </div>
 
@@ -567,12 +579,15 @@ function PerSiteTablePanel({ rows, sites }: { rows: SiteSolution[]; sites: Site[
 
   return (
     <div className="panel p-4">
-      <div className="mb-3 flex items-center gap-2">
-        <Box className="h-4 w-4 text-amber-300" />
-        <div>
-          <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Per-Site Solution</div>
-          <div className="text-[11px] text-slate-500">Slate, throughput, transfers, duals & convergence</div>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Box className="h-4 w-4 text-amber-300" />
+          <div>
+            <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Per-Site Solution</div>
+            <div className="text-[11px] text-slate-500">Slate, throughput, transfers, duals & convergence</div>
+          </div>
         </div>
+        <ReferenceIconTrio vizId="multi-site-decomp:site-solution-table" />
       </div>
 
       <div className="overflow-auto rounded-md border border-ink-700">
@@ -675,6 +690,7 @@ function MultiplierEvolutionPanel({ series }: { series: MultiplierSeries[] }) {
               <span className="font-mono text-slate-400">→ ${s.final.toFixed(1)}</span>
             </span>
           ))}
+          <ReferenceIconTrio vizId="multi-site-decomp:multiplier-evolution" />
         </div>
       </div>
 
@@ -841,6 +857,7 @@ function AllocationSankeyPanel({ model }: { model: SankeyModel }) {
           <span className="flex items-center gap-1.5 text-slate-300">
             ΔKbpd vs silo <span className="font-mono text-cyan-300">+{totalUplift}</span>
           </span>
+          <ReferenceIconTrio vizId="multi-site-decomp:allocation-sankey" />
         </div>
       </div>
 

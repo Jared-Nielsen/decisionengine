@@ -6,6 +6,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { ReferenceIconTrio } from '../../reference';
 import {
   HORIZON_WEEKS,
   PRODUCTION_COLORS,
@@ -54,6 +55,7 @@ export function MultiPeriod() {
           icon={<CalendarDays className="h-4 w-4 text-amber-400" />}
           title="Period Gantt — 12-week plan"
           desc="Activity intensity across CDU, FCC, blend campaigns, turnarounds, marine arrivals, and sales."
+          vizId="multi-period:period-gantt"
         />
         <GanttPanel rows={gantt} weekMeta={weekMeta} />
 
@@ -63,6 +65,7 @@ export function MultiPeriod() {
               icon={<Layers className="h-4 w-4 text-amber-400" />}
               title="Inventory trajectory"
               desc="Days-of-cover by tank-class with operating target band."
+              vizId="multi-period:inventory-trajectory"
             />
             <InventoryPanel data={inventory} />
           </div>
@@ -71,6 +74,7 @@ export function MultiPeriod() {
               icon={<BarChart3 className="h-4 w-4 text-amber-400" />}
               title="Demand vs production"
               desc="Stacked production vs demand line · shortfall flags."
+              vizId="multi-period:demand-vs-production"
             />
             <ProductionPanel weeks={production} />
           </div>
@@ -80,6 +84,7 @@ export function MultiPeriod() {
           icon={<BarChart3 className="h-4 w-4 text-amber-400" />}
           title="Dual-price heatmap"
           desc="Shadow price per relaxation unit per week. Red cells are binding constraints."
+          vizId="multi-period:dual-heatmap"
         />
         <DualHeatmap rows={duals} />
 
@@ -89,6 +94,7 @@ export function MultiPeriod() {
               icon={<TrendingUp className="h-4 w-4 text-amber-400" />}
               title="Cash-flow waterfall"
               desc="Weekly margin (with CapEx bumps) and cumulative running total over the horizon."
+              vizId="multi-period:cashflow-waterfall"
             />
             <CashFlowPanel weeks={cash} />
           </div>
@@ -97,6 +103,7 @@ export function MultiPeriod() {
               icon={<TrendingUp className="h-4 w-4 text-amber-400" />}
               title="Risk band"
               desc="Plan margin vs ±1σ envelope · Monte-Carlo overlay sample."
+              vizId="multi-period:risk-band"
             />
             <RiskPanel weeks={risk} />
           </div>
@@ -113,18 +120,23 @@ function SectionHeading({
   icon,
   title,
   desc,
+  vizId,
 }: {
   icon: ReactNode;
   title: string;
   desc: string;
+  vizId?: string;
 }) {
   return (
-    <div className="flex items-start gap-2">
-      <div className="mt-0.5">{icon}</div>
-      <div>
-        <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-200">{title}</h2>
-        <p className="text-xs text-slate-500">{desc}</p>
+    <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start gap-2">
+        <div className="mt-0.5">{icon}</div>
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-200">{title}</h2>
+          <p className="text-xs text-slate-500">{desc}</p>
+        </div>
       </div>
+      {vizId && <ReferenceIconTrio vizId={vizId} />}
     </div>
   );
 }
@@ -134,10 +146,18 @@ function SectionHeading({
 // =============================================================================
 function KpiStrip({ kpis }: { kpis: KpiCard[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      {kpis.map((k) => (
-        <KpiTile key={k.id} k={k} />
-      ))}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+          KPI Strip
+        </div>
+        <ReferenceIconTrio vizId="multi-period:kpi-strip" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {kpis.map((k) => (
+          <KpiTile key={k.id} k={k} />
+        ))}
+      </div>
     </div>
   );
 }

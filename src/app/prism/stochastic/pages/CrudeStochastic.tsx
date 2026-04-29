@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Activity, AlertTriangle, GitBranch, Sigma } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import {
   GRADE_COLORS,
   RECOURSE_COLORS,
@@ -69,37 +70,6 @@ export function CrudeStochastic() {
 // Reusable building blocks
 // =============================================================================
 
-function Panel({
-  title,
-  subtitle,
-  icon,
-  right,
-  children,
-  className = '',
-}: {
-  title: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  right?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={`rounded-xl border border-ink-700 bg-ink-900/60 p-4 ${className}`}>
-      <header className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2">
-          {icon && <div className="mt-0.5 text-amber-400">{icon}</div>}
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">{title}</div>
-            {subtitle && <div className="mt-0.5 text-[11px] text-slate-500">{subtitle}</div>}
-          </div>
-        </div>
-        {right && <div className="text-[11px] text-slate-400">{right}</div>}
-      </header>
-      {children}
-    </section>
-  );
-}
 
 function Sparkline({
   data,
@@ -232,6 +202,7 @@ function ScenarioTreePanel({ tree }: { tree: ScenarioTree }) {
 
   return (
     <Panel
+      vizId="crude-stochastic:scenario-tree"
       title="Scenario tree"
       subtitle={`Stage-1 cargo nominations -> ${tree.leaves.length} leaves of price / assay / outage realisations`}
       icon={<GitBranch className="h-4 w-4" />}
@@ -412,6 +383,7 @@ function FrontierPanel({ points }: { points: FrontierPoint[] }) {
 
   return (
     <Panel
+      vizId="crude-stochastic:cvar-frontier"
       title="CVaR vs cost frontier"
       subtitle="Pareto efficient set; chosen α = 0.95"
       icon={<Sigma className="h-4 w-4" />}
@@ -522,6 +494,7 @@ function Pip({ label, value, tone }: { label: string; value: string; tone: 'ambe
 function CargoDecisionsPanel({ cargoes }: { cargoes: CargoDecision[] }) {
   return (
     <Panel
+      vizId="crude-stochastic:cargo-decisions"
       title="First-stage cargo commitments"
       subtitle="Locked-in lifts under uncertainty; usage / offload / swap fractions across scenarios"
       icon={<Activity className="h-4 w-4" />}
@@ -601,6 +574,7 @@ function CargoDecisionsPanel({ cargoes }: { cargoes: CargoDecision[] }) {
 function PriceDistributionPanel({ dists }: { dists: PriceDist[] }) {
   return (
     <Panel
+      vizId="crude-stochastic:price-distributions"
       title="Price distribution per crude grade"
       subtitle="Scenario draws per grade; current vs expected with ±1σ markers"
       icon={<Sigma className="h-4 w-4" />}
@@ -706,6 +680,7 @@ function RecourseHeatmapPanel({ heat, expected }: { heat: HeatRow[]; expected: n
 
   return (
     <Panel
+      vizId="crude-stochastic:recourse-heatmap"
       title="Recourse decisions heatmap"
       subtitle="Top 12 scenarios by deviation from expectation; per-cargo recourse action"
       icon={<Activity className="h-4 w-4" />}
@@ -816,6 +791,7 @@ function RecourseHeatmapPanel({ heat, expected }: { heat: HeatRow[]; expected: n
 function StressPanel({ stress, expected }: { stress: StressCard[]; expected: number }) {
   return (
     <Panel
+      vizId="crude-stochastic:stress-callouts"
       title="Stress scenario callouts"
       subtitle="Decisions and margin under tail-risk events"
       icon={<AlertTriangle className="h-4 w-4" />}

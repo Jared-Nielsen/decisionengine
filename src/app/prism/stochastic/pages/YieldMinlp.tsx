@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import {
   THEME,
   buildBinaries,
@@ -83,37 +84,6 @@ export function YieldMinlp({ highlight }: YieldMinlpProps) {
 // Building blocks
 // =============================================================================
 
-function Panel({
-  title,
-  subtitle,
-  icon,
-  right,
-  children,
-  className = '',
-}: {
-  title: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  right?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={`rounded-xl border border-ink-700 bg-ink-900/60 p-4 ${className}`}>
-      <header className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2">
-          {icon && <div className="mt-0.5 text-amber-400">{icon}</div>}
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">{title}</div>
-            {subtitle && <div className="mt-0.5 text-[11px] text-slate-500">{subtitle}</div>}
-          </div>
-        </div>
-        {right && <div className="text-[11px] text-slate-400">{right}</div>}
-      </header>
-      {children}
-    </section>
-  );
-}
 
 function Sparkline({
   data,
@@ -249,6 +219,7 @@ function SurfacePanel({ data }: { data: SurfaceModel }) {
 
   return (
     <Panel
+      vizId="yield-minlp:fcc-surface"
       title="FCC severity × cat-to-oil — $/bbl margin surface"
       subtitle="Piecewise SQL polynomial regimes; MINLP optimum vs. LP relaxation vs. current operating point."
       icon={<Flame className="h-4 w-4" />}
@@ -524,6 +495,7 @@ function HcrPanel({ points }: { points: HcrPoint[] }) {
 
   return (
     <Panel
+      vizId="yield-minlp:hcr-pareto"
       title="HCR conversion vs hydrogen consumption"
       subtitle="Bubble = $/bbl margin. Pareto frontier traced; MINLP optimum tagged."
       icon={<Sigma className="h-4 w-4" />}
@@ -703,6 +675,7 @@ function ReformerPanel({ points }: { points: ReformerPoint[] }) {
 
   return (
     <Panel
+      vizId="yield-minlp:reformer-ternary"
       title="Reformer ternary"
       subtitle="Severity (WAIT) ↔ octane ↔ H₂ trade-off; bubble = $/bbl margin."
       icon={<Sparkles className="h-4 w-4" />}
@@ -848,6 +821,7 @@ function BnbPanel({ nodes, trail }: { nodes: BnbNode[]; trail: BnbBoundPoint[] }
 
   return (
     <Panel
+      vizId="yield-minlp:branch-bound"
       title="Branch-and-bound"
       subtitle="Open / fathomed / pruned / incumbent nodes; lower-vs-upper bound trail closing to gap."
       icon={<GitBranch className="h-4 w-4" />}
@@ -1006,6 +980,7 @@ function BnbPanel({ nodes, trail }: { nodes: BnbNode[]; trail: BnbBoundPoint[] }
 function BinariesPanel({ decisions }: { decisions: BinaryDecision[] }) {
   return (
     <Panel
+      vizId="yield-minlp:integer-decisions"
       title="Active integer decisions"
       subtitle="Binary / categorical variables fixed by the MINLP optimum."
       icon={<Sigma className="h-4 w-4" />}
@@ -1057,6 +1032,7 @@ function TornadoPanel({ vars }: { vars: TornadoVar[] }) {
 
   return (
     <Panel
+      vizId="yield-minlp:tornado"
       title="Sensitivity tornado"
       subtitle="Top 8 nonlinear coefficients — signed influence on objective ($/bbl)."
       icon={<BarChart3 className="h-4 w-4" />}

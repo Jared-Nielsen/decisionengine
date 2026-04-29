@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { ReferenceIconTrio } from '../../reference';
 import {
   buildIterations,
   buildRecipes,
@@ -74,10 +75,18 @@ export function PoolingBlend() {
 
 function KpiStrip() {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-      {kpis.map((k) => (
-        <KpiCard key={k.label} kpi={k} />
-      ))}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+          KPI Strip
+        </div>
+        <ReferenceIconTrio vizId="pooling-blend:kpi-strip" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+        {kpis.map((k) => (
+          <KpiCard key={k.label} kpi={k} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -305,6 +314,7 @@ function PoolingNetwork() {
           <Legend swatch="#fb923c" label="pool" />
           <Legend swatch="#a3e635" label="product" />
           <span className="text-slate-500">edge thickness ∝ bbl/d</span>
+          <ReferenceIconTrio vizId="pooling-blend:flow-network" />
         </div>
       </div>
 
@@ -479,7 +489,10 @@ function QualityPropagation() {
             Mass-weighted source → pool → product
           </div>
         </div>
-        <div className="font-mono text-[10px] text-slate-500">qualities · headroom to spec</div>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] text-slate-500">qualities · headroom to spec</span>
+          <ReferenceIconTrio vizId="pooling-blend:quality-propagation" />
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -640,7 +653,10 @@ function RecipeStack() {
             Source share per product
           </div>
         </div>
-        <div className="font-mono text-[10px] text-slate-500">vol % at converged solve</div>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] text-slate-500">vol % at converged solve</span>
+          <ReferenceIconTrio vizId="pooling-blend:recipe-stack" />
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -729,13 +745,14 @@ function RecursionConvergence() {
             Pool octane estimate per LP pass
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px]">
           {series.map((s) => (
             <span key={s.id} className="inline-flex items-center gap-1 text-slate-400">
               <span className="inline-block h-2 w-3 rounded-sm" style={{ backgroundColor: s.color }} />
               {s.label}
             </span>
           ))}
+          <ReferenceIconTrio vizId="pooling-blend:recursion-convergence" />
         </div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H}>
@@ -879,7 +896,10 @@ function BilinearResidual() {
             ||q · f − Q · F|| per iteration
           </div>
         </div>
-        <div className="font-mono text-[10px] text-slate-500">log₁₀ scale</div>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] text-slate-500">log₁₀ scale</span>
+          <ReferenceIconTrio vizId="pooling-blend:bilinear-residual" />
+        </div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H}>
         <rect width={W} height={H} fill="rgba(7,11,20,0.45)" />
@@ -992,6 +1012,7 @@ function ComplianceScorecard() {
           >
             <XCircle className="h-3 w-3" /> {fails} fail
           </span>
+          <ReferenceIconTrio vizId="pooling-blend:spec-compliance" />
         </div>
       </div>
 
