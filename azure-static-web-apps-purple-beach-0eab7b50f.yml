@@ -17,6 +17,7 @@ jobs:
     vmImage: ubuntu-latest
   variables:
   - group: Azure-Static-Web-Apps-purple-beach-0eab7b50f-variable-group
+  - group: eli-vg
   steps:
   - checkout: self
     submodules: true
