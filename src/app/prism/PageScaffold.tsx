@@ -13,6 +13,11 @@ interface PageScaffoldProps {
    * Pop-out button. Pages without time-bounded data can opt out.
    */
   showQuarterSelector?: boolean;
+  /**
+   * Extra controls (e.g. Voice tour) rendered in the right header cluster,
+   * left of the quarter selector and Pop-out button.
+   */
+  headerActions?: ReactNode;
   children?: ReactNode;
 }
 
@@ -21,6 +26,7 @@ export function PageScaffold({
   subtitle,
   highlight,
   showQuarterSelector = true,
+  headerActions,
   children,
 }: PageScaffoldProps) {
   const isPopout = useIsPopout();
@@ -45,6 +51,7 @@ export function PageScaffold({
           {/* Right cluster — quarter selector + pop-out, sized up to half the
               page width on lens pages so the selector breathes. */}
           <div className="flex w-full max-w-[50%] flex-shrink-0 items-center justify-end gap-2">
+            {headerActions}
             {showQuarterSelector && <QuarterSelector />}
             <button
               type="button"

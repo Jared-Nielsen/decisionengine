@@ -5,7 +5,16 @@ export type ReferenceView =
   | { kind: 'formulas-index' }
   | { kind: 'formulas-viz'; vizId: string }
   | { kind: 'viz-index' }
-  | { kind: 'data-sources'; mode: 'list' | 'diagram'; selectedNodeId?: string; selectedConnectorId?: string }
+  | {
+      kind: 'data-sources';
+      mode: 'list' | 'diagram';
+      selectedNodeId?: string;
+      selectedConnectorId?: string;
+      /** When set, the list view restricts to these source ids (viz-scoped). */
+      filterSourceIds?: string[];
+      /** Optional viz label shown in the header when scoped. */
+      scopeLabel?: string;
+    }
   | { kind: 'live-stream'; targetKind: 'node' | 'connector'; targetId: string }
   | { kind: 'deployment' };
 
@@ -17,6 +26,7 @@ interface ReferenceContextValue {
   openFormulasForViz(vizId: string): void;
   openVizIndex(): void;
   openDataSources(): void;
+  openDataSourcesForViz(vizId: string, sourceIds: string[], scopeLabel?: string): void;
   openDiagram(): void;
   openNode(nodeId: string): void;
   openConnector(connectorId: string): void;
@@ -39,6 +49,16 @@ export function ReferenceProvider({ children }: { children: ReactNode }) {
   const openVizIndex = useCallback(() => setView({ kind: 'viz-index' }), []);
   const openDataSources = useCallback(
     () => setView({ kind: 'data-sources', mode: 'list' }),
+    [],
+  );
+  const openDataSourcesForViz = useCallback(
+    (_vizId: string, sourceIds: string[], scopeLabel?: string) =>
+      setView({
+        kind: 'data-sources',
+        mode: 'list',
+        filterSourceIds: sourceIds,
+        scopeLabel,
+      }),
     [],
   );
   const openDiagram = useCallback(
@@ -76,6 +96,7 @@ export function ReferenceProvider({ children }: { children: ReactNode }) {
       openFormulasForViz,
       openVizIndex,
       openDataSources,
+      openDataSourcesForViz,
       openDiagram,
       openNode,
       openConnector,
@@ -90,6 +111,7 @@ export function ReferenceProvider({ children }: { children: ReactNode }) {
       openFormulasForViz,
       openVizIndex,
       openDataSources,
+      openDataSourcesForViz,
       openDiagram,
       openNode,
       openConnector,

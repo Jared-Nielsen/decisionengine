@@ -53,9 +53,15 @@ interface VoiceTourContextValue {
 
 const Ctx = createContext<VoiceTourContextValue | null>(null);
 
-// Hard fallback so a missing API key / network failure doesn't strand the user
-// on a single step forever.
-const STEP_FALLBACK_MS = 10_000;
+// Hard safety net — fires only if both `done.then` and `done.catch` never
+// resolve (e.g. the audio element is GC'd before any event fires). Must be
+// long enough to never cut off real narration (a 3-sentence ElevenLabs
+// readback runs ~12-18s).
+const STEP_SAFETY_NET_MS = 60_000;
+// Brief pause after a *failed* synth so the user can read the overlay text
+// before we advance.
+const STEP_FAILED_READ_MS = 5_000;
+// Tail-pad after audio ends before advancing — gives a beat between steps.
 const POST_AUDIO_PAD_MS = 1_000;
 
 // ─── Provider ─────────────────────────────────────────────────────────────────
@@ -145,24 +151,35 @@ export function VoiceTourProvider({ children }: { children: ReactNode }) {
       handle.done
         .then(() => {
           if (genRef.current !== myGen) return;
+          // Audio finished cleanly — advance on the natural ended event.
           advanceWithPad();
         })
         .catch(() => {
-          // Synthesis failed — the fallback timer will still pull us forward.
+          // Synthesis or playback failed — give the user a few seconds to
+          // read the overlay narration before moving on.
           if (genRef.current !== myGen) return;
           // eslint-disable-next-line no-console
-          console.warn('[voice-tour] narration failed; advancing on fallback timer.');
+          console.warn('[voice-tour] narration failed; advancing after read pause.');
+          window.setTimeout(() => {
+            if (genRef.current !== myGen) return;
+            advanceWithPad();
+          }, STEP_FAILED_READ_MS);
         });
     } catch (err) {
       // eslint-disable-next-line no-console
       console.warn('[voice-tour] speak() threw:', err);
+      window.setTimeout(() => {
+        if (genRef.current !== myGen) return;
+        advanceWithPad();
+      }, STEP_FAILED_READ_MS);
     }
 
-    // Fallback advance — guarantees motion if audio is missing or blocked.
+    // Hard safety net — only fires if neither audio events nor the failure
+    // path resolve. Long enough to never truncate real narration.
     fallbackTimerRef.current = window.setTimeout(() => {
       if (genRef.current !== myGen) return;
       advanceWithPad();
-    }, STEP_FALLBACK_MS);
+    }, STEP_SAFETY_NET_MS);
 
     return () => {
       // Note: don't bump genRef here — the next render's effect will do that.

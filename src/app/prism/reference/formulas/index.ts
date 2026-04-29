@@ -13,6 +13,7 @@ import { marginMonteCarloFormulas } from './margin-montecarlo';
 import { rlSetpointFormulas } from './rl-setpoint';
 import { multiSiteDecompFormulas } from './multi-site-decomp';
 import { intelligenceVizFormulas } from './intelligence-viz';
+import { marginIntelligenceFormulas } from './margin-intelligence';
 
 export const VIZ_FORMULAS: VizFormulaSet[] = [
   ...refineryLpFormulas,
@@ -26,6 +27,7 @@ export const VIZ_FORMULAS: VizFormulaSet[] = [
   ...rlSetpointFormulas,
   ...multiSiteDecompFormulas,
   ...intelligenceVizFormulas,
+  ...marginIntelligenceFormulas,
 ];
 
 export function findVizFormulas(vizId: string): VizFormulaSet | undefined {

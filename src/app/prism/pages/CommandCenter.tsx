@@ -14,19 +14,18 @@ export function CommandCenter() {
     <PageScaffold
       title="Command Center"
       subtitle="Live enterprise pulse — KPIs, alerts, and active decisions across PRISM."
+      headerActions={
+        <Link
+          to="/prism/mission-control"
+          className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-amber-200 transition hover:bg-amber-400/15"
+          title="Open Mission Control wall view"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+          Mission Control
+        </Link>
+      }
     >
       <div className="space-y-4">
-        <div className="flex items-center justify-end">
-          <Link
-            to="/prism/mission-control"
-            className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-amber-200 transition hover:bg-amber-400/15"
-            title="Open Mission Control wall view"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-            Mission Control
-          </Link>
-        </div>
-
         <LivePulse />
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
