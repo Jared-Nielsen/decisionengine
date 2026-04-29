@@ -1,0 +1,31 @@
+PRISM △
+├── Command Center                  ← Default home / live pulse
+├── Satellite View Analyzer         ← Enterprise geospatial command post
+├── Margin Intelligence             ← Real-time margin capture
+├── Stochastic Optimizer            ← Core engine (your Silo 3 focus)
+├── Turnaround & Capex Scheduler    ← Dynamic scheduling
+├── What-If Simulator               ← Cross-cutting scenario engine
+├── Intelligence Lenses             ← Expandable accordion (now includes all 7 new elements)
+│   ├── Supply & Feedstock
+│   │   ├── Feedstock Intelligence Lens
+│   │   └── Crude Scheduling & Trading Integration          ← NEW
+│   ├── Production Optimization
+│   │   ├── Yield & Product Slate Maximizer Lens
+│   │   ├── Energy & Carbon Intelligence Lens
+│   │   ├── Blending & Offsites Optimization                ← NEW
+│   │   └── Digital Twin & Closed-Loop Execution            ← NEW (highest priority)
+│   ├── Asset Performance
+│   │   ├── Asset Reliability & Predictive Maintenance Lens
+│   │   └── Process Safety & Operational Risk Management    ← NEW
+│   ├── Logistics Network
+│   │   ├── Integrated Logistics & MPLX Lens
+│   │   └── Inventory & Working Capital Optimization        ← NEW
+│   ├── Sustainability & Transition
+│   │   └── Decarbonization & Transition Simulator Lens
+│   └── Governance & Trust
+│       ├── Model Explainability & Audit Trail              ← NEW
+│       ├── Cybersecurity & OT Resilience Monitoring        ← NEW
+│       └── Production Accounting & Reconciliation          ← NEW
+├── Analytics & KPIs
+├── Data Foundation
+└── Reports & Exports

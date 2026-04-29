@@ -91,6 +91,13 @@ export const CLUSTER_STYLES: Record<CdfClusterId, ClusterStyle> = {
     badge: '#1e293b',
     badgeFg: '#94a3b8',
   },
+  'digital-twin': {
+    border: '#fbbf24',
+    glow: 'rgba(251, 191, 36, 0.55)',
+    bg: 'rgba(251, 191, 36, 0.08)',
+    badge: '#78350f',
+    badgeFg: '#fcd34d',
+  },
 };
 
 export const RELEVANCE_DOT: Record<CdfRelevance, { color: string; label: string }> = {

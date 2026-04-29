@@ -10,7 +10,8 @@ export type CdfClusterId =
   | 'ai'
   | 'rules'
   | 'identity'
-  | 'other';
+  | 'other'
+  | 'digital-twin';
 
 export interface CdfClusterSpec {
   id: CdfClusterId;
@@ -130,6 +131,13 @@ export const CDF_CLUSTERS: CdfClusterSpec[] = [
     description: 'Geospatial, seismic, postgres gateway, SAP writeback, report deletion. Not in scope for D1.',
     color: '#64748b',
   },
+  {
+    id: 'digital-twin',
+    label: 'Digital Twin (PRISM)',
+    section: 11,
+    description: 'Refinery-wide equipment-class twin nodes (one node per class, many instances) used by the PRISM Digital Twin 3D viewer. Each class binds to assets, time series, sequences, and events in Industrial Core.',
+    color: '#fde047',
+  },
 ];
 
 // Layout regions (top-left of each cluster's interior bounding box).
@@ -146,6 +154,7 @@ const REGIONS: Record<CdfClusterId, { x: number; y: number }> = {
   'rules':             { x:  720, y: 1320 },
   'identity':          { x:   60, y: 1320 },
   'other':             { x: 1380, y: 1500 },
+  'digital-twin':      { x: 2100, y:  120 },
 };
 
 // Cluster heading nodes appear above each region.
@@ -164,6 +173,181 @@ const HEADERS: CdfNodeSpec[] = CDF_CLUSTERS.map((c) => ({
 function place(cluster: CdfClusterId, col: number, row: number): { x: number; y: number } {
   const r = REGIONS[cluster];
   return { x: r.x + col * 240, y: r.y + row * 120 };
+}
+
+// ─── Digital Twin equipment-class nodes (PRISM 3D viewer) ───
+// Declared above MEMBERS so the spread `...digitalTwinClassNodes()` inside
+// MEMBERS doesn't hit a temporal-dead-zone on DIGITAL_TWIN_CLASSES.
+interface ClassSeed {
+  id: string;
+  label: string;
+  unit: string;
+  summary: string;
+  signals: string[];
+  fit?: CdfRelevance;
+}
+const DIGITAL_TWIN_CLASSES: ClassSeed[] = [
+  // CDU
+  { id: 'dt.cdu.atm-tower',          label: 'CDU Atmospheric Tower',  unit: 'CDU',  summary: 'Tray-by-tray crude fractionation column.',     signals: ['T per tray', 'P top/bot', 'F draws'] },
+  { id: 'dt.cdu.preflash',           label: 'CDU Pre-flash Drum',     unit: 'CDU',  summary: 'Removes light ends ahead of the atm tower.',   signals: ['T', 'P', 'L', 'F'] },
+  { id: 'dt.cdu.overhead-drum',      label: 'CDU Overhead Drum',      unit: 'CDU',  summary: 'Reflux + naphtha collection.',                 signals: ['T', 'P', 'L', 'F reflux'] },
+  { id: 'dt.cdu.side-stripper',      label: 'CDU Side Stripper',      unit: 'CDU',  summary: 'Per-cut steam stripper.',                      signals: ['T', 'P', 'L'] },
+  { id: 'dt.cdu.charge-pump',        label: 'CDU Charge Pump',        unit: 'CDU',  summary: 'High-flow crude charge centrifugal pump.',     signals: ['F', 'ΔP', 'V', 'kW', 'bearing T'] },
+  { id: 'dt.cdu.preheat-exchanger',  label: 'CDU Preheat Exchanger',  unit: 'CDU',  summary: 'Crude preheat train shell-and-tube exchanger.',signals: ['T in/out', 'ΔP'] },
+  { id: 'dt.cdu.desalter',           label: 'CDU Desalter',           unit: 'CDU',  summary: 'Electrostatic desalter.',                      signals: ['T', 'salt', 'ΔP', 'mix-valve'] },
+  { id: 'dt.cdu.fired-heater',       label: 'CDU Fired Heater',       unit: 'CDU',  summary: 'Atmospheric crude charge fired heater.',       signals: ['Pass T', 'firebox T', 'fuel F', 'O₂', 'COT'] },
+  { id: 'dt.cdu.analyzer',           label: 'CDU Crude Analyzer',     unit: 'CDU',  summary: 'Density / sulfur / BS&W stream analyzer.',     signals: ['A density', 'A sulfur', 'A BS&W'] },
+  // VDU
+  { id: 'dt.vdu.vac-tower',          label: 'VDU Vacuum Tower',       unit: 'VDU',  summary: 'Deep-vacuum gas-oil fractionation column.',    signals: ['T trays', 'P (vac)', 'F'] },
+  { id: 'dt.vdu.fired-heater',       label: 'VDU Fired Heater',       unit: 'VDU',  summary: 'Vacuum charge fired heater.',                  signals: ['Pass T', 'firebox T', 'O₂'] },
+  { id: 'dt.vdu.ejector',            label: 'VDU Ejector Train',      unit: 'VDU',  summary: '3-stage steam ejector vacuum system.',         signals: ['Steam F', 'T', 'P', 'condensate L'] },
+  { id: 'dt.vdu.hot-well',           label: 'VDU Hot Well',           unit: 'VDU',  summary: 'Ejector condensate hot-well drum.',            signals: ['L', 'T', 'P'] },
+  { id: 'dt.vdu.gas-oil-pump',       label: 'VDU Gas-Oil Pump',       unit: 'VDU',  summary: 'LVGO/HVGO side-draw pump.',                    signals: ['F', 'ΔP', 'V'] },
+  // Coker
+  { id: 'dt.coker.drum',             label: 'Coker Drum',             unit: 'Coker',summary: 'Delayed coke drum (twin pair).',               signals: ['T skin', 'P', 'switch H', 'fill'] },
+  { id: 'dt.coker.fractionator',     label: 'Coker Fractionator',     unit: 'Coker',summary: 'Coker fractionator column.',                   signals: ['Tray T', 'P', 'F'] },
+  { id: 'dt.coker.fired-heater',     label: 'Coker Fired Heater',     unit: 'Coker',summary: 'Coker charge fired heater.',                   signals: ['Pass T', 'COT', 'fuel F'] },
+  { id: 'dt.coker.wet-gas-comp',     label: 'Coker Wet-Gas Compressor',unit: 'Coker',summary: 'Reciprocating wet-gas compressor.',           signals: ['Stage P', 'T', 'F', 'V', 'rod drop'] },
+  { id: 'dt.coker.quench-drum',      label: 'Coker Quench Drum',      unit: 'Coker',summary: 'Coker blowdown / quench drum.',                signals: ['T', 'P', 'L'] },
+  // FCC
+  { id: 'dt.fcc.reactor',            label: 'FCC Reactor + Riser',    unit: 'FCC',  summary: 'Riser + reactor vessel with cyclones.',        signals: ['T riser', 'P', 'ΔP cyc'] },
+  { id: 'dt.fcc.regenerator',        label: 'FCC Regenerator',        unit: 'FCC',  summary: 'Catalyst regeneration vessel.',                signals: ['Bed T', 'P', 'O₂', 'CO'] },
+  { id: 'dt.fcc.slide-valve',        label: 'FCC Slide Valve',        unit: 'FCC',  summary: 'Catalyst transfer slide valve.',               signals: ['H', 'ΔP', 'T'] },
+  { id: 'dt.fcc.wgc',                label: 'FCC Wet-Gas Compressor', unit: 'FCC',  summary: 'Centrifugal wet-gas compressor (anti-surge).', signals: ['Stage P', 'T', 'F', 'V'] },
+  { id: 'dt.fcc.fractionator',       label: 'FCC Main Fractionator',  unit: 'FCC',  summary: 'Main fractionator column.',                    signals: ['Tray T', 'P', 'F draws'] },
+  { id: 'dt.fcc.air-blower',         label: 'FCC Air Blower',         unit: 'FCC',  summary: 'Regen air blower.',                            signals: ['F', 'P', 'kW', 'V'] },
+  { id: 'dt.fcc.co-boiler',          label: 'FCC CO Boiler',          unit: 'FCC',  summary: 'CO boiler / regen flue gas stack.',            signals: ['T', 'P', 'O₂', 'NOx', 'opacity'] },
+  // Hydrocracker
+  { id: 'dt.hcr.reactor',            label: 'HCR Reactor',            unit: 'HCR',  summary: 'High-pressure hydrocracking reactor.',         signals: ['Bed T', 'ΔP', 'P', 'H₂ F'] },
+  { id: 'dt.hcr.hp-sep',             label: 'HCR HP Separator',       unit: 'HCR',  summary: 'High-pressure separator (~150 bar).',          signals: ['T', 'P', 'L'] },
+  { id: 'dt.hcr.recycle-comp',       label: 'HCR Recycle Gas Comp.',  unit: 'HCR',  summary: 'Centrifugal recycle gas compressor.',          signals: ['Stage P', 'T', 'F', 'V'] },
+  { id: 'dt.hcr.makeup-h2-comp',     label: 'HCR Make-up H₂ Comp.',   unit: 'HCR',  summary: 'Reciprocating make-up H₂ compressor.',         signals: ['Stage P', 'T', 'F', 'V'] },
+  { id: 'dt.hcr.charge-pump',        label: 'HCR Charge Pump',        unit: 'HCR',  summary: 'High-pressure feed pump.',                     signals: ['F', 'ΔP', 'V'] },
+  { id: 'dt.hcr.fired-heater',       label: 'HCR Fired Heater',       unit: 'HCR',  summary: 'Reactor charge fired heater.',                 signals: ['Pass T', 'firebox T'] },
+  { id: 'dt.hcr.fractionator',       label: 'HCR Product Fractionator',unit: 'HCR', summary: 'Hydrocracker product fractionator.',           signals: ['Tray T', 'P', 'F'] },
+  // Reformer
+  { id: 'dt.ccr.reactor',            label: 'CCR Reactor (1 bed)',    unit: 'CCR',  summary: 'Stacked CCR reactor bed.',                     signals: ['Bed T', 'ΔP', 'F'] },
+  { id: 'dt.ccr.regenerator',        label: 'CCR Catalyst Regen.',    unit: 'CCR',  summary: 'Continuous catalyst regenerator.',             signals: ['T', 'P', 'O₂', 'Cl₂'] },
+  { id: 'dt.ccr.recycle-comp',       label: 'CCR Recycle Compressor', unit: 'CCR',  summary: 'Centrifugal recycle compressor.',              signals: ['Stage P', 'T', 'F', 'V'] },
+  { id: 'dt.ccr.fired-heater',       label: 'CCR Fired Heater',       unit: 'CCR',  summary: 'Multi-pass reformer fired heater.',            signals: ['Pass T', 'COT'] },
+  { id: 'dt.ccr.stabilizer',         label: 'CCR Stabilizer',         unit: 'CCR',  summary: 'Reformate stabilizer column.',                 signals: ['Tray T', 'P', 'F'] },
+  // NHT
+  { id: 'dt.nht.reactor',            label: 'NHT Reactor',            unit: 'NHT',  summary: 'Naphtha hydrotreater reactor.',                signals: ['Bed T', 'ΔP', 'P'] },
+  { id: 'dt.nht.recycle-comp',       label: 'NHT Recycle Compressor', unit: 'NHT',  summary: 'Naphtha HT recycle compressor.',               signals: ['Stage P', 'T', 'F', 'V'] },
+  { id: 'dt.nht.fired-heater',       label: 'NHT Fired Heater',       unit: 'NHT',  summary: 'Naphtha HT charge heater.',                    signals: ['Pass T', 'firebox T'] },
+  // DHT
+  { id: 'dt.dht.reactor',            label: 'DHT Reactor',            unit: 'DHT',  summary: 'Distillate hydrotreater reactor.',             signals: ['Bed T', 'ΔP', 'P'] },
+  { id: 'dt.dht.makeup-h2-comp',     label: 'DHT Make-up H₂ Comp.',   unit: 'DHT',  summary: 'Make-up H₂ recip compressor.',                 signals: ['Stage P', 'T', 'F', 'V'] },
+  { id: 'dt.dht.fired-heater',       label: 'DHT Fired Heater',       unit: 'DHT',  summary: 'Distillate HT charge heater.',                 signals: ['Pass T', 'firebox T'] },
+  { id: 'dt.dht.sulfur-analyzer',    label: 'DHT Sulfur Analyzer',    unit: 'DHT',  summary: 'Product sulfur analyzer (ppm).',               signals: ['A ppm S'] },
+  // FCC gasoline HT
+  { id: 'dt.ght.reactor',            label: 'GHT Selectfining Rxr',   unit: 'GHT',  summary: 'FCC-gasoline hydrotreater reactor.',           signals: ['Bed T', 'ΔP', 'P'] },
+  { id: 'dt.ght.recycle-comp',       label: 'GHT Recycle Compressor', unit: 'GHT',  summary: 'FCC-gasoline HT recycle compressor.',          signals: ['Stage P', 'T', 'F', 'V'] },
+  // Alky
+  { id: 'dt.alky.reactor',           label: 'Alky Reactor / Contactor',unit: 'Alky',summary: 'Acid alkylation reactor / contactor.',         signals: ['T', 'P', 'mix-H', 'F'] },
+  { id: 'dt.alky.acid-settler',      label: 'Alky Acid Settler',      unit: 'Alky', summary: 'Acid / hydrocarbon settler.',                  signals: ['L', 'T', 'P'] },
+  { id: 'dt.alky.depropanizer',      label: 'Alky Depropanizer',      unit: 'Alky', summary: 'Alky product depropanizer column.',            signals: ['Tray T', 'P', 'F'] },
+  { id: 'dt.alky.refrig-comp',       label: 'Alky Refrigeration Cmp.',unit: 'Alky', summary: 'Refrigeration centrifugal compressor.',        signals: ['Stage P', 'T', 'F', 'V'] },
+  // Iso
+  { id: 'dt.iso.reactor',            label: 'Iso Reactor',            unit: 'Iso',  summary: 'C5/C6 isomerization reactor.',                 signals: ['Bed T', 'ΔP', 'P'] },
+  { id: 'dt.iso.deisohex',           label: 'Iso Deisohexanizer',     unit: 'Iso',  summary: 'De-iso-hexanizer column.',                     signals: ['Tray T', 'P'] },
+  // SRU
+  { id: 'dt.sru.thermal-rxr',        label: 'SRU Thermal Reactor',    unit: 'SRU',  summary: 'Claus thermal reactor / furnace.',             signals: ['T (~1100 °C)', 'P', 'F'] },
+  { id: 'dt.sru.catalytic-bed',      label: 'SRU Catalytic Bed',      unit: 'SRU',  summary: 'Claus catalytic converter bed.',               signals: ['Bed T', 'ΔP'] },
+  { id: 'dt.sru.condenser',          label: 'SRU Sulfur Condenser',   unit: 'SRU',  summary: 'Sulfur condenser exchanger.',                  signals: ['T', 'ΔP', 'condensate L'] },
+  { id: 'dt.sru.tgtu-rxr',           label: 'SRU TGTU Reactor',       unit: 'SRU',  summary: 'Tail-gas treatment reactor.',                  signals: ['Bed T', 'ΔP'] },
+  { id: 'dt.sru.tail-analyzer',      label: 'SRU Tail-Gas Analyzer',  unit: 'SRU',  summary: 'SO₂ / H₂S stack analyzer.',                    signals: ['A SO₂', 'A H₂S'] },
+  // Amine
+  { id: 'dt.amine.absorber',         label: 'Amine Absorber',         unit: 'Amine',summary: 'Amine contactor column.',                      signals: ['T', 'P', 'F lean/rich', 'ΔP'] },
+  { id: 'dt.amine.regenerator',      label: 'Amine Regenerator',      unit: 'Amine',summary: 'Amine stripper / regenerator.',                signals: ['Tray T', 'P', 'F reboiler'] },
+  { id: 'dt.amine.exchanger',        label: 'Amine Lean/Rich Exch.',  unit: 'Amine',summary: 'Amine cross-exchanger.',                       signals: ['T in/out', 'ΔP'] },
+  { id: 'dt.amine.flash-drum',       label: 'Amine Flash Drum',       unit: 'Amine',summary: 'Rich amine flash drum.',                       signals: ['T', 'P', 'L'] },
+  // SWS
+  { id: 'dt.sws.column',             label: 'SWS Stripper Column',    unit: 'SWS',  summary: 'Sour water stripper column.',                  signals: ['Tray T', 'P', 'ΔP'] },
+  { id: 'dt.sws.reflux-drum',        label: 'SWS Reflux Drum',        unit: 'SWS',  summary: 'SWS overhead reflux drum.',                    signals: ['T', 'P', 'L'] },
+  // Hydrogen
+  { id: 'dt.h2.reformer-furnace',    label: 'H₂ Reformer Furnace',    unit: 'H₂',   summary: 'Top-fired SMR reformer furnace.',              signals: ['Tube skin T', 'arch T', 'fuel F', 'O₂'] },
+  { id: 'dt.h2.shift-rxr',           label: 'H₂ Shift Reactor',       unit: 'H₂',   summary: 'HT/LT shift reactor.',                         signals: ['Bed T', 'ΔP', 'F'] },
+  { id: 'dt.h2.psa',                 label: 'H₂ PSA Train',           unit: 'H₂',   summary: 'Pressure-swing adsorption train.',             signals: ['P/bed', 'valve H', 'cycle'] },
+  { id: 'dt.h2.feed-comp',           label: 'H₂ Feed Compressor',     unit: 'H₂',   summary: 'Process gas feed compressor.',                 signals: ['Stage P', 'T', 'F', 'V'] },
+  // Cogen
+  { id: 'dt.cogen.hrsg',             label: 'Cogen HRSG',             unit: 'Cogen',summary: 'Heat-recovery steam generator.',               signals: ['Steam F', 'T', 'P', 'BFW F', 'drum L'] },
+  { id: 'dt.cogen.gtg',              label: 'Cogen Gas Turbine',      unit: 'Cogen',summary: 'Gas turbine generator.',                       signals: ['kW', 'kVAR', 'fuel F', 'T exhaust', 'V'] },
+  { id: 'dt.cogen.stg',              label: 'Cogen Steam Turbine',    unit: 'Cogen',summary: 'Steam turbine generator.',                     signals: ['kW', 'P inlet/exh', 'V', 'bearing T'] },
+  { id: 'dt.cogen.boiler',           label: 'Cogen Package Boiler',   unit: 'Cogen',summary: 'Auxiliary package boiler.',                    signals: ['Steam F', 'T', 'P', 'fuel F'] },
+  { id: 'dt.cogen.deaerator',        label: 'Cogen Deaerator',        unit: 'Cogen',summary: 'BFW deaerator.',                               signals: ['L', 'T', 'P'] },
+  { id: 'dt.cogen.bfw-pump',         label: 'Cogen BFW Pump',         unit: 'Cogen',summary: 'High-pressure BFW pump.',                      signals: ['F', 'ΔP', 'V'] },
+  // Tank Farm
+  { id: 'dt.tank.crude-floating',    label: 'Crude Floating-Roof Tank',unit: 'Tank',summary: 'External floating-roof crude tank.',           signals: ['L', 'T', 'A density', 'roof H'] },
+  { id: 'dt.tank.intermediate',      label: 'Intermediate Tank',      unit: 'Tank', summary: 'Mid-stream feed tank.',                        signals: ['L', 'T', 'A'] },
+  { id: 'dt.tank.gasoline',          label: 'Gasoline Tank',          unit: 'Tank', summary: 'Finished gasoline tank.',                      signals: ['L', 'T', 'RVP', 'octane'] },
+  { id: 'dt.tank.diesel',            label: 'Diesel Tank',            unit: 'Tank', summary: 'Finished ULSD tank.',                          signals: ['L', 'T', 'sulfur', 'cetane'] },
+  { id: 'dt.tank.jet',               label: 'Jet Tank',               unit: 'Tank', summary: 'Finished jet fuel tank.',                      signals: ['L', 'T', 'freeze pt'] },
+  { id: 'dt.tank.resid',             label: 'Resid / Asphalt Tank',   unit: 'Tank', summary: 'Heated residue / asphalt tank.',               signals: ['L', 'T', 'jacket steam F'] },
+  { id: 'dt.tank.lpg-sphere',        label: 'LPG Sphere',             unit: 'Tank', summary: 'Pressurised LPG sphere.',                      signals: ['L', 'T', 'P'] },
+  { id: 'dt.tank.transfer-pump',     label: 'Tank Transfer Pump',     unit: 'Tank', summary: 'Inter-tank transfer pump.',                    signals: ['F', 'ΔP', 'V'] },
+  // Marine
+  { id: 'dt.marine.loading-arm',     label: 'Marine Loading Arm',     unit: 'Marine',summary: 'Articulated dock loading arm.',               signals: ['F', 'T', 'swivel H'] },
+  { id: 'dt.marine.vapor-recovery',  label: 'Marine Vapor Recovery',  unit: 'Marine',summary: 'Dock vapor recovery skid.',                   signals: ['F', 'P', 'VOC'] },
+  { id: 'dt.marine.custody-meter',   label: 'Marine Custody Meter',   unit: 'Marine',summary: 'Custody-transfer flow meter.',                signals: ['F', 'T', 'P', 'density'] },
+  { id: 'dt.marine.dock-pump',       label: 'Dock Pump',              unit: 'Marine',summary: 'Marine loading pump.',                        signals: ['F', 'ΔP', 'V'] },
+  // Truck/Rail
+  { id: 'dt.rack.truck-bay',         label: 'Truck Loading Bay',      unit: 'Rack', summary: 'Truck loading rack bay.',                      signals: ['F', 'T', 'meter'] },
+  { id: 'dt.rack.rail-spot',         label: 'Rail Loading Spot',      unit: 'Rack', summary: 'Rail car loading spot.',                       signals: ['F', 'T', 'weigh'] },
+  { id: 'dt.rack.additive-skid',     label: 'Rack Additive Skid',     unit: 'Rack', summary: 'Additive injection skid.',                     signals: ['F (ppm)', 'tank L'] },
+  { id: 'dt.rack.loading-pump',      label: 'Rack Loading Pump',      unit: 'Rack', summary: 'Loading pump.',                                signals: ['F', 'ΔP', 'V'] },
+  // Flare
+  { id: 'dt.flare.elevated',         label: 'Elevated Flare',         unit: 'Flare',summary: 'Elevated flare stack.',                        signals: ['Pilot T', 'F flare', 'F purge'] },
+  { id: 'dt.flare.ground',           label: 'Ground Flare',           unit: 'Flare',summary: 'Ground flare array.',                          signals: ['Pilot T', 'F'] },
+  { id: 'dt.flare.ko-drum',          label: 'Flare KO Drum',          unit: 'Flare',summary: 'Flare knockout drum.',                         signals: ['L', 'T', 'P', 'A HC'] },
+  { id: 'dt.flare.recovery-comp',    label: 'Flare Gas Recovery',     unit: 'Flare',summary: 'Flare gas recovery compressor.',               signals: ['Stage P', 'T', 'F', 'V'] },
+  // Wastewater
+  { id: 'dt.ww.api-separator',       label: 'API Separator',          unit: 'WW',   summary: 'Oil/water gravity separator.',                 signals: ['L oil/water', 'T'] },
+  { id: 'dt.ww.daf',                 label: 'DAF Unit',               unit: 'WW',   summary: 'Dissolved air flotation unit.',                signals: ['F', 'ΔP', 'T'] },
+  { id: 'dt.ww.aeration',            label: 'Aeration Basin',         unit: 'WW',   summary: 'Activated sludge aeration basin.',             signals: ['DO', 'T', 'MLSS'] },
+  { id: 'dt.ww.clarifier',           label: 'Clarifier',              unit: 'WW',   summary: 'Secondary clarifier.',                         signals: ['L', 'T', 'sludge blanket'] },
+  // Cooling
+  { id: 'dt.ct.cell',                label: 'Cooling Tower Cell',     unit: 'CT',   summary: 'Induced-draft cooling tower cell.',            signals: ['T in/out', 'fan kW', 'drift'] },
+  { id: 'dt.ct.cw-pump',             label: 'Cooling Water Pump',     unit: 'CT',   summary: 'Cooling water circulating pump.',              signals: ['F', 'ΔP', 'V'] },
+  { id: 'dt.ct.analyzer',            label: 'Cooling Water Analyzer', unit: 'CT',   summary: 'Conductivity / Cl / pH analyzer.',             signals: ['cond', 'Cl', 'ORP', 'pH'] },
+  // Substation
+  { id: 'dt.elec.transformer',       label: 'Main Transformer',       unit: 'Elec', summary: 'Main step-down transformer.',                  signals: ['MVA', 'oil T', 'winding T', 'DGA'] },
+  { id: 'dt.elec.mcc',               label: 'MCC Line-up',            unit: 'Elec', summary: 'Motor control center line-up.',                signals: ['kW/breaker', 'T'] },
+  { id: 'dt.elec.diesel-gen',        label: 'Emergency Diesel Gen.',  unit: 'Elec', summary: 'Emergency diesel generator.',                  signals: ['kW', 'fuel L', 'T', 'V'] },
+  // Plant air / N2
+  { id: 'dt.air.compressor',         label: 'Plant Air Compressor',   unit: 'Air',  summary: 'Plant + instrument air compressor.',           signals: ['Stage P', 'T', 'F', 'V'] },
+  { id: 'dt.air.dryer',              label: 'Instrument Air Dryer',   unit: 'Air',  summary: 'Desiccant air dryer.',                         signals: ['Dew pt', 'ΔP', 'cycle'] },
+  { id: 'dt.air.receiver',           label: 'Air Receiver',           unit: 'Air',  summary: 'Plant air receiver vessel.',                   signals: ['P', 'L'] },
+  { id: 'dt.n2.skid',                label: 'N₂ Generation Skid',     unit: 'N₂',   summary: 'PSA / membrane N₂ skid.',                      signals: ['Purity', 'F', 'P'] },
+  // Fire water
+  { id: 'dt.fw.tank',                label: 'Fire Water Tank',        unit: 'FW',   summary: 'Fire water storage tank.',                     signals: ['L', 'T'] },
+  { id: 'dt.fw.diesel-pump',         label: 'Diesel Fire Pump',       unit: 'FW',   summary: 'Diesel-driven fire water pump.',               signals: ['F', 'ΔP', 'V', 'fuel L'] },
+  { id: 'dt.fw.deluge-valve',        label: 'Deluge Valve',           unit: 'FW',   summary: 'Deluge valve station.',                        signals: ['H', 'P'] },
+  // Pipe rack / control / lab
+  { id: 'dt.rack.spine',             label: 'Pipe Rack Spine',        unit: 'Rack', summary: 'Major pipe-rack spine span.',                  signals: ['T per line', 'F at meter'] },
+  { id: 'dt.rack.steam-tracer',      label: 'Steam Tracer Header',    unit: 'Rack', summary: 'Steam tracer header for heated lines.',        signals: ['T', 'F', 'condensate L'] },
+  { id: 'dt.ctrl.dcs-room',          label: 'DCS Server Room',        unit: 'Ctrl', summary: 'Control building DCS server room.',            signals: ['T', 'RH', 'smoke', 'UPS'] },
+  { id: 'dt.ctrl.console',           label: 'Operator Console',       unit: 'Ctrl', summary: 'Control room operator console.',               signals: ['(geometry)'] },
+  { id: 'dt.lab.bench',              label: 'Lab Analyzer Bench',     unit: 'Lab',  summary: 'GC / sulfur / octane analyzer bench.',         signals: ['A (lab batch)'] },
+];
+
+function digitalTwinClassNodes(): CdfNodeSpec[] {
+  // Layout: 4-wide grid inside the digital-twin region.
+  return DIGITAL_TWIN_CLASSES.map((c, i) => {
+    const col = i % 4;
+    const row = Math.floor(i / 4);
+    return {
+      id: c.id,
+      cluster: 'digital-twin' as const,
+      label: c.label,
+      section: '11',
+      summary: `[${c.unit}] ${c.summary}`,
+      endpointCount: c.signals.length,
+      primaryEndpoints: c.signals.map((s) => `signal: ${s}`),
+      relevantTo: c.fit ?? 'medium',
+      position: place('digital-twin', col, row),
+    };
+  });
 }
 
 const MEMBERS: CdfNodeSpec[] = [
@@ -1098,7 +1282,19 @@ const MEMBERS: CdfNodeSpec[] = [
     relevantTo: 'none',
     position: place('other', 0, 2),
   },
+
+  // ─────────────── 11. Digital Twin (PRISM) ───────────────
+  // One node per equipment class. Many 3D instances (in
+  // DigitalTwin3D.data.ts) bind to a single class node via
+  // `cogniteNodeId`. Classes are grouped by process unit / utility.
+  ...digitalTwinClassNodes(),
 ];
+
+
+/** Public helper so the 3D viewer can resolve a class id back to its node spec. */
+export function getDigitalTwinClassNode(classId: string): CdfNodeSpec | undefined {
+  return CDF_GRAPH.nodes.find((n) => n.id === classId);
+}
 
 const EDGES: CdfEdgeSpec[] = [
   // ─── Asset graph: link-by-id between core resources ───
@@ -1481,6 +1677,74 @@ const EDGES: CdfEdgeSpec[] = [
     source: 'orgs',
     target: 'projects',
     describes: 'Orgs contain projects.',
+    kind: 'link-by-id',
+  },
+
+  // ─── Digital Twin (PRISM) class nodes → Industrial Core ───
+  // A few representative bindings so the graph view shows the
+  // digital-twin cluster wired into Assets / Time Series / Sequences.
+  {
+    id: 'e.dt-cdu-tower-assets',
+    source: 'dt.cdu.atm-tower',
+    target: 'assets',
+    label: 'instances',
+    describes: 'Each CDU atmospheric tower instance is an Asset hierarchy with tray TIs as children.',
+    kind: 'link-by-id',
+  },
+  {
+    id: 'e.dt-cdu-tower-timeseries',
+    source: 'dt.cdu.atm-tower',
+    target: 'timeseries',
+    label: 'tray T / P',
+    describes: 'Time series per tray temperature, top/bottom pressure, draw flows.',
+    kind: 'link-by-id',
+  },
+  {
+    id: 'e.dt-fcc-wgc-timeseries',
+    source: 'dt.fcc.wgc',
+    target: 'timeseries',
+    label: 'V / stage P',
+    describes: 'FCC wet-gas compressor instances stream vibration & stage pressures.',
+    kind: 'link-by-id',
+  },
+  {
+    id: 'e.dt-fcc-wgc-sequences',
+    source: 'dt.fcc.wgc',
+    target: 'sequences',
+    label: 'FFT spectra',
+    describes: 'WGC FFT spectra captured as sequences for surge / imbalance analysis.',
+    kind: 'link-by-id',
+  },
+  {
+    id: 'e.dt-coker-comp-events',
+    source: 'dt.coker.wet-gas-comp',
+    target: 'events',
+    label: 'rod drop alerts',
+    describes: 'Coker wet-gas compressor publishes rod-drop / valve degradation events.',
+    kind: 'produces',
+  },
+  {
+    id: 'e.dt-h2-furnace-timeseries',
+    source: 'dt.h2.reformer-furnace',
+    target: 'timeseries',
+    label: 'tube skin T',
+    describes: 'SMR tube-skin thermocouples (32+) stream as time series.',
+    kind: 'link-by-id',
+  },
+  {
+    id: 'e.dt-tank-crude-timeseries',
+    source: 'dt.tank.crude-floating',
+    target: 'timeseries',
+    label: 'L / T',
+    describes: 'Floating-roof crude tanks publish level, temperature and density.',
+    kind: 'link-by-id',
+  },
+  {
+    id: 'e.dt-cogen-gtg-timeseries',
+    source: 'dt.cogen.gtg',
+    target: 'timeseries',
+    label: 'kW / V',
+    describes: 'Gas turbine generator publishes power, vibration, exhaust T as time series.',
     kind: 'link-by-id',
   },
 ];

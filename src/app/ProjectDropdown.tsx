@@ -62,7 +62,7 @@ export function ProjectDropdown({ activeProject }: Props) {
             className="absolute left-0 top-full mt-1 w-80 overflow-hidden rounded-lg border border-ink-700 bg-ink-900/95 shadow-glow backdrop-blur"
           >
             <Link
-              to="/"
+              to="/midstream"
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 border-b border-ink-700 px-3 py-2 text-sm text-slate-200 hover:bg-ink-800"
