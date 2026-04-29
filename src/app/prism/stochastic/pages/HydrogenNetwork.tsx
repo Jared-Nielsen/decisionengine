@@ -9,6 +9,7 @@ import {
   Minus,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   buildKpis,
   buildNetwork,
@@ -49,6 +50,8 @@ export function HydrogenNetwork() {
       subtitle="Pinch-style hydrogen allocation with purity / pressure constraints (MINLP)."
     >
       <div className="space-y-4">
+        <StochasticRoiBanner />
+
         <KpiStrip items={kpis} />
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">

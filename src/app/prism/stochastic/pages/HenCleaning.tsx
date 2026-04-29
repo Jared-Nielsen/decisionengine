@@ -15,6 +15,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   HORIZON_WEEKS,
   NOW_WEEK,
@@ -42,6 +43,7 @@ export function HenCleaning() {
       subtitle="When to clean which exchanger: fouling-driven duty loss vs. cleaning cost and downstream impact."
     >
       <div className="space-y-5">
+        <StochasticRoiBanner />
         <KpiStrip />
         <PreheatTrain />
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">

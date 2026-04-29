@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Box, Network, GitMerge, Activity, Layers } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   RESOURCE_COLOR,
   SANKEY_COL_X,
@@ -42,6 +43,8 @@ export function MultiSiteDecomp() {
       subtitle="Seven-refinery footprint as one master with site-level subproblems."
     >
       <div className="space-y-4">
+        <StochasticRoiBanner />
+
         <KpiStrip kpis={kpis} />
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
