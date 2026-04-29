@@ -5,17 +5,24 @@
     "exclude": [
       "/assets/*",
       "/*.{ico,png,jpg,jpeg,gif,svg,webp,avif,bmp}",
-      "/*.{css,js,map,json,txt,xml,wasm}",
+      "/*.{css,js,mjs,map,json,txt,xml,wasm,webmanifest}",
       "/*.{woff,woff2,ttf,otf,eot}",
       "/*.{mp4,webm,mp3,wav,ogg,pdf}",
       "/robots.txt",
       "/sitemap.xml",
-      "/favicon.ico"
+      "/favicon.ico",
+      "/manifest.webmanifest",
+      "/sw.js",
+      "/registerSW.js",
+      "/workbox-*.js"
     ]
   },
   "mimeTypes": {
+    ".js": "text/javascript",
+    ".mjs": "text/javascript",
     ".json": "application/json",
-    ".wasm": "application/wasm"
+    ".wasm": "application/wasm",
+    ".webmanifest": "application/manifest+json"
   },
   "responseOverrides": {
     "404": {
