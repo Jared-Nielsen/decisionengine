@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   buildIterations,
@@ -293,25 +294,20 @@ function PoolingNetwork() {
   };
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
-      <div className="mb-3 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-[0.18em] text-slate-500">
-            Source · Pool · Product Network
-          </div>
-          <div className="mt-1 text-base font-semibold text-white">
-            <Network className="mr-1.5 -mt-0.5 inline h-4 w-4 text-amber-400" />
-            6 sources → 3 quality pools → 4 products
-          </div>
-        </div>
+    <Panel
+      vizId="pooling-blend:flow-network"
+      title="Source · Pool · Product Network"
+      subtitle="6 sources → 3 quality pools → 4 products"
+      icon={<Network className="h-4 w-4" />}
+      right={
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-400">
           <Legend swatch="#fbbf24" label="source" />
           <Legend swatch="#fb923c" label="pool" />
           <Legend swatch="#a3e635" label="product" />
           <span className="text-slate-500">edge thickness ∝ bbl/d</span>
         </div>
-      </div>
-
+      }
+    >
       <div className="relative overflow-hidden rounded border border-ink-700 bg-ink-950">
         <svg viewBox={`0 0 ${layout.W} ${layout.H}`} className="w-full" preserveAspectRatio="xMidYMid meet">
           {/* Column captions */}
@@ -450,7 +446,7 @@ function PoolingNetwork() {
           })()}
         </svg>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -472,26 +468,19 @@ function Legend({ swatch, label }: { swatch: string; label: string }) {
 
 function QualityPropagation() {
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
-      <div className="mb-3 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-[0.18em] text-slate-500">
-            Quality Propagation
-          </div>
-          <div className="mt-1 text-base font-semibold text-white">
-            <Beaker className="mr-1.5 -mt-0.5 inline h-4 w-4 text-amber-400" />
-            Mass-weighted source → pool → product
-          </div>
-        </div>
-        <div className="font-mono text-[10px] text-slate-500">qualities · headroom to spec</div>
-      </div>
-
+    <Panel
+      vizId="pooling-blend:quality-propagation"
+      title="Quality Propagation"
+      subtitle="Mass-weighted source → pool → product"
+      icon={<Beaker className="h-4 w-4" />}
+      right={<span className="font-mono text-[10px] text-slate-500">qualities · headroom to spec</span>}
+    >
       <div className="space-y-3">
         {pools.map((pool) => (
           <PoolQualityCard key={pool.id} poolId={pool.id} />
         ))}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -635,18 +624,13 @@ function RecipeStack() {
   const orderedSources = sources.map((s) => s.id);
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
-      <div className="mb-3 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-[0.18em] text-slate-500">Recipe Stack</div>
-          <div className="mt-1 text-base font-semibold text-white">
-            <FlaskConical className="mr-1.5 -mt-0.5 inline h-4 w-4 text-amber-400" />
-            Source share per product
-          </div>
-        </div>
-        <div className="font-mono text-[10px] text-slate-500">vol % at converged solve</div>
-      </div>
-
+    <Panel
+      vizId="pooling-blend:recipe-stack"
+      title="Recipe Stack"
+      subtitle="Source share per product"
+      icon={<FlaskConical className="h-4 w-4" />}
+      right={<span className="font-mono text-[10px] text-slate-500">vol % at converged solve</span>}
+    >
       <div className="space-y-3">
         {products.map((p) => {
           const slices = recipes
@@ -686,7 +670,7 @@ function RecipeStack() {
           </span>
         ))}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -724,15 +708,12 @@ function RecursionConvergence() {
   ];
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
-      <div className="mb-3 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-[0.18em] text-slate-500">Recursion Convergence</div>
-          <div className="mt-1 text-base font-semibold text-white">
-            <Activity className="mr-1.5 -mt-0.5 inline h-4 w-4 text-amber-400" />
-            Pool octane estimate per LP pass
-          </div>
-        </div>
+    <Panel
+      vizId="pooling-blend:recursion-convergence"
+      title="Recursion Convergence"
+      subtitle="Pool octane estimate per LP pass"
+      icon={<Activity className="h-4 w-4" />}
+      right={
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px]">
           {series.map((s) => (
             <span key={s.id} className="inline-flex items-center gap-1 text-slate-400">
@@ -741,7 +722,8 @@ function RecursionConvergence() {
             </span>
           ))}
         </div>
-      </div>
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H}>
         <rect width={W} height={H} fill="rgba(7,11,20,0.45)" />
         {/* horizontal gridlines and y labels */}
@@ -840,7 +822,7 @@ function RecursionConvergence() {
           );
         })}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -874,17 +856,13 @@ function BilinearResidual() {
     .join(' ');
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
-      <div className="mb-3 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-[0.18em] text-slate-500">Bilinear Residual</div>
-          <div className="mt-1 text-base font-semibold text-white">
-            <Activity className="mr-1.5 -mt-0.5 inline h-4 w-4 text-amber-400" />
-            ||q · f − Q · F|| per iteration
-          </div>
-        </div>
-        <div className="font-mono text-[10px] text-slate-500">log₁₀ scale</div>
-      </div>
+    <Panel
+      vizId="pooling-blend:bilinear-residual"
+      title="Bilinear Residual"
+      subtitle="||q · f − Q · F|| per iteration"
+      icon={<Activity className="h-4 w-4" />}
+      right={<span className="font-mono text-[10px] text-slate-500">log₁₀ scale</span>}
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H}>
         <rect width={W} height={H} fill="rgba(7,11,20,0.45)" />
         {/* y axis decade ticks */}
@@ -951,7 +929,7 @@ function BilinearResidual() {
         non-convexity. Recursion fixes <span className="font-mono">Qₚ</span> from the prior pass,
         re-solves the LP, and iterates until the residual sinks below tolerance.
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -974,17 +952,12 @@ function ComplianceScorecard() {
   const fails = cells.length - passes;
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-4">
-      <div className="mb-3 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-[0.18em] text-slate-500">
-            Spec Compliance Scorecard
-          </div>
-          <div className="mt-1 text-base font-semibold text-white">
-            <CheckCircle2 className="mr-1.5 -mt-0.5 inline h-4 w-4 text-amber-400" />
-            Products × specifications · headroom in spec units
-          </div>
-        </div>
+    <Panel
+      vizId="pooling-blend:spec-compliance"
+      title="Spec Compliance Scorecard"
+      subtitle="Products × specifications · headroom in spec units"
+      icon={<CheckCircle2 className="h-4 w-4" />}
+      right={
         <div className="flex items-center gap-2 text-[10px]">
           <span className="inline-flex items-center gap-1 rounded-full border border-ok/40 bg-ok/10 px-2 py-0.5 text-ok">
             <CheckCircle2 className="h-3 w-3" /> {passes} pass
@@ -997,8 +970,8 @@ function ComplianceScorecard() {
             <XCircle className="h-3 w-3" /> {fails} fail
           </span>
         </div>
-      </div>
-
+      }
+    >
       <div className="overflow-hidden rounded border border-ink-700">
         <div
           className="grid"
@@ -1025,7 +998,7 @@ function ComplianceScorecard() {
         headroom; RVP, sulfur, benzene, T50, T90 use (Max) headroom. Negative values
         flag the residual bilinear violation that kicks the LP back into recursion.
       </div>
-    </div>
+    </Panel>
   );
 }
 

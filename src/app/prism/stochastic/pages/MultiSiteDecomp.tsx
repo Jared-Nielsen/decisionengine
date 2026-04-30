@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { Box, Network, GitMerge, Activity, Layers } from 'lucide-react';
+import { Box, Network, GitMerge, Activity, Layers, Gauge } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   RESOURCE_COLOR,
@@ -73,11 +74,18 @@ export function MultiSiteDecomp() {
 
 function KpiStrip({ kpis }: { kpis: KpiSpark[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      {kpis.map((k) => (
-        <KpiCard key={k.key} kpi={k} />
-      ))}
-    </div>
+    <Panel
+      vizId="multi-site-decomp:kpi-strip"
+      title="Decomposition KPI Strip"
+      subtitle="Footprint margin, duality gap, iteration progress"
+      icon={<Gauge className="h-4 w-4" />}
+    >
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {kpis.map((k) => (
+          <KpiCard key={k.key} kpi={k} />
+        ))}
+      </div>
+    </Panel>
   );
 }
 
@@ -153,17 +161,13 @@ function SiteFootprintMap({ sites, flows }: { sites: Site[]; flows: FlowEdge[] }
   const byId = new Map(projected.map((p) => [p.id, p]));
 
   return (
-    <div className="panel p-4 xl:col-span-2">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-amber-300" />
-          <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Site Footprint · Cross-System Flows</div>
-            <div className="text-[11px] text-slate-500">
-              Seven refineries · ring shows current vs constrained capacity · color encodes resource
-            </div>
-          </div>
-        </div>
+    <Panel
+      vizId="multi-site-decomp:site-footprint"
+      title="Site Footprint · Cross-System Flows"
+      subtitle="Seven refineries · ring shows current vs constrained capacity · color encodes resource"
+      icon={<Layers className="h-4 w-4" />}
+      className="xl:col-span-2"
+      right={
         <div className="flex items-center gap-3 text-[10px] text-slate-400">
           {(['crude', 'h2', 'products', 'jet'] as const).map((k) => (
             <span key={k} className="flex items-center gap-1">
@@ -172,8 +176,8 @@ function SiteFootprintMap({ sites, flows }: { sites: Site[]; flows: FlowEdge[] }
             </span>
           ))}
         </div>
-      </div>
-
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" width="100%" className="rounded-md bg-ink-950/60">
         {/* very rough CONUS outline */}
         <path
@@ -283,7 +287,7 @@ function SiteFootprintMap({ sites, flows }: { sites: Site[]; flows: FlowEdge[] }
           <text x={26} y={30} fontSize="9" fill="#64748b">vs nameplate kbpd</text>
         </g>
       </svg>
-    </div>
+    </Panel>
   );
 }
 
@@ -295,17 +299,12 @@ function MasterSchematicPanel({ schematic }: { schematic: MasterSchematic }) {
   const { width, height, master, subs } = schematic;
 
   return (
-    <div className="panel p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <GitMerge className="h-4 w-4 text-amber-300" />
-          <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Master ↔ Site Subproblems</div>
-            <div className="text-[11px] text-slate-500">
-              Prices ↓ · dual responses ↑ · iteration {master.iter}/{master.cap}
-            </div>
-          </div>
-        </div>
+    <Panel
+      vizId="multi-site-decomp:master-sub-schematic"
+      title="Master ↔ Site Subproblems"
+      subtitle={`Prices ↓ · dual responses ↑ · iteration ${master.iter}/${master.cap}`}
+      icon={<GitMerge className="h-4 w-4" />}
+      right={
         <div className="flex items-center gap-3 text-[10px] text-slate-400">
           <span className="flex items-center gap-1">
             <span className="h-1.5 w-5 rounded" style={{ background: '#fbbf24' }} />
@@ -316,8 +315,8 @@ function MasterSchematicPanel({ schematic }: { schematic: MasterSchematic }) {
             dual ↑
           </span>
         </div>
-      </div>
-
+      }
+    >
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" width="100%" className="rounded-md bg-ink-950/60">
         {/* arrows */}
         {subs.map((s) => {
@@ -427,7 +426,7 @@ function MasterSchematicPanel({ schematic }: { schematic: MasterSchematic }) {
           </text>
         </g>
       </svg>
-    </div>
+    </Panel>
   );
 }
 
@@ -473,17 +472,12 @@ function CoordinationIteratesPanel({ iterates }: { iterates: IterationPoint[] })
   const finalGap = iterates[N - 1].gapPct;
 
   return (
-    <div className="panel p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-amber-300" />
-          <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Coordination Iterates · Bound Closure</div>
-            <div className="text-[11px] text-slate-500">
-              Master-bound (relaxation) and best-feasible solution converge over iterations
-            </div>
-          </div>
-        </div>
+    <Panel
+      vizId="multi-site-decomp:coordination-iterates"
+      title="Coordination Iterates · Bound Closure"
+      subtitle="Master-bound (relaxation) and best-feasible solution converge over iterations"
+      icon={<Activity className="h-4 w-4" />}
+      right={
         <div className="flex items-center gap-3 text-[11px]">
           <span className="flex items-center gap-1.5 text-slate-300">
             <span className="h-2 w-3 rounded" style={{ background: '#fbbf24' }} />
@@ -495,8 +489,8 @@ function CoordinationIteratesPanel({ iterates }: { iterates: IterationPoint[] })
           </span>
           <span className="font-mono text-emerald-300">final gap {finalGap.toFixed(2)}%</span>
         </div>
-      </div>
-
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H}>
         <rect x={padL} y={padT} width={trackW} height={trackH} fill="rgba(7,11,20,0.4)" />
         {/* y gridlines */}
@@ -552,7 +546,7 @@ function CoordinationIteratesPanel({ iterates }: { iterates: IterationPoint[] })
           ${iterates[N - 1].bestFeasible.toFixed(2)}M
         </text>
       </svg>
-    </div>
+    </Panel>
   );
 }
 
@@ -569,15 +563,12 @@ function PerSiteTablePanel({ rows, sites }: { rows: SiteSolution[]; sites: Site[
   const maxDual = Math.max(...rows.map((r) => r.dualPriceUsd));
 
   return (
-    <div className="panel p-4">
-      <div className="mb-3 flex items-center gap-2">
-        <Box className="h-4 w-4 text-amber-300" />
-        <div>
-          <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Per-Site Solution</div>
-          <div className="text-[11px] text-slate-500">Slate, throughput, transfers, duals & convergence</div>
-        </div>
-      </div>
-
+    <Panel
+      vizId="multi-site-decomp:site-solution-table"
+      title="Per-Site Solution"
+      subtitle="Slate, throughput, transfers, duals & convergence"
+      icon={<Box className="h-4 w-4" />}
+    >
       <div className="overflow-auto rounded-md border border-ink-700">
         <table className="w-full text-[11px]">
           <thead className="sticky top-0 bg-ink-900/90 text-slate-400">
@@ -631,7 +622,7 @@ function PerSiteTablePanel({ rows, sites }: { rows: SiteSolution[]; sites: Site[
           </tbody>
         </table>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -657,19 +648,12 @@ function MultiplierEvolutionPanel({ series }: { series: MultiplierSeries[] }) {
   const yScale = (v: number) => padT + (1 - (v - yMin) / (yMax - yMin)) * trackH;
 
   return (
-    <div className="panel p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Network className="h-4 w-4 text-amber-300" />
-          <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-slate-400">
-              Lagrangian Multiplier Evolution · Shared Constraints
-            </div>
-            <div className="text-[11px] text-slate-500">
-              Dual prices on cross-site crude, hydrogen, products and jet over master iterations
-            </div>
-          </div>
-        </div>
+    <Panel
+      vizId="multi-site-decomp:multiplier-evolution"
+      title="Lagrangian Multiplier Evolution · Shared Constraints"
+      subtitle="Dual prices on cross-site crude, hydrogen, products and jet over master iterations"
+      icon={<Network className="h-4 w-4" />}
+      right={
         <div className="flex flex-wrap items-center gap-3 text-[11px]">
           {series.map((s) => (
             <span key={s.resource} className="flex items-center gap-1.5 text-slate-300">
@@ -679,8 +663,8 @@ function MultiplierEvolutionPanel({ series }: { series: MultiplierSeries[] }) {
             </span>
           ))}
         </div>
-      </div>
-
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H}>
         <rect x={padL} y={padT} width={trackW} height={trackH} fill="rgba(7,11,20,0.4)" />
 
@@ -746,7 +730,7 @@ function MultiplierEvolutionPanel({ series }: { series: MultiplierSeries[] }) {
           );
         })}
       </svg>
-    </div>
+    </Panel>
   );
 }
 
@@ -822,17 +806,12 @@ function AllocationSankeyPanel({ model }: { model: SankeyModel }) {
   const totalUplift = links.reduce((s, l) => s + l.upliftKbpd, 0);
 
   return (
-    <div className="panel p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <GitMerge className="h-4 w-4 text-amber-300" />
-          <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Allocation Flow · Decomposed vs Siloed</div>
-            <div className="text-[11px] text-slate-500">
-              Refineries → shared crude / H2 / product pools → refineries · width = kbpd
-            </div>
-          </div>
-        </div>
+    <Panel
+      vizId="multi-site-decomp:allocation-sankey"
+      title="Allocation Flow · Decomposed vs Siloed"
+      subtitle="Refineries → shared crude / H2 / product pools → refineries · width = kbpd"
+      icon={<GitMerge className="h-4 w-4" />}
+      right={
         <div className="flex items-center gap-4 text-[11px]">
           <span className="flex items-center gap-1.5 text-slate-300">
             total reallocated <span className="font-mono text-amber-300">{Math.round(totalLeft)} kbpd</span>
@@ -845,8 +824,8 @@ function AllocationSankeyPanel({ model }: { model: SankeyModel }) {
             ΔKbpd vs silo <span className="font-mono text-cyan-300">+{totalUplift}</span>
           </span>
         </div>
-      </div>
-
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" width="100%" className="rounded-md bg-ink-950/60">
         <rect width={W} height={H} fill="rgba(7,11,20,0.3)" />
 
@@ -928,6 +907,6 @@ function AllocationSankeyPanel({ model }: { model: SankeyModel }) {
           <span className="text-emerald-300">+${(upliftUsdPerBbl * 1000).toFixed(0)}/Mbbl</span>
         </span>
       </div>
-    </div>
+    </Panel>
   );
 }

@@ -1,11 +1,13 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import {
   BarChart3,
   CalendarDays,
+  Gauge,
   Layers,
   TrendingUp,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   HORIZON_WEEKS,
@@ -51,84 +53,80 @@ export function MultiPeriod() {
       <div className="flex flex-col gap-6">
         <StochasticRoiBanner />
 
-        <KpiStrip kpis={kpis} />
+        <Panel
+          vizId="multi-period:kpi-strip"
+          title="Plan KPIs"
+          subtitle="Horizon margin · service level · turnaround coverage."
+          icon={<Gauge className="h-4 w-4" />}
+        >
+          <KpiStrip kpis={kpis} />
+        </Panel>
 
-        <SectionHeading
-          icon={<CalendarDays className="h-4 w-4 text-amber-400" />}
+        <Panel
+          vizId="multi-period:period-gantt"
           title="Period Gantt — 12-week plan"
-          desc="Activity intensity across CDU, FCC, blend campaigns, turnarounds, marine arrivals, and sales."
-        />
-        <GanttPanel rows={gantt} weekMeta={weekMeta} />
+          subtitle="Activity intensity across CDU, FCC, blend campaigns, turnarounds, marine arrivals, and sales."
+          icon={<CalendarDays className="h-4 w-4" />}
+        >
+          <GanttPanel rows={gantt} weekMeta={weekMeta} />
+        </Panel>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
           <div className="xl:col-span-2">
-            <SectionHeading
-              icon={<Layers className="h-4 w-4 text-amber-400" />}
+            <Panel
+              vizId="multi-period:inventory-trajectory"
               title="Inventory trajectory"
-              desc="Days-of-cover by tank-class with operating target band."
-            />
-            <InventoryPanel data={inventory} />
+              subtitle="Days-of-cover by tank-class with operating target band."
+              icon={<Layers className="h-4 w-4" />}
+            >
+              <InventoryPanel data={inventory} />
+            </Panel>
           </div>
           <div>
-            <SectionHeading
-              icon={<BarChart3 className="h-4 w-4 text-amber-400" />}
+            <Panel
+              vizId="multi-period:demand-vs-production"
               title="Demand vs production"
-              desc="Stacked production vs demand line · shortfall flags."
-            />
-            <ProductionPanel weeks={production} />
+              subtitle="Stacked production vs demand line · shortfall flags."
+              icon={<BarChart3 className="h-4 w-4" />}
+            >
+              <ProductionPanel weeks={production} />
+            </Panel>
           </div>
         </div>
 
-        <SectionHeading
-          icon={<BarChart3 className="h-4 w-4 text-amber-400" />}
+        <Panel
+          vizId="multi-period:dual-heatmap"
           title="Dual-price heatmap"
-          desc="Shadow price per relaxation unit per week. Red cells are binding constraints."
-        />
-        <DualHeatmap rows={duals} />
+          subtitle="Shadow price per relaxation unit per week. Red cells are binding constraints."
+          icon={<BarChart3 className="h-4 w-4" />}
+        >
+          <DualHeatmap rows={duals} />
+        </Panel>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
           <div className="xl:col-span-2">
-            <SectionHeading
-              icon={<TrendingUp className="h-4 w-4 text-amber-400" />}
+            <Panel
+              vizId="multi-period:cashflow-waterfall"
               title="Cash-flow waterfall"
-              desc="Weekly margin (with CapEx bumps) and cumulative running total over the horizon."
-            />
-            <CashFlowPanel weeks={cash} />
+              subtitle="Weekly margin (with CapEx bumps) and cumulative running total over the horizon."
+              icon={<TrendingUp className="h-4 w-4" />}
+            >
+              <CashFlowPanel weeks={cash} />
+            </Panel>
           </div>
           <div>
-            <SectionHeading
-              icon={<TrendingUp className="h-4 w-4 text-amber-400" />}
+            <Panel
+              vizId="multi-period:risk-band"
               title="Risk band"
-              desc="Plan margin vs ±1σ envelope · Monte-Carlo overlay sample."
-            />
-            <RiskPanel weeks={risk} />
+              subtitle="Plan margin vs ±1σ envelope · Monte-Carlo overlay sample."
+              icon={<TrendingUp className="h-4 w-4" />}
+            >
+              <RiskPanel weeks={risk} />
+            </Panel>
           </div>
         </div>
       </div>
     </PageScaffold>
-  );
-}
-
-// =============================================================================
-// Section heading
-// =============================================================================
-function SectionHeading({
-  icon,
-  title,
-  desc,
-}: {
-  icon: ReactNode;
-  title: string;
-  desc: string;
-}) {
-  return (
-    <div className="flex items-start gap-2">
-      <div className="mt-0.5">{icon}</div>
-      <div>
-        <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-200">{title}</h2>
-        <p className="text-xs text-slate-500">{desc}</p>
-      </div>
-    </div>
   );
 }
 
@@ -217,7 +215,7 @@ function GanttPanel({ rows, weekMeta }: { rows: ActivityRow[]; weekMeta: WeekMet
   const H = padT + rows.length * (rowH + gap) + padB;
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-3">
+    <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
         {rows.map((r) => (
           <span key={r.key} className="inline-flex items-center gap-1.5 text-slate-300">
@@ -364,7 +362,7 @@ function InventoryPanel({ data }: { data: InventoryTrajectory }) {
   const py = (v: number) => padT + innerH - ((v - vMin) / (vMax - vMin)) * innerH;
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-3">
+    <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
         {data.series.map((s) => (
           <span key={s.key} className="inline-flex items-center gap-1.5 text-slate-300">
@@ -510,7 +508,7 @@ function ProductionPanel({ weeks }: { weeks: ProductionWeek[] }) {
     .filter((d) => d.gap > 0);
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-3">
+    <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
         {order.map((k) => (
           <span key={k} className="inline-flex items-center gap-1 text-slate-300">
@@ -648,7 +646,7 @@ function DualHeatmap({ rows }: { rows: DualRow[] }) {
   };
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-3">
+    <div>
       <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
@@ -755,7 +753,7 @@ function CashFlowPanel({ weeks }: { weeks: CashFlowWeek[] }) {
     .join(' ');
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-3">
+    <div>
       <div className="mb-2 flex items-center gap-3 text-[11px] text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-3 rounded-sm bg-amber-400" />
@@ -956,7 +954,7 @@ function RiskPanel({ weeks }: { weeks: RiskWeek[] }) {
   );
 
   return (
-    <div className="rounded-xl border border-ink-700 bg-ink-900/60 p-3">
+    <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
         <span className="inline-flex items-center gap-1.5 text-slate-300">
           <span className="h-0.5 w-4 bg-amber-400" />

@@ -1,0 +1,73 @@
+Supplementary Software Requirements Document (SRD)
+Solution Roadmap Module – Add-on to Project Orchestration Add-on (POA), Lean Business Case (LBC), Solution Intent, and Solution Vision for PRISM (Predictive Refinery Intelligence Simulation Mesh)  Document Version: 1.0
+Date: April 30, 2026
+Status: Draft – New Supplement to PRISM Core SRD, POA v1.1, LBC v1.1, Solution Intent v1.1, and Solution Vision v1.0
+Purpose of this Supplement: This document defines the requirements for the Solution Roadmap Module. It provides a visual, interactive, time-phased roadmap that clearly shows when value will be delivered across Program Increments (PIs), major milestones, and feature waves — complete with Monte Carlo confidence bands pulled directly from the PRISM stochastic engine. The module will appear as the fourth item in the top-right Project dropdown (immediately after Solution Vision).1. Introduction1.1 PurposeThe Solution Roadmap Module delivers an executive-friendly, living visual timeline that translates the PRISM project plan (POA), business case (LBC), and solution definition (Solution Intent + Vision) into a single, glanceable view of value delivery over time. It uses PRISM’s own Monte Carlo engine to display probabilistic confidence bands (P50 / P70 / P90) on key dates and cumulative benefits.1.2 ScopeIn Scope:Interactive, time-phased roadmap (Gantt-style but executive summary level).
+Full integration of Monte Carlo confidence bands on dates, costs, and value realization.
+Real-time auto-population from POA, LBC, Solution Intent, and Solution Vision.
+Positioned as the fourth item in the Project dropdown.
+Support for current PRISM implementation and future refinery projects.
+
+Out of Scope:Full enterprise portfolio roadmap (deferred to future LPM phase).
+Real-time external tool synchronization beyond API hooks.
+
+1.3 ReferencesPRISM Core SRD (latest).
+POA Supplement SRD v1.1.
+LBC Supplement SRD v1.1.
+Solution Intent Supplement SRD v1.1.
+Solution Vision Supplement SRD v1.0.
+SAFe 6.0 Solution Roadmap guidance.
+
+2. Overall Description2.1 Product PerspectiveWhile the LBC justifies investment, Solution Intent defines the “what,” and Solution Vision inspires, the Roadmap answers “When will we see the value?” It is the visual bridge that CEOs and operations leaders need to see clear, risk-adjusted timelines and cumulative ROI curves.2.2 UI PlacementShall appear as the fourth item in the top-right Project dropdown: “Solution Roadmap”.
+Opens as a full-screen, interactive visual canvas with timeline, swim lanes, and hover/click drill-downs.
+
+3. Functional Requirements (SRM-FR-xxx)3.1 Core Visual Roadmap StructureThe canvas shall display a clean, interactive roadmap with the following elements, all auto-populated and refreshed in real time:Roadmap Element
+Description
+Auto-Population Source
+Time Horizon
+Horizontal timeline (next 18–36 months)
+POA Gantt + user-configurable PI cadence
+Program Increments (PIs)
+SAFe PI bands (e.g., PI 1–8)
+POA milestones
+Feature / Capability Waves
+Grouped bars showing major PRISM capabilities
+Solution Intent + POA WBS summary
+Key Milestones
+Go-live, first value delivery, full rollout
+POA + LBC
+Cumulative Value Delivery
+S-curve of expected benefits (margin, uptime)
+LBC ROI + PRISM Monte Carlo expected value
+Monte Carlo Confidence Bands
+Shaded P50 / P70 / P90 bands on dates & value
+Direct call to PRISM stochastic engine (POA-FR-502/503)
+Risk-Adjusted Scenarios
+Toggle between Base / Optimistic / Pessimistic
+Saved simulation scenarios from POA
+Value Realization Markers
+Icons showing when specific KPIs turn positive
+LBC Business Benefits + POA EVM
+
+SRM-FR-101: The roadmap shall include interactive Monte Carlo confidence bands (shaded areas or confidence whiskers) calculated live from task 3-point estimates and risks in POA.
+SRM-FR-102: Users shall be able to drag milestones or adjust assumptions and instantly re-run Monte Carlo simulations (≤ 8 seconds) to see updated confidence bands.
+SRM-FR-103: Hover/click on any bar or band shall drill down to the underlying POA task, LBC metric, or Solution Intent detail.
+SRM-FR-104: One-click export options: PDF (executive one-page or multi-slide deck), PowerPoint, PNG, Excel (with raw Monte Carlo data).
+
+3.2 Data Integration & Living Document (SRM-FR-200)SRM-FR-201: Every element shall have a “Refresh from Live Data” button that pulls latest POA schedule, LBC forecasts, and PRISM stochastic results.
+SRM-FR-202: Changes in POA or LBC shall trigger an optional “Update Roadmap” notification.
+SRM-FR-203: Full version history with side-by-side comparison of previous roadmap snapshots.
+
+3.3 Collaboration & Workflow (SRM-FR-300)SRM-FR-301: Threaded comments and @mentions
+ on any milestone or feature wave.
+SRM-FR-302: CEO-level approval workflow with electronic signature (same as LBC / Solution Vision).
+SRM-FR-303: Configurable alerts when confidence bands widen beyond defined thresholds.
+
+4. Non-Functional RequirementsPerformance (SRM-NFR-001): Full roadmap (including Monte Carlo confidence bands) shall load in < 3 seconds; re-simulation < 8 seconds.
+Usability (SRM-NFR-002): Visually rich, modern timeline (consistent with PRISM dark/light theme and refinery color palette); fully responsive and touch-friendly.
+Security (SRM-NFR-003): Same RBAC and audit trail as other Project modules; can be locked after CEO approval.
+Traceability (SRM-NFR-004): 100% bidirectional links to POA, LBC, Solution Intent, and Solution Vision.5. Acceptance CriteriaCEO can open Project → Solution Roadmap and immediately see a clear, visual timeline with Monte Carlo confidence bands showing exactly when PRISM value (safety gains, margin uplift, uptime improvement) will be realized.
+All dates and value curves shall be traceable to live data from POA and LBC.
+Export PDF/PowerPoint must be presentation-ready for board or executive meetings.
+Demo must show real-time re-calculation of confidence bands when POA assumptions change.
+
