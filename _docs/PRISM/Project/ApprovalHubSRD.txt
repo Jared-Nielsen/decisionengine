@@ -1,0 +1,82 @@
+Supplementary Software Requirements Document (SRD)
+Executive Approval Hub Module – Add-on to Project Orchestration Add-on (POA), Lean Business Case (LBC), Solution Intent, Solution Vision, and Solution Roadmap for PRISM (Predictive Refinery Intelligence Simulation Mesh)  Document Version: 1.0
+Date: April 30, 2026
+Status: Draft – New Supplement to PRISM Core SRD, POA v1.1, LBC v1.1, Solution Intent v1.1, Solution Vision v1.0, and Solution Roadmap v1.0
+Purpose of this Supplement: This document defines the requirements for the Executive Approval Hub Module (also referred to as the “CEO View”). It provides a single-screen, approval-ready executive dashboard that consolidates the Lean Business Case, Solution Vision, Solution Roadmap, key metrics, Monte Carlo confidence bands, and one-click sign-off capability. The module will appear as the fifth and final item in the top-right Project dropdown, serving as the definitive “go/no-go” screen for CEO and sponsor approval of the PRISM project.1. Introduction1.1 PurposeThe Executive Approval Hub delivers one unified, real-time executive dashboard that pulls live data from all PRISM project modules into a single, visually compelling view. It enables the CEO and key stakeholders to review the complete business justification, vision, roadmap, risks, and probabilistic forecasts — then provide formal approval with a single click and electronic signature — all without leaving the PRISM application.1.2 ScopeIn Scope:Single-screen CEO dashboard consolidating LBC, Vision, Roadmap, Solution Intent summaries, and live POA metrics.
+One-click approval workflow with e-signature, audit trail, and automatic baselining.
+Real-time data aggregation and Monte Carlo confidence bands from the PRISM stochastic engine.
+Integrated as the fifth item in the Project dropdown.
+Support for the current PRISM implementation and future refinery projects.
+
+Out of Scope:Full enterprise governance or multi-project portfolio approval (future phase).
+External ERP or board-portal write-back (read-only API hooks provided).
+
+1.3 ReferencesPRISM Core SRD (latest).
+POA Supplement SRD v1.1.
+LBC Supplement SRD v1.1.
+Solution Intent Supplement SRD v1.1.
+Solution Vision Supplement SRD v1.0.
+Solution Roadmap Supplement SRD v1.0.
+SAFe 6.0 Lean Business Case and Solution Roadmap guidance.
+
+2. Overall Description2.1 Product PerspectiveThis module is the final executive “control tower” inside PRISM. It answers the CEO’s question: “Show me everything I need to know to approve this — and let me approve it right here.” It eliminates the need for separate PowerPoint decks or external documents by making the entire PRISM project justification self-contained and always current.2.2 UI PlacementShall appear as the fifth (final) item in the top-right Project dropdown menu, labeled “Executive Approval Hub” or “CEO View”.
+Opens as a clean, full-screen, single-page dashboard optimized for large monitors and presentation mode.
+
+3. Functional Requirements (EAH-FR-xxx)3.1 Dashboard Layout & ContentThe single-screen canvas shall be organized into the following executive-ready sections, all auto-populated and refreshed in real time:Section
+Content & Visuals
+Source Modules
+Header / Project Summary
+PRISM logo, project name, current status, overall health score
+POA + LBC
+Vision Snapshot
+Bold Vision Statement + hero image
+Solution Vision
+Business Case Highlights
+WSJF score, NPV/ROI, payback period, key benefits
+LBC
+Roadmap Overview
+Mini interactive roadmap with Monte Carlo confidence bands (P50/P70/P90)
+Solution Roadmap
+Key Metrics & Confidence
+Live cards: Completion Probability (P70), EAC, Expected Margin Uplift, Top 3 Risks
+POA + PRISM stochastic engine + LBC
+Solution Intent Summary
+High-level capabilities + NFR status
+Solution Intent
+Risk & Monte Carlo Summary
+S-curve chart + tornado diagram (last run)
+POA risk register + stochastic engine
+Approval Controls
+One-click “Approve / Reject / Request Changes” with e-signature and comment field
+Built-in workflow
+
+EAH-FR-101: Every section shall include a “Refresh All Data” button that pulls the absolute latest information from LBC, Solution Vision, Solution Roadmap, Solution Intent, and POA.
+EAH-FR-102: The dashboard shall embed live interactive elements (hover tooltips, clickable drill-downs) to underlying modules.
+EAH-FR-103: Monte Carlo confidence bands and S-curves shall be rendered directly from the PRISM stochastic engine (same as POA-FR-503 and Solution Roadmap).
+EAH-FR-104: One-click export of the entire dashboard as a presentation-ready PDF (with all charts) or PowerPoint deck.
+
+3.2 Approval Workflow (EAH-FR-200)EAH-FR-201: The system shall provide a prominent “Approve Project” button (green) and “Reject / Request Changes” button (red) with mandatory electronic signature (using existing PRISM authentication).
+EAH-FR-202: Upon approval, the system shall automatically:Baseline the current LBC, Solution Intent, Solution Vision, and Roadmap.
+Lock the Executive Approval Hub (read-only mode).
+Generate an approval certificate PDF with timestamp and signer details.
+Trigger configurable notifications to all stakeholders.
+
+EAH-FR-203: Full audit trail of all approvals/rejections with version history.
+
+3.3 Collaboration & NotificationsEAH-FR-301: Threaded comments visible directly on the dashboard.
+EAH-FR-302: Automatic in-app and email notifications to the CEO when key metrics cross approval thresholds (e.g., ROI > 3x, P70 completion probability > 80%).
+
+4. Non-Functional RequirementsPerformance (EAH-NFR-001): Full dashboard (including all embedded charts and Monte Carlo bands) shall load in < 2 seconds.
+Usability (EAH-NFR-002): Premium executive design (refinery-themed color palette, dark mode optimized, large fonts, minimal text, high-contrast charts). Fully responsive for tablet presentation use.
+Security (EAH-NFR-003): Highest-level RBAC — only Project Sponsor / CEO / designated approvers may access or approve. All actions fully audited.
+Reliability (EAH-NFR-004): 100% data traceability back to source modules; approval action cannot be undone without explicit audit-logged reversal.  5. Acceptance CriteriaCEO can open Project → Executive Approval Hub and see a complete, self-contained, approval-ready single-screen view in under 5 seconds.
+All numbers, charts, and confidence bands shall match the live data from LBC, Solution Roadmap, and POA.
+One-click approval shall baseline all artifacts and generate a signed certificate.
+Stakeholders shall confirm the dashboard replaces the need for any external presentation when seeking project funding.
+
+This Executive Approval Hub Module completes the full executive suite inside PRISM and provides the final, decisive tool needed for CEO sign-off on the refinery project.Current Project Dropdown Order (fully implemented):Lean Business Case  
+Solution Intent  
+Solution Vision  
+Solution Roadmap  
+Executive Approval Hub ← New
+

@@ -1,0 +1,100 @@
+Supplementary Software Requirements Document (SRD)
+Lean Business Case (LBC) Module – Add-on to Project Orchestration Add-on (POA) for PRISM (Predictive Refinery Intelligence Simulation Mesh)  Document Version: 1.1
+Date: April 30, 2026
+Status: Updated – Supplement to the PRISM Core SRD, POA Supplement SRD v1.0, and Solution Intent Supplement SRD v1.0
+Purpose of this Supplement: This updated document defines the requirements for the Lean Business Case (LBC) Module. It distills the entire PRISM application (core stochastic analysis engine + full Project Orchestration Add-on) into a single, concise, living SAFe-compliant Lean Business Case. All prior references to RSAT have been replaced with PRISM – Predictive Refinery Intelligence Simulation Mesh. The LBC will be implemented as the first menu item under the top-right Project dropdown in the unified PRISM/POA user interface.1. Introduction1.1 PurposeThe LBC Module provides a single-screen, SAFe-aligned Lean Business Case that serves as the authoritative “one-pager” justification and executive summary for the entire PRISM initiative (including its own development and ongoing evolution). It auto-populates from all existing PRISM and POA data sources, ensuring the business case remains current, data-driven, and lean.1.2 ScopeIn Scope:Full SAFe Lean Business Case template with every standard section/field.
+Seamless integration as the first item in the top-right Project dropdown (immediately visible upon project selection).
+Real-time data distillation from PRISM core (stochastic models, value drivers, risks) and POA (WBS, budgets, schedules, Monte Carlo simulations, EVM, risk register).
+Editability with version history, export (PDF/Word/Excel), and approval workflow.
+Support for the current PRISM implementation project and future PRISM-derived refinery projects.
+
+Out of Scope:Full portfolio-level SAFe Lean Portfolio Management (LPM) across unrelated programs (future phase).
+External ERP/finance system write-back (read-only API hooks provided).
+
+1.3 ReferencesPRISM Core SRD (latest).
+POA Supplement SRD v1.0.
+Solution Intent Supplement SRD v1.0.
+SAFe 6.0 Lean Business Case / Epic Hypothesis Template (official SAFe guidance).
+Existing PRISM/POA data model and UI framework.
+
+1.4 DefinitionsLBC – Lean Business Case (SAFe artifact).
+PRISM – Predictive Refinery Intelligence Simulation Mesh (the core application).
+SAFe Features – All standard sections of the SAFe Lean Business Case template.
+
+2. Overall Description2.1 Product PerspectiveThe LBC Module transforms the complex PRISM + POA into a single, executive-ready business case view. It appears as the entry point under the Project dropdown, giving immediate access to a distilled, always-up-to-date justification before diving into detailed planning or analysis.2.2 User Classes & AccessProject Sponsor / Executive – View, approve, comment.
+Project Manager – Full edit + refresh data.
+Team / Analyst – View only (with data-source drill-down).
+
+3. Functional RequirementsAll requirements use “shall” and are numbered LBC-FR-xxx.3.1 UI Placement & Navigation (LBC-FR-100)LBC-FR-101: The LBC shall appear as the first (top) item in the top-right Project dropdown menu, labeled “Lean Business Case”.
+LBC-FR-102: Selecting it shall open a full-screen, single-page editable canvas (with collapsible sections) that loads instantly.
+
+3.2 SAFe Lean Business Case Structure (LBC-FR-200) – All SAFe Features IncludedThe LBC canvas shall contain every standard SAFe Lean Business Case section exactly as defined in SAFe 6.0, displayed in logical order with rich-text editing, auto-population, and manual override capability:SAFe Section
+Requirement
+Auto-Population Source
+Epic Hypothesis Statement
+Concise “If we do X, then Y will happen” statement
+PRISM value proposition + POA project goal
+Problem / Opportunity
+Description of refinery stochastic analysis pain points
+User-defined + PRISM core use-case library
+Solution / Intended Outcome
+High-level description of PRISM + POA capabilities
+Auto-generated from WBS summary
+Business Benefits / Value
+Quantified benefits, KPIs, leading indicators
+POA budget ROI + PRISM Monte Carlo expected value
+WSJF (Weighted Shortest Job First)
+Calculated score (BV + Time Crit. + Risk Red. / Job Size)
+Auto-calculated from POA data
+Assumptions
+List with validation status
+POA risk register + user input
+Constraints
+Technical, budgetary, regulatory
+POA budget & NFRs
+Risks & Dependencies
+Top risks with probability/impact
+POA risk register + Monte Carlo results
+Nonfunctional Requirements (NFRs)
+Performance, security, scalability
+Existing POA NFRs + PRISM engine specs
+Cost Estimate
+Total estimated cost & breakdown
+POA budget module (EAC)
+Timeline / Schedule
+High-level milestones & completion probability
+POA Gantt + Monte Carlo S-curve summary
+Business Case Summary / ROI
+NPV, payback period, sensitivity
+POA EVM + PRISM stochastic outputs
+
+LBC-FR-201: Every field shall support one-click “Refresh from Data” that pulls latest values from PRISM core and POA modules.
+LBC-FR-202: The canvas shall include an embedded Monte Carlo Summary Chart (S-curve, tornado diagram) pulled directly from POA-FR-503.
+LBC-FR-203: Users shall be able to add supporting evidence (attachments, links to PRISM models, POA dashboards) to any section.
+
+3.3 Data Integration & Living Document (LBC-FR-300)LBC-FR-301: Changes in any PRISM or POA module (budget, schedule, risks, simulations) shall trigger an optional “Update LBC” notification.
+LBC-FR-302: The LBC shall maintain full version history with diff view and restore capability.
+LBC-FR-303: Export options: PDF (one-page executive format), Word, Excel (with raw data tabs), JSON (for SAFe tools).
+
+3.4 Workflow & Collaboration (LBC-FR-400)LBC-FR-401: Built-in approval workflow (Sponsor → PM → Executive) with electronic signature.
+LBC-FR-402: Threaded comments and @mentions
+ on any section.
+LBC-FR-403: Configurable notifications when key metrics (e.g., ROI, completion probability) change beyond thresholds.
+
+4. Non-Functional RequirementsPerformance (LBC-NFR-001): Full LBC canvas (with all auto-populated charts) shall load in < 2 seconds.
+Usability (LBC-NFR-002): Consistent look-and-feel with PRISM/POA; mobile-responsive; dark/light mode support.
+Security (LBC-NFR-003): Same RBAC and audit trail as POA; LBC can be locked after approval.
+Reliability (LBC-NFR-004): 100% data integrity – all figures traceable back to source records.
+Scalability (LBC-NFR-005): Support 100+ concurrent LBC views across projects.5. Data Model & InterfacesNew entity: LeanBusinessCase (one per Project, linked to POA Project ID).
+Reuses all existing PRISM/POA tables via read/write through approved data-access layer.
+No new database schema beyond the LBC header and version log.
+
+6. Assumptions & DependenciesThe Project top-right dropdown already exists from the POA implementation.
+PRISM stochastic engine and POA modules expose the required summary APIs (already defined in prior SRDs).
+Development of this module is prioritized as the first deliverable under the POA backlog.
+
+7. Acceptance CriteriaThe LBC canvas shall contain every SAFe Lean Business Case section listed in 3.2 and auto-populate >80% of content from live PRISM/POA data.
+Stakeholders can open the Project dropdown → click “Lean Business Case” and see a complete, executive-ready one-pager in < 5 seconds.
+Export PDF must match SAFe’s official one-page Lean Business Case layout.
+Demo with a sample refinery project must show real-time updates when POA budget or Monte Carlo results change.
+

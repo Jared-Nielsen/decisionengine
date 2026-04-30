@@ -1,0 +1,67 @@
+Supplementary Software Requirements Document (SRD)
+Solution Intent Module – Add-on to Project Orchestration Add-on (POA) & Lean Business Case (LBC) for PRISM (Predictive Refinery Intelligence Simulation Mesh)  Document Version: 1.1
+Date: April 30, 2026
+Status: Updated – Supplement to the PRISM Core SRD, POA Supplement SRD v1.1, and LBC Supplement SRD v1.1
+Purpose of this Supplement: This updated document defines the requirements for a new Solution Intent Module. It serves as the single, living source of truth for the current and evolving definition of the PRISM solution (requirements, designs, specifications, decisions, and variable intent). All references to the former RSAT have been replaced with PRISM – Predictive Refinery Intelligence Simulation Mesh.1. Introduction1.1 PurposeThe Solution Intent Module provides a centralized, version-controlled repository that captures fixed intent (non-negotiable requirements) and variable intent (evolving designs and decisions) for the entire PRISM solution. It directly supports SAFe 6.0 guidance and auto-populates from the core PRISM engine, POA project data, and LBC business case.1.2 ScopeIn Scope:Full SAFe Solution Intent structure with fixed/variable sections.
+Real-time linkage to LBC, POA (WBS, risks, budgets), and core PRISM models.
+Integrated as a primary navigation item (recommended: second item in the top-right Project dropdown, immediately after “Lean Business Case”).
+Support for the current PRISM implementation and future refinery stochastic projects.
+
+Out of Scope:Full enterprise architecture repository (future phase).
+External ALM/tool integration beyond API hooks.
+
+1.3 ReferencesPRISM Core SRD (latest).
+POA Supplement SRD v1.1.
+LBC Supplement SRD v1.1.
+SAFe 6.0 Solution Intent guidance.
+
+2. Overall Description2.1 Product PerspectiveWhile the LBC gives the “why” and POA gives the “how & when,” the Solution Intent gives the “what” — the definitive, traceable specification of the PRISM solution itself. It lives inside the same application so stakeholders always see the single source of truth.2.2 UI PlacementShall appear as the second item in the top-right Project dropdown (right below “Lean Business Case”).
+Opens as a full-screen, tabbed/collapsible canvas with rich-text editing, embedded diagrams, and traceability links.
+
+3. Functional Requirements (SI-FR-xxx)3.1 Core Structure (SAFe Solution Intent)The module shall contain the following standard SAFe sections, each supporting rich text, attachments, version history, and one-click refresh from source data:Section
+Content Type
+Auto-Population Source
+Fixed Intent
+Non-negotiable requirements
+PRISM Core SRD + LBC NFRs + POA baselines
+Variable Intent
+Evolving designs & decisions
+POA WBS + current PRISM models
+Key Architectural Decisions (ADRs)
+Decision records
+Manual entry + auto-link to code/docs
+System & Component Specs
+Detailed specs & interfaces
+PRISM data model + stochastic engine
+Nonfunctional Requirements
+Performance, security, etc.
+POA NFRs + LBC
+Traceability Matrix
+Links to features, tests, risks
+Auto-generated from POA/LBC
+Assumptions & Constraints
+List with status
+POA risks + LBC assumptions
+Enablers & Architectural Runway
+Technical enablers
+POA backlog items tagged as Enabler
+
+SI-FR-101: Every section shall have a “Refresh from Live Data” button that pulls latest info from PRISM, POA, and LBC.
+SI-FR-102: Users shall be able to attach diagrams, mockups, API specs, or PRISM model outputs directly.
+SI-FR-103: Full version history with side-by-side diff and restore.
+SI-FR-104: Export options: PDF (executive summary), Word, Excel (traceability export), JSON.
+
+3.2 Collaboration & WorkflowSI-FR-201: Threaded comments and @mentions
+ on any section.
+SI-FR-202: Approval workflow (same as LBC) for baselining major releases.
+SI-FR-203: Configurable notifications when linked POA or PRISM data changes.
+
+4. Non-Functional RequirementsPerformance: Canvas loads in < 2 seconds with all linked charts/data.
+Usability: Identical look/feel to LBC and POA; supports embedded PRISM stochastic charts.
+Security: Same RBAC and audit trail; can be locked after major milestones.
+Traceability: 100% bidirectional links to LBC, POA tasks, and PRISM requirements.
+
+5. Recommended Additional Lean ArtifactsYou already have the Project Plan (via POA v1.1) and Lean Business Case (LBC v1.1). Solution Intent (this module v1.1) completes the “why / what / how” triad in SAFe.The minimal, lean set of additional artifacts remains:Solution Intent (now fully updated for PRISM).
+Solution Vision (short inspirational one-pager).
+Solution Roadmap (high-level timeline linked to POA Gantt + Monte Carlo forecasts).
+

@@ -15,6 +15,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   HORIZON_WEEKS,
@@ -65,45 +66,22 @@ export function HenCleaning() {
 }
 
 // ---------------------------------------------------------------------------
-// Section header helper (matches AssetReliability look)
-// ---------------------------------------------------------------------------
-function SectionHeader({
-  title,
-  subtitle,
-  icon: Icon,
-  right,
-}: {
-  title: string;
-  subtitle?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  right?: React.ReactNode;
-}) {
-  return (
-    <div className="mb-3 flex items-start justify-between gap-3">
-      <div className="flex items-start gap-2.5">
-        <div className="mt-0.5 grid h-7 w-7 place-items-center rounded-md border border-ink-700 bg-ink-850 text-amber-300">
-          <Icon className="h-3.5 w-3.5" />
-        </div>
-        <div>
-          <div className="text-sm font-semibold text-slate-200">{title}</div>
-          {subtitle && <div className="text-[11px] text-slate-500">{subtitle}</div>}
-        </div>
-      </div>
-      {right}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // 1. KPI strip
 // ---------------------------------------------------------------------------
 function KpiStrip() {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      {kpis.map((k) => (
-        <KpiTile key={k.id} k={k} />
-      ))}
-    </div>
+    <Panel
+      vizId="hen-cleaning:kpi-strip"
+      title="HEN Cleaning KPIs"
+      subtitle="Tracked exchangers · fouled count · annual recovery · cleaning cost · MTB"
+      icon={<Gauge className="h-4 w-4" />}
+    >
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {kpis.map((k) => (
+          <KpiTile key={k.id} k={k} />
+        ))}
+      </div>
+    </Panel>
   );
 }
 
@@ -206,25 +184,25 @@ function PreheatTrain() {
   const hoveredEx = hover ? exchangers.find((e) => e.id === hover) : null;
 
   return (
-    <div className="panel p-4">
-      <SectionHeader
-        title="Crude Pre-heat Train"
-        subtitle={`Cold crude → desalter → CDU furnace · ${N} shells, color = fouling severity`}
-        icon={Thermometer}
-        right={
-          <div className="flex items-center gap-2 text-[10px] text-slate-500">
-            <span>clean</span>
-            <span
-              className="block h-1.5 w-32 rounded"
-              style={{
-                background:
-                  'linear-gradient(90deg, #22d3ee 0%, #fbbf24 55%, #ef4444 100%)',
-              }}
-            />
-            <span>fouled</span>
-          </div>
-        }
-      />
+    <Panel
+      vizId="hen-cleaning:preheat-train"
+      title="Crude Pre-heat Train"
+      subtitle={`Cold crude → desalter → CDU furnace · ${N} shells, color = fouling severity`}
+      icon={<Thermometer className="h-4 w-4" />}
+      right={
+        <div className="flex items-center gap-2 text-[10px] text-slate-500">
+          <span>clean</span>
+          <span
+            className="block h-1.5 w-32 rounded"
+            style={{
+              background:
+                'linear-gradient(90deg, #22d3ee 0%, #fbbf24 55%, #ef4444 100%)',
+            }}
+          />
+          <span>fouled</span>
+        </div>
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={240}>
         <rect width={W} height={H} fill="rgba(7,11,20,0.4)" />
         {/* Crude line (top) */}
@@ -424,7 +402,7 @@ function PreheatTrain() {
           <div className="text-slate-500">Hover any exchanger for live duty / ΔT / Rf detail.</div>
         )}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -433,12 +411,13 @@ function PreheatTrain() {
 // ---------------------------------------------------------------------------
 function QvsDtPanel() {
   return (
-    <div className="panel h-full p-4">
-      <SectionHeader
-        title="Q vs ΔT · Lost-duty Gap"
-        subtitle="Clean (cyan) vs current (amber) operating point per exchanger"
-        icon={TrendingDown}
-      />
+    <Panel
+      vizId="hen-cleaning:q-vs-dt"
+      className="h-full"
+      title="Q vs ΔT · Lost-duty Gap"
+      subtitle="Clean (cyan) vs current (amber) operating point per exchanger"
+      icon={<TrendingDown className="h-4 w-4" />}
+    >
       <div className="grid grid-cols-3 gap-2">
         {exchangers.map((ex) => (
           <QdtMini key={ex.id} ex={ex} />
@@ -455,7 +434,7 @@ function QvsDtPanel() {
           <span className="block h-2 w-3 rounded-sm bg-[#ef4444]/30" /> lost-duty gap
         </span>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -549,17 +528,18 @@ function FoulingGrowthChart() {
   const yRf = (rf: number) => padT + (1 - rf / rfMax) * innerH;
 
   return (
-    <div className="panel h-full p-4">
-      <SectionHeader
-        title="Fouling Growth Model"
-        subtitle="Rf(t) m²K/W · 240 days · cleaning events shown as drop-resets"
-        icon={LineChart}
-        right={
-          <div className="font-mono text-[10px] text-slate-500">
-            {hover ?? 'hover legend or line'}
-          </div>
-        }
-      />
+    <Panel
+      vizId="hen-cleaning:fouling-growth"
+      className="h-full"
+      title="Fouling Growth Model"
+      subtitle="Rf(t) m²K/W · 240 days · cleaning events shown as drop-resets"
+      icon={<LineChart className="h-4 w-4" />}
+      right={
+        <div className="font-mono text-[10px] text-slate-500">
+          {hover ?? 'hover legend or line'}
+        </div>
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
         <rect width={W} height={H} fill="rgba(7,11,20,0.4)" />
         {/* Y gridlines (Rf) */}
@@ -680,7 +660,7 @@ function FoulingGrowthChart() {
           </button>
         ))}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -706,23 +686,23 @@ function CleaningGantt() {
   }, []);
 
   return (
-    <div className="panel p-4">
-      <SectionHeader
-        title="Cleaning Schedule · 26-week Horizon"
-        subtitle={`${stats.within4} cleans in next 4 weeks · ${stats.high} high-priority`}
-        icon={CalendarClock}
-        right={
-          <div className="flex items-center gap-3 text-[10px] text-slate-500">
-            <LegendDot color="#ef4444" label="high" />
-            <LegendDot color="#fbbf24" label="med" />
-            <LegendDot color="#22d3ee" label="low" />
-            <span className="ml-2 inline-flex items-center gap-1">
-              <span className="block h-2 w-3 rounded-sm border border-amber-400/40 bg-amber-400/10" />{' '}
-              slack window
-            </span>
-          </div>
-        }
-      />
+    <Panel
+      vizId="hen-cleaning:cleaning-gantt"
+      title="Cleaning Schedule · 26-week Horizon"
+      subtitle={`${stats.within4} cleans in next 4 weeks · ${stats.high} high-priority`}
+      icon={<CalendarClock className="h-4 w-4" />}
+      right={
+        <div className="flex items-center gap-3 text-[10px] text-slate-500">
+          <LegendDot color="#ef4444" label="high" />
+          <LegendDot color="#fbbf24" label="med" />
+          <LegendDot color="#22d3ee" label="low" />
+          <span className="ml-2 inline-flex items-center gap-1">
+            <span className="block h-2 w-3 rounded-sm border border-amber-400/40 bg-amber-400/10" />{' '}
+            slack window
+          </span>
+        </div>
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
         <rect width={W} height={H} fill="rgba(7,11,20,0.4)" />
         {/* Week ticks */}
@@ -863,7 +843,7 @@ function CleaningGantt() {
       <HoverGanttPanel
         bar={hover ? ganttBars.find((b) => b.exchangerId === hover) : undefined}
       />
-    </div>
+    </Panel>
   );
 }
 
@@ -977,12 +957,13 @@ function RevenueWaterfall() {
   );
 
   return (
-    <div className="panel h-full p-4">
-      <SectionHeader
-        title="Revenue Waterfall"
-        subtitle="Current loss → top-6 individual cleans → rest → cleaning cost → net"
-        icon={Sparkles}
-      />
+    <Panel
+      vizId="hen-cleaning:revenue-waterfall"
+      className="h-full"
+      title="Revenue Waterfall"
+      subtitle="Current loss → top-6 individual cleans → rest → cleaning cost → net"
+      icon={<Sparkles className="h-4 w-4" />}
+    >
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
         <rect width={W} height={H} fill="rgba(7,11,20,0.4)" />
         {/* Y grid */}
@@ -1081,7 +1062,7 @@ function RevenueWaterfall() {
         <LegendDot color="#f59e0b" label="cost" />
         <LegendDot color="#10b981" label="net saved" />
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -1090,12 +1071,13 @@ function RevenueWaterfall() {
 // ---------------------------------------------------------------------------
 function ConstraintsPanel() {
   return (
-    <div className="panel h-full p-4">
-      <SectionHeader
-        title="Binding Constraints"
-        subtitle="Dual / shadow value indicates $ unlocked per unit relaxed"
-        icon={ListChecks}
-      />
+    <Panel
+      vizId="hen-cleaning:binding-constraints"
+      className="h-full"
+      title="Binding Constraints"
+      subtitle="Dual / shadow value indicates $ unlocked per unit relaxed"
+      icon={<ListChecks className="h-4 w-4" />}
+    >
       <div className="space-y-2">
         {constraints.map((c) => (
           <ConstraintRowItem key={c.id} c={c} />
@@ -1106,7 +1088,7 @@ function ConstraintsPanel() {
         in the incumbent. Crew availability dominates — shadow cost{' '}
         <span className="font-mono text-amber-300">$41.5k</span> per additional crew-week unlocked.
       </div>
-    </div>
+    </Panel>
   );
 }
 

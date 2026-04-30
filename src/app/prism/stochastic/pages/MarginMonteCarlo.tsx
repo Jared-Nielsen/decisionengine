@@ -9,6 +9,7 @@ import {
   Gauge,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   INPUTS,
@@ -75,55 +76,62 @@ function KpiStrip() {
   const lossPct = stats.probLoss * 100;
   const lossTone: KpiTileProps['tone'] = lossPct < 2 ? 'ok' : lossPct < 5 ? 'warn' : 'danger';
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      <KpiTile
-        icon={Sparkles}
-        label="Draws"
-        value={fmtCount(N_DRAWS)}
-        unit="paths"
-        hint="correlated MC"
-        tone="neutral"
-      />
-      <KpiTile
-        icon={Target}
-        label="Expected margin"
-        value={fmtBbl(stats.mean)}
-        unit="/bbl"
-        hint={`median ${fmtBbl(stats.median)}`}
-        tone="ok"
-      />
-      <KpiTile
-        icon={Gauge}
-        label="Std deviation"
-        value={`$${stats.sd.toFixed(2)}`}
-        unit="/bbl"
-        hint={`min ${fmtBbl(stats.min)} · max ${fmtBbl(stats.max)}`}
-        tone="neutral"
-      />
-      <KpiTile
-        icon={TrendingDown}
-        label="VaR 95%"
-        value={fmtBbl(stats.var95)}
-        unit="/bbl"
-        hint="5th-percentile margin"
-        tone="warn"
-      />
-      <KpiTile
-        icon={AlertTriangle}
-        label="CVaR 95%"
-        value={fmtBbl(stats.cvar95)}
-        unit="/bbl"
-        hint="mean of worst 5%"
-        tone="danger"
-      />
-      <KpiTile
-        icon={Activity}
-        label="P(loss)"
-        value={fmtPct(stats.probLoss, 2)}
-        hint={`${fmtCount(Math.round(stats.probLoss * N_DRAWS))} of ${fmtCount(N_DRAWS)} draws`}
-        tone={lossTone}
-      />
-    </div>
+    <Panel
+      vizId="margin-montecarlo:kpi-strip"
+      title="Monte Carlo KPIs"
+      subtitle="Headline distributional metrics across all draws"
+      icon={<Sparkles className="h-4 w-4" />}
+    >
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <KpiTile
+          icon={Sparkles}
+          label="Draws"
+          value={fmtCount(N_DRAWS)}
+          unit="paths"
+          hint="correlated MC"
+          tone="neutral"
+        />
+        <KpiTile
+          icon={Target}
+          label="Expected margin"
+          value={fmtBbl(stats.mean)}
+          unit="/bbl"
+          hint={`median ${fmtBbl(stats.median)}`}
+          tone="ok"
+        />
+        <KpiTile
+          icon={Gauge}
+          label="Std deviation"
+          value={`$${stats.sd.toFixed(2)}`}
+          unit="/bbl"
+          hint={`min ${fmtBbl(stats.min)} · max ${fmtBbl(stats.max)}`}
+          tone="neutral"
+        />
+        <KpiTile
+          icon={TrendingDown}
+          label="VaR 95%"
+          value={fmtBbl(stats.var95)}
+          unit="/bbl"
+          hint="5th-percentile margin"
+          tone="warn"
+        />
+        <KpiTile
+          icon={AlertTriangle}
+          label="CVaR 95%"
+          value={fmtBbl(stats.cvar95)}
+          unit="/bbl"
+          hint="mean of worst 5%"
+          tone="danger"
+        />
+        <KpiTile
+          icon={Activity}
+          label="P(loss)"
+          value={fmtPct(stats.probLoss, 2)}
+          hint={`${fmtCount(Math.round(stats.probLoss * N_DRAWS))} of ${fmtCount(N_DRAWS)} draws`}
+          tone={lossTone}
+        />
+      </div>
+    </Panel>
   );
 }
 
@@ -181,27 +189,20 @@ function MarginHistogram() {
   const lossWidth = Math.max(0, px(0) - padL);
 
   return (
-    <div className="panel p-4">
-      <div className="mb-2 flex items-baseline justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-amber-400" />
-            <h2 className="text-sm font-semibold tracking-tight text-white">
-              Margin distribution · {fmtCount(N_DRAWS)} draws
-            </h2>
-          </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
-            Loss region shaded · mean / median / VaR95 / CVaR95 markers
-          </div>
-        </div>
+    <Panel
+      vizId="margin-montecarlo:margin-histogram"
+      title={`Margin distribution · ${fmtCount(N_DRAWS)} draws`}
+      subtitle="Loss region shaded · mean / median / VaR95 / CVaR95 markers"
+      icon={<BarChart3 className="h-4 w-4" />}
+      right={
         <div className="flex flex-wrap gap-4 font-mono text-[11px] text-slate-300">
           <span><span className="text-slate-500">μ </span>{fmtBbl(stats.mean)}</span>
           <span><span className="text-slate-500">σ </span>${stats.sd.toFixed(2)}</span>
           <span style={{ color: '#f59e0b' }}><span className="text-slate-500">VaR95 </span>{fmtBbl(stats.var95)}</span>
           <span style={{ color: '#ef4444' }}><span className="text-slate-500">CVaR95 </span>{fmtBbl(stats.cvar95)}</span>
         </div>
-      </div>
-
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Margin histogram">
         <defs>
           <linearGradient id="histBar" x1="0" y1="0" x2="0" y2="1">
@@ -282,7 +283,7 @@ function MarginHistogram() {
           Draw count
         </text>
       </svg>
-    </div>
+    </Panel>
   );
 }
 
@@ -345,19 +346,12 @@ function CdfPanel() {
   })();
 
   return (
-    <div className="panel p-4">
-      <div className="mb-2 flex items-baseline justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-amber-400" />
-            <h2 className="text-sm font-semibold tracking-tight text-white">Empirical CDF</h2>
-          </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">
-            Probability that realized margin ≤ x — VaR/CVaR percentiles annotated
-          </div>
-        </div>
-      </div>
-
+    <Panel
+      vizId="margin-montecarlo:cdf"
+      title="Empirical CDF"
+      subtitle="Probability that realized margin ≤ x — VaR/CVaR percentiles annotated"
+      icon={<Activity className="h-4 w-4" />}
+    >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-label="Empirical CDF">
         <defs>
           <linearGradient id="cdfFill" x1="0" y1="0" x2="0" y2="1">
@@ -438,7 +432,7 @@ function CdfPanel() {
           Cumulative probability
         </text>
       </svg>
-    </div>
+    </Panel>
   );
 }
 
@@ -477,15 +471,12 @@ function ConvergencePanel() {
   for (let v = yMin; v <= yMax; v += Math.max(1, Math.round((yMax - yMin) / 5))) yTicks.push(v);
 
   return (
-    <div className="panel p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-amber-400" />
-        <h2 className="text-sm font-semibold tracking-tight text-white">MC Convergence</h2>
-      </div>
-      <div className="text-[11px] text-slate-500">
-        Running estimate of mean / VaR-95 / CVaR-95 vs draws (log scale).
-      </div>
-
+    <Panel
+      vizId="margin-montecarlo:convergence"
+      title="MC Convergence"
+      subtitle="Running estimate of mean / VaR-95 / CVaR-95 vs draws (log scale)."
+      icon={<Sparkles className="h-4 w-4" />}
+    >
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 w-full" aria-label="Convergence plot">
         <rect x={padL} y={padT} width={innerW} height={innerH} fill="rgba(7,11,20,0.5)" />
 
@@ -541,7 +532,7 @@ function ConvergencePanel() {
           <span className="inline-block h-2 w-3 rounded-sm" style={{ background: '#ef4444' }} /> CVaR95
         </span>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -573,17 +564,12 @@ function CorrelationHeatmap() {
   };
 
   return (
-    <div className="panel p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <BarChart3 className="h-4 w-4 text-amber-400" />
-        <h2 className="text-sm font-semibold tracking-tight text-white">
-          Input correlation matrix
-        </h2>
-      </div>
-      <div className="text-[11px] text-slate-500">
-        Empirical Pearson correlation across {fmtCount(N_DRAWS)} draws · amber +, red −.
-      </div>
-
+    <Panel
+      vizId="margin-montecarlo:correlation-heatmap"
+      title="Input correlation matrix"
+      subtitle={`Empirical Pearson correlation across ${fmtCount(N_DRAWS)} draws · amber +, red −.`}
+      icon={<BarChart3 className="h-4 w-4" />}
+    >
       <div className="relative mt-2">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-label="Correlation matrix">
           {/* Column labels (rotated) */}
@@ -677,7 +663,7 @@ function CorrelationHeatmap() {
           </div>
         )}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -703,17 +689,12 @@ function TornadoPanel() {
   const H = padT + rows.length * (rowH + gap) + padB;
 
   return (
-    <div className="panel p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <AlertTriangle className="h-4 w-4 text-amber-400" />
-        <h2 className="text-sm font-semibold tracking-tight text-white">
-          Sensitivity tornado · top {rows.length} drivers of margin
-        </h2>
-        <span className="ml-2 text-[11px] text-slate-500">
-          ±1σ swing in $/bbl margin from base ({fmtBbl(baseMargin)})
-        </span>
-      </div>
-
+    <Panel
+      vizId="margin-montecarlo:tornado"
+      title={`Sensitivity tornado · top ${rows.length} drivers of margin`}
+      subtitle={`±1σ swing in $/bbl margin from base (${fmtBbl(baseMargin)})`}
+      icon={<AlertTriangle className="h-4 w-4" />}
+    >
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-label="Tornado">
         <rect x={padL} y={padT - 4} width={innerW} height={H - padT - padB + 4} fill="rgba(7,11,20,0.4)" />
         {/* mid axis */}
@@ -778,7 +759,7 @@ function TornadoPanel() {
           Margin deviation from base ($/bbl)
         </text>
       </svg>
-    </div>
+    </Panel>
   );
 }
 
@@ -787,20 +768,18 @@ function TornadoPanel() {
 // ---------------------------------------------------------------------------
 function PercentileCards() {
   return (
-    <div className="panel p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <Activity className="h-4 w-4 text-amber-400" />
-        <h2 className="text-sm font-semibold tracking-tight text-white">Scenario percentile cards</h2>
-        <span className="ml-2 text-[11px] text-slate-500">
-          Realized margin and 3 most-extreme input drivers per percentile
-        </span>
-      </div>
+    <Panel
+      vizId="margin-montecarlo:percentile-cards"
+      title="Scenario percentile cards"
+      subtitle="Realized margin and 3 most-extreme input drivers per percentile"
+      icon={<Activity className="h-4 w-4" />}
+    >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {percentileCards.map((c) => (
           <PercentileCardTile key={c.label} card={c} />
         ))}
       </div>
-    </div>
+    </Panel>
   );
 }
 

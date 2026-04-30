@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Activity, ArrowDown, ArrowUp, Cpu, ShieldCheck, Sparkles } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   ACTION_BINS,
@@ -61,43 +62,6 @@ export function RlSetpoint() {
         <BackcastOverlay />
       </div>
     </PageScaffold>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Section primitives
-// ---------------------------------------------------------------------------
-function SectionCard({
-  title,
-  subtitle,
-  icon,
-  right,
-  children,
-  className,
-}: {
-  title: string;
-  subtitle?: string;
-  icon: React.ReactNode;
-  right?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={`rounded-xl border border-ink-700 bg-ink-900/60 ${className ?? ''}`}>
-      <header className="flex items-start justify-between gap-3 border-b border-ink-800 px-4 py-3">
-        <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 grid h-7 w-7 place-items-center rounded-md border border-ink-700 bg-ink-850 text-amber-300">
-            {icon}
-          </div>
-          <div>
-            <div className="text-sm font-semibold text-white">{title}</div>
-            {subtitle && <div className="text-[11px] text-slate-400">{subtitle}</div>}
-          </div>
-        </div>
-        {right}
-      </header>
-      <div className="p-4">{children}</div>
-    </section>
   );
 }
 
@@ -198,7 +162,8 @@ function RewardCurve() {
   const xTicks = [0, 200, 400, 600, 800, 1000];
 
   return (
-    <SectionCard
+    <Panel
+      vizId="rl-setpoint:reward-curve"
       title="Episode reward learning curve"
       subtitle={`PPO · ${BUCKETS} buckets across ${TOTAL_STEPS_K.toLocaleString()}k env steps · shaded ±σ band`}
       icon={<Sparkles className="h-4 w-4" />}
@@ -305,7 +270,7 @@ function RewardCurve() {
           episode reward
         </text>
       </svg>
-    </SectionCard>
+    </Panel>
   );
 }
 
@@ -339,7 +304,8 @@ function PolicyHeatmap() {
   const yTicks = [HEAT_Y_RANGE[0], (HEAT_Y_RANGE[0] + HEAT_Y_RANGE[1]) / 2, HEAT_Y_RANGE[1]];
 
   return (
-    <SectionCard
+    <Panel
+      vizId="rl-setpoint:policy-heatmap"
       title="Policy heatmap"
       subtitle="Action recommendation across 2D state slice · color = slide-valve adjust (%)"
       icon={<Cpu className="h-4 w-4" />}
@@ -461,7 +427,7 @@ function PolicyHeatmap() {
           </text>
         </g>
       </svg>
-    </SectionCard>
+    </Panel>
   );
 }
 
@@ -504,7 +470,8 @@ function RolloutTrace() {
   const stateTicks = [-1.0, -0.5, 0, 0.5, 1.0];
 
   return (
-    <SectionCard
+    <Panel
+      vizId="rl-setpoint:rollout-trace"
       title="Rollout trace"
       subtitle={`Sampled deterministic rollout · ${ROLLOUT_STEPS} steps · state, action, reward overlay`}
       icon={<Activity className="h-4 w-4" />}
@@ -619,7 +586,7 @@ function RolloutTrace() {
           state · action (norm)
         </text>
       </svg>
-    </SectionCard>
+    </Panel>
   );
 }
 
@@ -639,7 +606,8 @@ function ActionHistogram() {
   const data = useMemo<ControllerHist[]>(() => buildActionHistogram(), []);
 
   return (
-    <SectionCard
+    <Panel
+      vizId="rl-setpoint:action-histogram"
       title="Action histogram"
       subtitle="Per-controller distribution of taken actions · exploration phase vs deployed"
       icon={<Sparkles className="h-4 w-4" />}
@@ -655,7 +623,7 @@ function ActionHistogram() {
           <ControllerHistChart key={c.controller} c={c} />
         ))}
       </div>
-    </SectionCard>
+    </Panel>
   );
 }
 
@@ -752,7 +720,8 @@ function SafetyDashboard() {
   const rate = (total / samples) * 1e6; // per million
 
   return (
-    <SectionCard
+    <Panel
+      vizId="rl-setpoint:safety-dashboard"
       title="Safety constraints — violation counts"
       subtitle="Shielded RL · hard constraints from Process Safety enforced via action projection"
       icon={<ShieldCheck className="h-4 w-4" />}
@@ -766,7 +735,7 @@ function SafetyDashboard() {
       }
     >
       <SafetyChart constraints={safetyConstraints} />
-    </SectionCard>
+    </Panel>
   );
 }
 
@@ -989,7 +958,8 @@ function BackcastOverlay() {
   const linePath = `M ${xAt(lo)} ${yAt(lo)} L ${xAt(hi)} ${yAt(hi)}`;
 
   return (
-    <SectionCard
+    <Panel
+      vizId="rl-setpoint:backcast-overlay"
       title="Backcast vs operator overlay"
       subtitle="Per-move realized $/hr · RL policy vs operator-baseline · y = x is parity"
       icon={<Activity className="h-4 w-4" />}
@@ -1126,6 +1096,6 @@ function BackcastOverlay() {
           </text>
         </g>
       </svg>
-    </SectionCard>
+    </Panel>
   );
 }

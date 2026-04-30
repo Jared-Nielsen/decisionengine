@@ -1,0 +1,88 @@
+Supplementary Software Requirements Document (SRD)
+Project Orchestration Add-on (POA) – Add-on to PRISM (Predictive Refinery Intelligence Simulation Mesh)  Document Version: 1.1
+Date: April 30, 2026
+Status: Updated – Supplement to the PRISM Core SRD, LBC Supplement SRD v1.1, and Solution Intent Supplement SRD v1.0
+Purpose of this Supplement: This updated document defines the requirements for the new integrated Project Orchestration Add-on (POA) module. It appends directly to the core PRISM application and provides the planning, funding, scheduling, tracking, and optimization capabilities required to manage the underlying project work necessary to design, develop, implement, deploy, and maintain PRISM – Predictive Refinery Intelligence Simulation Mesh itself.1. Introduction1.1 PurposeThis supplement SRD specifies the functional and non-functional requirements for the POA module. The module will be developed as a native add-on to the existing PRISM application, enabling project stakeholders to orchestrate the development lifecycle of PRISM (and future refinery stochastic analysis projects) within the same secure, unified environment used for core stochastic modeling and analysis.1.2 ScopeIn Scope:Full project lifecycle support (initiation → planning → execution → monitoring → closure) for PRISM implementation projects.
+Seamless integration with the existing PRISM user interface, authentication, database, and stochastic analysis engine.
+Use of the core PRISM stochastic engine (Monte Carlo simulation, probabilistic distributions, sensitivity analysis) for project risk, schedule, and cost forecasting.
+Role-based access for Project Managers, Team Members, Stakeholders, and Approvers.
+
+Out of Scope (deferred to future supplements or external tools):Enterprise-wide portfolio management across multiple unrelated clients.
+Real-time integration with external ERP/finance systems (API hooks will be provided).
+Advanced AI-driven auto-scheduling (Phase 2 candidate).
+
+1.3 ReferencesPRISM Core SRD (latest version).
+PMI PMBOK 7th Edition & Practice Standard for Scheduling.
+ISO/IEC/IEEE 29148:2018 (Systems and Software Requirements).
+Existing PRISM data model and UI framework.
+LBC Supplement SRD v1.1 and Solution Intent Supplement SRD v1.0.
+
+1.4 Definitions and AcronymsPOA – Project Orchestration Add-on.
+PRISM – Predictive Refinery Intelligence Simulation Mesh (core application).
+WBS – Work Breakdown Structure.
+EVM – Earned Value Management.
+Monte Carlo / Stochastic Engine – The core PRISM probabilistic simulation library reused by POA.
+3-Point Estimate – Optimistic, Most Likely, Pessimistic estimates used for PERT/Monte Carlo analysis.
+
+2. Overall Description2.1 Product PerspectiveThe POA is an embedded module that extends PRISM from a pure analysis tool into a complete project delivery platform. It allows the same users who run refinery stochastic models to also manage the project that builds and evolves those models.2.2 Product FunctionsThe POA shall provide:Project setup and WBS definition.
+Task and dependency management with probabilistic (3-point) estimates.
+Integrated Gantt scheduling and critical-path analysis.
+Resource planning and leveling.
+Budgeting, funding requests, and cost tracking.
+Progress tracking with EVM and real-time dashboards.
+Quantitative risk analysis and Monte Carlo project simulations (re-using the PRISM stochastic engine).
+Optimization scenarios and what-if analysis.
+Reporting, notifications, and collaboration workflows.
+
+2.3 User ClassesProject Manager – Full edit rights.
+Team Member – Task assignment, time logging, status updates.
+Stakeholder / Sponsor – Read-only dashboards and approval workflows.
+Administrator – Configuration and audit.
+
+3. Functional RequirementsAll requirements use the keyword “shall” and are numbered PO-FR-xxx.3.1 Project Initiation & Planning (PO-FR-100 series)PO-FR-101: The system shall allow creation of a new project linked to a specific PRISM implementation effort.
+PO-FR-102: The system shall support hierarchical WBS creation, import from the main PRISM requirements tree, and export to standard formats (MS Project XML, Excel, JSON).
+PO-FR-103: Each task shall support mandatory fields: name, description, owner, 3-point duration estimates (optimistic/most-likely/pessimistic), cost estimates, dependencies, and risk tags.
+
+3.2 Scheduling & Resource Management (PO-FR-200 series)PO-FR-201: The system shall display an interactive Gantt chart with drag-and-drop task manipulation, baseline comparison, and critical-path highlighting.
+PO-FR-202: The system shall calculate forward/backward pass, slack, and critical path using CPM/PERT logic.
+PO-FR-203: The system shall support resource assignment from a shared pool, automatic resource leveling, and conflict alerts.
+PO-FR-204: The system shall allow calendar exceptions and working-hour definitions.
+
+3.3 Budgeting & Funding (PO-FR-300 series)PO-FR-301: The system shall maintain a multi-level budget (phase → task → line-item) with cost categories (labor, software, hardware, contingency).
+PO-FR-302: The system shall support funding request/approval workflows with electronic signatures and audit trail.
+PO-FR-303: The system shall track actual vs. planned costs in real time and calculate budget variance and estimate-at-completion (EAC).
+
+3.4 Tracking & Monitoring (PO-FR-400 series)PO-FR-401: The system shall support percent-complete, actual hours, and earned-value metrics (CPI, SPI, TCPI).
+PO-FR-402: The system shall provide a configurable project dashboard showing schedule health, budget health, risk exposure, and milestone status.
+PO-FR-403: The system shall send configurable notifications (email/in-app) for overdue tasks, budget thresholds, and risk triggers.
+
+3.5 Risk Management & Stochastic Analysis (PO-FR-500 series) – Core Integration PointPO-FR-501: The system shall maintain a risk register with probability, impact, owner, and mitigation plans.
+PO-FR-502: The system shall invoke the existing PRISM stochastic engine to run Monte Carlo simulations on project duration, cost, and completion probability using task 3-point estimates and risk distributions.
+PO-FR-503: The system shall display tornado diagrams, cumulative probability curves (S-curves), and sensitivity analysis results directly in the POA interface.
+PO-FR-504: The system shall allow users to save simulation scenarios and compare them side-by-side.
+
+3.6 Optimization & Scenario Analysis (PO-FR-600 series)PO-FR-601: The system shall support what-if scenario planning (e.g., “compress schedule by 20%” or “add two resources”).
+PO-FR-602: The system shall recommend resource reallocation or task crashing options based on stochastic results.
+
+3.7 Reporting & CollaborationPO-FR-701: The system shall generate PDF/Excel reports (status, EVM, risk, Monte Carlo summary).
+PO-FR-702: The system shall support threaded comments, file attachments, and @mentions
+ on tasks and risks.
+
+4. Non-Functional RequirementsPerformance (PO-NFR-001): Monte Carlo simulations (up to 10,000 iterations on ~200 tasks) shall complete in < 8 seconds on standard server hardware.
+**Security (PO-NFR-002):** Role-based access control (RBAC) integrated with existing PRISM authentication. All changes audited.
+**Usability (PO-NFR-003):** UI must be consistent with the main PRISM (same color scheme, navigation, component library). Responsive design for desktop and tablet.
+**Reliability (PO-NFR-004):** 99.9% uptime for project data; automatic backup of baselines before major changes.
+**Scalability (PO-NFR-005):** Support at least 50 concurrent users and projects with > 1,000 tasks.
+Maintainability (PO-NFR-006): All new code shall reuse existing PRISM stochastic libraries and follow the application’s modular architecture.5. Data Model & InterfacesNew entities (linked to existing PRISM schema): Project, WBS_Item, Task, Resource_Assignment, Budget_Line, Risk, Simulation_Result, Baseline.
+The POA shall read/write to the existing PRISM database via the approved data-access layer.
+Export/import interfaces: MS Project XML, Primavera P6 XML, Excel (with stochastic results), PDF.
+
+6. Assumptions & DependenciesThe core PRISM stochastic engine is already exposed as a reusable library/service.
+The existing application supports modular add-ons and extension points for new navigation tabs/menus.
+Users have basic project-management knowledge (training material will be provided).
+This POA module feeds the LBC and Solution Intent modules (LBC v1.1 and SI v1.0).
+
+7. Acceptance Criteria & VerificationEach functional requirement shall have at least one corresponding test case (unit, integration, system, and user-acceptance).
+Stakeholders shall validate Monte Carlo results against manual calculations on a sample project.
+The POA shall be demonstrated in a live PRISM environment with a complete sample refinery-tool development project.
+

@@ -7,8 +7,13 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Minus,
+  GitBranch,
+  Table as TableIcon,
+  Clock,
+  DollarSign,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
   buildKpis,
@@ -52,7 +57,14 @@ export function HydrogenNetwork() {
       <div className="space-y-4">
         <StochasticRoiBanner />
 
-        <KpiStrip items={kpis} />
+        <Panel
+          vizId="hydrogen-network:kpi-strip"
+          title="Hydrogen network KPIs"
+          subtitle="Recovery, purity, vent, cost — sparklines vs last shift"
+          icon={<Activity className="h-4 w-4" />}
+        >
+          <KpiStrip items={kpis} />
+        </Panel>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <div className="xl:col-span-2">
@@ -161,21 +173,17 @@ function NetworkPanel({ data }: { data: H2Network }) {
   };
 
   return (
-    <div className="panel p-3">
-      <div className="mb-2 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-slate-400">
-            Hydrogen network · directed flow graph
-          </div>
-          <div className="text-[11px] text-slate-500">
-            Sources → purifier → consumers → sinks. Pipe color = mole% H2 purity. Width = MMscfd.
-          </div>
-        </div>
-        <div className="font-mono text-[11px] text-slate-400">
+    <Panel
+      vizId="hydrogen-network:network-graph"
+      title="Hydrogen network · directed flow graph"
+      subtitle="Sources → purifier → consumers → sinks. Pipe color = mole% H2 purity. Width = MMscfd."
+      icon={<Network className="h-4 w-4" />}
+      right={
+        <span className="font-mono text-[11px] text-slate-400">
           {edges.length} pipes · {nodes.length} nodes
-        </div>
-      </div>
-
+        </span>
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="w-full">
         <rect width={W} height={H} fill="rgba(7,11,20,0.4)" />
 
@@ -325,7 +333,7 @@ function NetworkPanel({ data }: { data: H2Network }) {
           <span className="font-mono text-slate-400">75 → 99.9%</span>
         </span>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -383,21 +391,17 @@ function PinchPanel({ data }: { data: PinchCurves }) {
   const sinkPath = stepPath(data.sink);
 
   return (
-    <div className="panel p-3">
-      <div className="mb-2 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-slate-400">
-            Hydrogen pinch · composite curves
-          </div>
-          <div className="text-[11px] text-slate-500">
-            Source supply vs sink demand · purity vs cumulative flow
-          </div>
-        </div>
-        <div className="font-mono text-[11px] text-amber-300">
+    <Panel
+      vizId="hydrogen-network:pinch-diagram"
+      title="Hydrogen pinch · composite curves"
+      subtitle="Source supply vs sink demand · purity vs cumulative flow"
+      icon={<Activity className="h-4 w-4" />}
+      right={
+        <span className="font-mono text-[11px] text-amber-300">
           surplus +{data.surplus} MMscfd
-        </div>
-      </div>
-
+        </span>
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="w-full">
         <rect width={W} height={H} fill="rgba(7,11,20,0.4)" />
 
@@ -500,7 +504,7 @@ function PinchPanel({ data }: { data: PinchCurves }) {
           <span className="inline-block h-0.5 w-5 border-t border-dashed border-cyan-400" /> pinch
         </span>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -537,21 +541,13 @@ function FeasiblePanel({ data }: { data: FeasibleRegion }) {
   };
 
   return (
-    <div className="panel p-3">
-      <div className="mb-2 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-slate-400">
-            Feasible region · purity × pressure
-          </div>
-          <div className="text-[11px] text-slate-500">
-            HCR makeup operating envelope. Optimum vs current op point.
-          </div>
-        </div>
-        <div className="font-mono text-[11px] text-amber-300">
-          MINLP optimum
-        </div>
-      </div>
-
+    <Panel
+      vizId="hydrogen-network:feasible-region"
+      title="Feasible region · purity × pressure"
+      subtitle="HCR makeup operating envelope. Optimum vs current op point."
+      icon={<GitBranch className="h-4 w-4" />}
+      right={<span className="font-mono text-[11px] text-amber-300">MINLP optimum</span>}
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="w-full">
         <rect width={W} height={H} fill="rgba(7,11,20,0.4)" />
 
@@ -688,7 +684,7 @@ function FeasiblePanel({ data }: { data: FeasibleRegion }) {
           </span>
         </div>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -710,21 +706,17 @@ function AllocationPanel({ data }: { data: AllocationTable }) {
     data.cells.filter((c) => c.consumer === cid).reduce((s, c) => s + c.flow, 0);
 
   return (
-    <div className="panel p-3">
-      <div className="mb-2 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-slate-400">
-            Allocation matrix · MMscfd
-          </div>
-          <div className="text-[11px] text-slate-500">
-            MINLP-assigned flows. Cell intensity = flow; bar = link slack remaining.
-          </div>
-        </div>
-        <div className="font-mono text-[11px] text-slate-400">
+    <Panel
+      vizId="hydrogen-network:allocation-table"
+      title="Allocation matrix · MMscfd"
+      subtitle="MINLP-assigned flows. Cell intensity = flow; bar = link slack remaining."
+      icon={<TableIcon className="h-4 w-4" />}
+      right={
+        <span className="font-mono text-[11px] text-slate-400">
           {data.sources.length} sources × {data.consumers.length} consumers
-        </div>
-      </div>
-
+        </span>
+      }
+    >
       <div className="overflow-x-auto">
         <table className="w-full text-[11px]">
           <thead>
@@ -825,7 +817,7 @@ function AllocationPanel({ data }: { data: AllocationTable }) {
           <span className="inline-block h-1 w-4 rounded-sm bg-emerald-400/70" /> link slack
         </span>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -851,21 +843,17 @@ function PsaCyclePanel({ segments }: { segments: PsaSegment[] }) {
   const states: PsaState[] = ['adsorb', 'pressurize', 'equalize', 'blowdown', 'purge', 'repressure'];
 
   return (
-    <div className="panel p-3">
-      <div className="mb-2 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-slate-400">
-            PSA bed cycle · 4-bed Skarstrom
-          </div>
-          <div className="text-[11px] text-slate-500">
-            {PSA_CYCLE_MINUTES}-minute total cycle. Each bed offset by 2 min.
-          </div>
-        </div>
-        <div className="font-mono text-[11px] text-slate-400">
+    <Panel
+      vizId="hydrogen-network:psa-cycle-gantt"
+      title="PSA bed cycle · 4-bed Skarstrom"
+      subtitle={`${PSA_CYCLE_MINUTES}-minute total cycle. Each bed offset by 2 min.`}
+      icon={<Clock className="h-4 w-4" />}
+      right={
+        <span className="font-mono text-[11px] text-slate-400">
           recovery 94.8% · cycle {PSA_CYCLE_MINUTES} min
-        </div>
-      </div>
-
+        </span>
+      }
+    >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="w-full">
         <rect width={W} height={H} fill="rgba(7,11,20,0.4)" />
 
@@ -966,7 +954,7 @@ function PsaCyclePanel({ segments }: { segments: PsaSegment[] }) {
           </span>
         ))}
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -983,25 +971,21 @@ function CostPanel({ rows }: { rows: CostBar[] }) {
   const totalDelta = totalOpt - totalBase;
 
   return (
-    <div className="panel p-3">
-      <div className="mb-2 flex items-baseline justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-slate-400">
-            Cost decomposition · $/d
-          </div>
-          <div className="text-[11px] text-slate-500">
-            Baseline vs MINLP-optimized run. Negative bars = credits.
-          </div>
-        </div>
-        <div className="text-right font-mono text-[11px]">
-          <div className="text-amber-300">{fmtUsd(totalOpt)}/d total</div>
-          <div className="text-emerald-300">
+    <Panel
+      vizId="hydrogen-network:cost-decomposition"
+      title="Cost decomposition · $/d"
+      subtitle="Baseline vs MINLP-optimized run. Negative bars = credits."
+      icon={<DollarSign className="h-4 w-4" />}
+      right={
+        <span className="text-right font-mono text-[11px]">
+          <span className="block text-amber-300">{fmtUsd(totalOpt)}/d total</span>
+          <span className="block text-emerald-300">
             Δ {totalDelta < 0 ? '−' : '+'}
             {fmtUsd(Math.abs(totalDelta))}/d
-          </div>
-        </div>
-      </div>
-
+          </span>
+        </span>
+      }
+    >
       <div className="space-y-2">
         {rows.map((r) => {
           const basePct = (Math.abs(r.baseline) / maxAbs) * 100;
@@ -1070,6 +1054,6 @@ function CostPanel({ rows }: { rows: CostBar[] }) {
           <span className="inline-block h-2 w-3 rounded-sm bg-emerald-400" /> credit
         </span>
       </div>
-    </div>
+    </Panel>
   );
 }
