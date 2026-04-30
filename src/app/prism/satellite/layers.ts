@@ -9,7 +9,7 @@ import {
   Truck,
   Warehouse,
 } from 'lucide-react';
-import type { FacilityType, Region } from './types';
+import type { FacilityType } from './types';
 
 export interface LayerSpec {
   id: FacilityType;

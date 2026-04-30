@@ -32,6 +32,11 @@ import {
   ColumnGeneration,
   DemurrageMc,
 } from './prism/stochastic/pages';
+import { LeanBusinessCase } from './prism/project/pages/LeanBusinessCase';
+import { SolutionIntent } from './prism/project/pages/SolutionIntent';
+import { SolutionVision } from './prism/project/pages/SolutionVision';
+import { SolutionRoadmap } from './prism/project/pages/SolutionRoadmap';
+import { ExecutiveApprovalHub } from './prism/project/pages/ExecutiveApprovalHub';
 import { TurnaroundCapex } from './prism/pages/TurnaroundCapex';
 import { WhatIfSimulator } from './prism/pages/WhatIfSimulator';
 import { Analytics } from './prism/pages/Analytics';
@@ -108,6 +113,17 @@ export const router = createBrowserRouter([
           { path: 'decarbonization-portfolio',element: <DecarbonizationPortfolio /> },
           { path: 'column-generation',        element: <ColumnGeneration /> },
           { path: 'demurrage-mc',             element: <DemurrageMc /> },
+        ],
+      },
+      {
+        path: 'project',
+        children: [
+          { index: true, element: <Navigate to="lean-business-case" replace /> },
+          { path: 'lean-business-case', element: <LeanBusinessCase /> },
+          { path: 'solution-intent',    element: <SolutionIntent /> },
+          { path: 'solution-vision',    element: <SolutionVision /> },
+          { path: 'solution-roadmap',   element: <SolutionRoadmap /> },
+          { path: 'approval-hub',       element: <ExecutiveApprovalHub /> },
         ],
       },
       { path: 'turnaround-capex',     element: <TurnaroundCapex /> },

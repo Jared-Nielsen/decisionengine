@@ -9,6 +9,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { ReferenceDropdown } from './reference/ReferenceDropdown';
+import { ProjectDropdown } from './project/ProjectDropdown';
 import { useCopilot } from './copilot/CopilotContext';
 import { useRefinery, MPC_REFINERIES, REGION_ORDER } from './refinery/RefineryContext';
 import { useQuarter } from './quarter/QuarterContext';
@@ -215,6 +216,9 @@ export function CommandBar({ onOpenLenses, lensesActive }: CommandBarProps) {
       <div className="ml-auto flex items-center gap-1.5">
         {/* Reference dropdown — formula + data-source dictionary */}
         <ReferenceDropdown />
+
+        {/* Project dropdown — executive surface (LBC · Intent · Vision · Roadmap · Hub) */}
+        <ProjectDropdown />
 
         {/* Lenses Hub quick access */}
         <button

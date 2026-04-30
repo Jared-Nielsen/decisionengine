@@ -18,6 +18,11 @@ import { feedstockIntelligenceFormulas } from './feedstock-intelligence';
 import { turnaroundCapexFormulas } from './turnaround-capex';
 import { satelliteViewFormulas } from './satellite-view';
 import { analyticsFormulas } from './analytics';
+import { leanBusinessCaseFormulas } from './project/lean-business-case';
+import { solutionIntentFormulas } from './project/solution-intent';
+import { solutionVisionFormulas } from './project/solution-vision';
+import { solutionRoadmapFormulas } from './project/solution-roadmap';
+import { executiveApprovalHubFormulas } from './project/executive-approval-hub';
 
 export const VIZ_FORMULAS: VizFormulaSet[] = [
   ...refineryLpFormulas,
@@ -36,6 +41,11 @@ export const VIZ_FORMULAS: VizFormulaSet[] = [
   ...turnaroundCapexFormulas,
   ...satelliteViewFormulas,
   ...analyticsFormulas,
+  ...leanBusinessCaseFormulas,
+  ...solutionIntentFormulas,
+  ...solutionVisionFormulas,
+  ...solutionRoadmapFormulas,
+  ...executiveApprovalHubFormulas,
 ];
 
 export function findVizFormulas(vizId: string): VizFormulaSet | undefined {

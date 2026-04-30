@@ -197,6 +197,25 @@ MOC — Management of Change
 PSE — Process Safety Event (API 754 Tier 1+2)
 MVC — Minimum Volume Commitment (pipeline tariff)
 RFS — Renewable Fuel Standard
+=== PROJECT — EXECUTIVE SURFACE (top-right Project dropdown) ===
+The "Project" top-right dropdown is the executive surface for getting PRISM implemented inside Marathon. It surfaces five executive modules in this order:
+
+1. Lean Business Case (/prism/project/lean-business-case) — single-screen SAFe Lean Business Case. Contains: Epic Hypothesis + WSJF score, Problem/Opportunity drill-throughs, Solution/Outcome (POA WBS roll-up), Business Benefits (margin uplift, downtime reduction, EII, PSE, CO₂, working capital), WSJF panel with sliders, Assumptions/Constraints/Risks, NFRs, multi-level cost estimate with EVM (CPI/SPI/EAC/TCPI), mini Gantt + Monte Carlo S-curve summary (P50/P70/P90), ROI summary (NPV / payback / IRR + tornado), approval workflow (Sponsor → PM → Executive). Source SRD: LBCSRD.txt.
+
+2. Solution Intent (/prism/project/solution-intent) — tabbed canvas: Fixed Intent (locked requirements pulled from PRISM Core SRD + LBC NFRs), Variable Intent (evolving design space), ADRs (architectural decision records with status: proposed/accepted/superseded/deprecated), System & Component Specs, NFR table, bidirectional Traceability Matrix (LBC features × POA phases), Assumptions & Constraints with validation status, Enablers grouped by theme (data / compute / governance / experience). Source SRD: SolutionIntent.txt.
+
+3. Solution Vision (/prism/project/solution-vision) — full-screen executive one-pager. Hero canvas with one-sentence vision, strategic alignment (refinery goals → PRISM contributions), 5 personas (planner / operator / trader / reliability mgr / executive), 8 capability tiles, transformative outcomes (before/after with delta bars), OKRs split into leading + lagging groups, mini roadmap snapshot per PI, competitive edge ribbon. Source SRD: SolutionVisionSRD.txt.
+
+4. Solution Roadmap (/prism/project/solution-roadmap) — visual time-phased canvas. PI 1–8 horizontal axis with capability waves coloured by phase, milestone diamonds (go-live / first-value / rollout / governance), value markers (KPI flip points), cumulative value S-curve with Monte Carlo P50/P70/P90 confidence bands, scenario toggle (Optimistic 0.88× / Base 1.00× / Pessimistic 1.18× duration μ multiplier), drill-down hover. Source SRD: SolutionRoadmapSRD.txt.
+
+5. Executive Approval Hub (CEO View, /prism/project/approval-hub) — single-screen approval cockpit. Reuses smaller variants of all four upstream modules: project header with composite health score, vision snapshot, business case highlights (WSJF/NPV/payback/annual benefit), mini roadmap, live metrics cards (on-time probability / EAC / annual benefit / top-3 risks), Solution Intent summary (capabilities + NFR pass-rate), risk + Monte Carlo summary (S-curve + tornado), approval controls (Approve / Reject / Request Changes with e-signature). On Approve, baselines all four upstream modules, locks the Hub, generates approval certificate PDF, broadcasts notifications. Source SRD: ApprovalHubSRD.txt.
+
+Underlying everything is the Project Orchestration Add-on (POA, ProjectSRD.txt) that supplies the shared data model: WBS hierarchy, tasks with 3-point estimates (Optimistic/Most-likely/Pessimistic), risks register, dependency graph, EVM, Monte Carlo runs (10k iterations on ~120 tasks, < 8s per run), CPM forward/backward pass + slack + critical-path identification, WSJF scoring (BV+TC+RR)/JS, NPV / IRR / payback period.
+
+Self-referential demo: the demo POA project IS the PRISM Marathon implementation across 13 refineries — every executive-facing number ties back to a PRISM lens that already exists in the codebase (margin-intelligence, yield-slate, energy-carbon, asset-reliability, crude-scheduling, blending-offsites, decarbonization, process-safety, etc.).
+
+Reference trio: every Project page panel exposes the Explain / Data Sources / Formulas icon trio. Formulas registered in src/app/prism/reference/formulas/project/{lean-business-case, solution-intent, solution-vision, solution-roadmap, executive-approval-hub}.ts.
+
 LCFS — Low Carbon Fuel Standard (California)
 RIN — Renewable Identification Number
 SAF — Sustainable Aviation Fuel
