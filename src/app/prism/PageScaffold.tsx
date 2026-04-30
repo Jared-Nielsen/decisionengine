@@ -51,8 +51,8 @@ export function PageScaffold({
           {/* Right cluster — quarter selector + pop-out, sized up to half the
               page width on lens pages so the selector breathes. */}
           <div className="flex w-full max-w-[50%] flex-shrink-0 items-center justify-end gap-2">
-            {headerActions}
             {showQuarterSelector && <QuarterSelector />}
+            {headerActions}
             <button
               type="button"
               onClick={popOut}

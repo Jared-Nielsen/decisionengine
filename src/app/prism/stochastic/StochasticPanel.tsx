@@ -6,7 +6,7 @@
 // trio (Explain / Data Sources / Formulas) when a vizId is provided.
 // =============================================================================
 import type { ReactNode } from 'react';
-import { FormulaIcon } from '../reference';
+import { DataSourceIcon, ExplainButton, FormulaIcon } from '../reference';
 
 interface StochasticPanelProps {
   title: string;
@@ -45,7 +45,13 @@ export function StochasticPanel({
         </div>
         <div className="flex items-center gap-2">
           {right && <div className="text-[11px] text-slate-400">{right}</div>}
-          {vizId && <FormulaIcon vizId={vizId} />}
+          {vizId && (
+            <>
+              <ExplainButton vizId={vizId} />
+              <DataSourceIcon vizId={vizId} />
+              <FormulaIcon vizId={vizId} />
+            </>
+          )}
         </div>
       </header>
       {children}
