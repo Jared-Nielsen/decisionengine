@@ -14,6 +14,7 @@ import { rlSetpointFormulas } from './rl-setpoint';
 import { multiSiteDecompFormulas } from './multi-site-decomp';
 import { intelligenceVizFormulas } from './intelligence-viz';
 import { marginIntelligenceFormulas } from './margin-intelligence';
+import { turnaroundCapexFormulas } from './turnaround-capex';
 
 export const VIZ_FORMULAS: VizFormulaSet[] = [
   ...refineryLpFormulas,
@@ -28,6 +29,7 @@ export const VIZ_FORMULAS: VizFormulaSet[] = [
   ...multiSiteDecompFormulas,
   ...intelligenceVizFormulas,
   ...marginIntelligenceFormulas,
+  ...turnaroundCapexFormulas,
 ];
 
 export function findVizFormulas(vizId: string): VizFormulaSet | undefined {

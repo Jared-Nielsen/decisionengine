@@ -46,7 +46,7 @@ import { PageScaffold } from '../PageScaffold';
 import { useQuarter } from '../quarter/QuarterContext';
 import { useReference } from '../reference/ReferenceContext';
 import { findDataSource } from '../reference/data-sources';
-import { FormulaIcon } from '../reference/FormulaIcon';
+import { DataSourceIcon, ExplainButton, FormulaIcon } from '../reference';
 import { VoiceTourButton, type VoiceTourStep } from '../voice-tour';
 import {
   HORIZON_MONTHS,
@@ -337,11 +337,15 @@ function SectionHeader({
         <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
           <Icon className="h-3.5 w-3.5 text-amber-400" />
           <span>{title}</span>
-          <FormulaIcon vizId={vizId} />
         </div>
         {subtitle && <div className="text-[11px] text-slate-500">{subtitle}</div>}
       </div>
-      {right && <div className="flex items-center gap-2">{right}</div>}
+      <div className="flex items-center gap-2">
+        {right && <div className="flex items-center gap-2">{right}</div>}
+        <ExplainButton vizId={vizId} />
+        <DataSourceIcon vizId={vizId} />
+        <FormulaIcon vizId={vizId} />
+      </div>
     </div>
   );
 }
