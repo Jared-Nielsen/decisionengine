@@ -15,6 +15,7 @@ import {
 import { PageScaffold } from '../../PageScaffold';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import {
   buildKpis,
   buildNetwork,
@@ -40,6 +41,57 @@ import {
   type PsaState,
 } from './HydrogenNetwork.data';
 
+// =============================================================================
+// Voice tour steps
+// =============================================================================
+const HYDROGEN_NETWORK_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="hydrogen-network-kpi-strip"]',
+    title: 'Hydrogen network KPIs',
+    narration:
+      "Six headline tiles summarise how the hydrogen network is performing right now: network recovery, average product purity, vent flow, merchant import, total daily hydrogen spend, and the marginal hydrogen dual price. Sparklines compare each metric to the prior shift and the status pip flips amber or red when the value drifts out of its operating band.",
+  },
+  {
+    selector: '[data-voice-tour="hydrogen-network-network-graph"]',
+    title: 'Hydrogen network graph',
+    narration:
+      'A directed flow graph of the producers, the PSA purifier, the consumers, and any sinks. Pipe colour ramps from amber to cyan with rising H2 purity and pipe width scales with flow in MMscfd, so the dominant arteries jump out. Any flow into the sink column is hydrogen the optimiser is venting and is almost always a flag for the operator.',
+  },
+  {
+    selector: '[data-voice-tour="hydrogen-network-pinch-diagram"]',
+    title: 'Hydrogen pinch diagram',
+    narration:
+      'The Alves and Towler composite-curve construction. The amber stair-step is cumulative supply by purity; the violet stair-step is cumulative demand. The dashed cyan line marks the pinch point — the bottleneck purity. Above the pinch you must import merchant hydrogen, below the pinch you have producer surplus.',
+  },
+  {
+    selector: '[data-voice-tour="hydrogen-network-feasible-region"]',
+    title: 'Feasible region polytope',
+    narration:
+      "The hydrocracker makeup operating envelope plotted as purity by pressure. The amber polygon is the feasible region carved out by consumer minimum specs and PSA capacity. The grey dot is the current operating point and the cyan dot is the MINLP optimum, with a dashed arrow showing the recommended move.",
+  },
+  {
+    selector: '[data-voice-tour="hydrogen-network-allocation-table"]',
+    title: 'Allocation matrix',
+    narration:
+      "The MINLP solution rendered as a source-by-consumer matrix. Cell tint deepens with assigned flow and the green bar under each cell shows remaining link slack. The right-hand column reports source utilisation against supply and the bottom row confirms each consumer's demand has been met.",
+  },
+  {
+    selector: '[data-voice-tour="hydrogen-network-psa-cycle-gantt"]',
+    title: 'PSA cycle gantt',
+    narration:
+      'A four-bed Skarstrom-style PSA cycle phased so that one bed is always adsorbing while the others regenerate. Each row tracks one bed across the eight-minute cycle through adsorb, pressurise, equalise, blowdown, purge, and repressure steps. Beds are offset by two minutes so product hydrogen flow stays continuous downstream.',
+  },
+  {
+    selector: '[data-voice-tour="hydrogen-network-cost-decomposition"]',
+    title: 'Cost decomposition',
+    narration:
+      "Daily hydrogen spend broken into SMR variable cost, reformer H2 credit, PSA energy and tail-gas value, merchant import, vent penalty, and compression power. Each line shows baseline versus MINLP-optimised dollars per day with a green delta of the savings. The total at the bottom is the bottom-line hydrogen network savings number.",
+  },
+];
+
+// =============================================================================
+// Page
+// =============================================================================
 export function HydrogenNetwork() {
   const kpis = useMemo(() => buildKpis(), []);
   const network = useMemo(() => buildNetwork(), []);
@@ -53,38 +105,47 @@ export function HydrogenNetwork() {
     <PageScaffold
       title="Hydrogen Network Optimization"
       subtitle="Pinch-style hydrogen allocation with purity / pressure constraints (MINLP)."
+      headerActions={<VoiceTourButton steps={HYDROGEN_NETWORK_TOUR_STEPS} />}
     >
       <div className="space-y-4">
         <StochasticRoiBanner />
 
-        <Panel
-          vizId="hydrogen-network:kpi-strip"
-          title="Hydrogen network KPIs"
-          subtitle="Recovery, purity, vent, cost — sparklines vs last shift"
-          icon={<Activity className="h-4 w-4" />}
-        >
-          <KpiStrip items={kpis} />
-        </Panel>
-
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <NetworkPanel data={network} />
-          </div>
-          <PinchPanel data={pinch} />
+        <div data-voice-tour="hydrogen-network-kpi-strip">
+          <Panel
+            vizId="hydrogen-network:kpi-strip"
+            title="Hydrogen network KPIs"
+            subtitle="Recovery, purity, vent, cost — sparklines vs last shift"
+            icon={<Activity className="h-4 w-4" />}
+          >
+            <KpiStrip items={kpis} />
+          </Panel>
         </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <FeasiblePanel data={feasible} />
-          <div className="xl:col-span-2">
+          <div data-voice-tour="hydrogen-network-network-graph" className="xl:col-span-2">
+            <NetworkPanel data={network} />
+          </div>
+          <div data-voice-tour="hydrogen-network-pinch-diagram">
+            <PinchPanel data={pinch} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div data-voice-tour="hydrogen-network-feasible-region">
+            <FeasiblePanel data={feasible} />
+          </div>
+          <div data-voice-tour="hydrogen-network-allocation-table" className="xl:col-span-2">
             <AllocationPanel data={allocation} />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="hydrogen-network-psa-cycle-gantt" className="xl:col-span-2">
             <PsaCyclePanel segments={psa} />
           </div>
-          <CostPanel rows={cost} />
+          <div data-voice-tour="hydrogen-network-cost-decomposition">
+            <CostPanel rows={cost} />
+          </div>
         </div>
       </div>
     </PageScaffold>

@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Beaker, Droplets, BarChart3, Compass } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PageScaffold } from '../../PageScaffold';
 import { useQuarter } from '../../quarter/QuarterContext';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
+import { DataSourceIcon, ExplainButton, FormulaIcon } from '../../reference';
 import {
   buildAssays,
   buildKpis,
@@ -23,6 +25,55 @@ import {
 } from './FeedstockIntelligence.data';
 
 // ============================================================================
+// VOICE TOUR STEPS
+// ============================================================================
+
+const FEEDSTOCK_INTELLIGENCE_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="feedstock-intelligence-kpi-strip"]',
+    title: 'Feedstock KPI strip',
+    narration:
+      "Six headline tiles summarise the state of the crude basket: weighted basket cost, sour share, basket API, realized uplift versus the deck, contract length, and the largest origin shift. Each tile carries a sparkline of the recent path and a tone pip that shifts amber or red when the value drifts outside its planning band. Read this strip first to set context for the rest of the lens.",
+  },
+  {
+    selector: '[data-voice-tour="feedstock-intelligence-assay-radar"]',
+    title: 'Crude assay radar',
+    narration:
+      'The radar overlays each selected crude as an eight-pointed polygon spanning API, sulfur, TAN, vanadium, nickel, distillate cut, RVP, and viscosity. Each axis is range-normalised so the polygons are directly comparable. A wider polygon is a richer barrel; sharp lobes near sulfur or metals call out problem barrels. Click the chips on the right to add or drop a crude from the comparison.',
+  },
+  {
+    selector: '[data-voice-tour="feedstock-intelligence-basket-scatter"]',
+    title: 'Crude basket scatter',
+    narration:
+      "Each bubble is one crude in the available basket, plotted by delivered cost on the x-axis and realized margin uplift on the y-axis. Bubble area scales with available volume; colour codes the origin region. Above the dashed zero line, the barrel makes money against the deck; below, it destroys value. The upper-left envelope of the bubbles is the procurement Pareto frontier — that's the buy list.",
+  },
+  {
+    selector: '[data-voice-tour="feedstock-intelligence-distillation-curves"]',
+    title: 'Distillation TBP curves',
+    narration:
+      "Each curve is a true-boiling-point distribution for one crude — cumulative volume distilled as you walk up in temperature. Steep sections are fat cuts. The dashed verticals mark naphtha, kero/jet, diesel, and AGO cut points so you can read off direct cut yields. A curve that climbs fast through naphtha-diesel is a light easy crude; one that loiters until the AGO line is bottoms-heavy.",
+  },
+  {
+    selector: '[data-voice-tour="feedstock-intelligence-source-heatmap"]',
+    title: 'Source heatmap',
+    narration:
+      "Rows are origin basins and columns are months, with cell brightness scaling with inbound volume. The colour scale is diverging around the basket mean, so warm cells lead and cool cells lag. A wide warm row means a basin is dominating the slate; a sudden cold cell flags an interrupted lane. Read down a column for the regional split, across a row for the basin's trajectory.",
+  },
+  {
+    selector: '[data-voice-tour="feedstock-intelligence-spread-monitor"]',
+    title: 'Spread monitor',
+    narration:
+      "Each tile is one crude differential — the price gap between two grades. Feedstock economics live in the spread, not the absolute, so this is the procurement desk's primary watch. The tile shows a sparkline, the current value, the sixty-day mean, and the deviation. Tiles turn green when the spread breaks above its trailing band — favourable for the refiner — and red when it collapses.",
+  },
+  {
+    selector: '[data-voice-tour="feedstock-intelligence-optionality-tree"]',
+    title: 'Optionality tree',
+    narration:
+      "The tree walks every barrel from origin crude through carrier, terminal, and refinery. Line weight scales with barrels per day; line colour is amber for uplift-positive lanes and grey for marginal ones. The mid-line label is the realized dollar-per-barrel uplift on that hop. A few thick amber spines mean concentrated value that is fragile; many thinner spines mean a diversified, robust book.",
+  },
+];
+
+// ============================================================================
 // TOP-LEVEL COMPONENT
 // ============================================================================
 
@@ -38,6 +89,7 @@ export function FeedstockIntelligence() {
     <PageScaffold
       title="Feedstock Intelligence"
       subtitle="Crude / feed evaluation, assay-driven economics, and supply optionality."
+      headerActions={<VoiceTourButton steps={FEEDSTOCK_INTELLIGENCE_TOUR_STEPS} />}
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -48,17 +100,39 @@ export function FeedstockIntelligence() {
           transition={{ duration: 0.28, ease: 'easeOut' }}
           className="space-y-4"
         >
-          <KpiStrip kpis={kpis} />
+          <section
+            data-voice-tour="feedstock-intelligence-kpi-strip"
+            className="panel p-4"
+          >
+            <SectionHeader
+              title="Feedstock KPIs"
+              subtitle="Headline crude-basket metrics — cost, composition, uplift."
+              vizId="feedstock-intelligence:kpi-strip"
+            />
+            <KpiStrip kpis={kpis} />
+          </section>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <AssayRadar assays={assays} />
-            <BasketScatter assays={assays} />
+            <div data-voice-tour="feedstock-intelligence-assay-radar">
+              <AssayRadar assays={assays} />
+            </div>
+            <div data-voice-tour="feedstock-intelligence-basket-scatter">
+              <BasketScatter assays={assays} />
+            </div>
           </div>
-          <DistillationCurves assays={assays} />
+          <div data-voice-tour="feedstock-intelligence-distillation-curves">
+            <DistillationCurves assays={assays} />
+          </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <SourceHeatmap cells={heatmap} />
-            <SpreadMonitor spreads={spreads} />
+            <div data-voice-tour="feedstock-intelligence-source-heatmap">
+              <SourceHeatmap cells={heatmap} />
+            </div>
+            <div data-voice-tour="feedstock-intelligence-spread-monitor">
+              <SpreadMonitor spreads={spreads} />
+            </div>
           </div>
-          <OptionalityTree graph={optionality} />
+          <div data-voice-tour="feedstock-intelligence-optionality-tree">
+            <OptionalityTree graph={optionality} />
+          </div>
         </motion.div>
       </AnimatePresence>
     </PageScaffold>
@@ -172,6 +246,7 @@ function AssayRadar({ assays }: { assays: CrudeAssay[] }) {
         title="Crude assay radar"
         subtitle="Side-by-side quality fingerprint across 8 dimensions."
         accent
+        vizId="feedstock-intelligence:assay-radar"
       />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_180px]">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="select-none">
@@ -303,6 +378,7 @@ function BasketScatter({ assays }: { assays: CrudeAssay[] }) {
       <SectionHeader
         title="Crude basket: cost vs uplift"
         subtitle="Bubble area = available volume · color = origin region."
+        vizId="feedstock-intelligence:basket-scatter"
       />
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
         <rect x={padL} y={padT} width={innerW} height={innerH} fill="rgba(7,11,20,0.4)" />
@@ -415,6 +491,7 @@ function DistillationCurves({ assays }: { assays: CrudeAssay[] }) {
       <SectionHeader
         title="Distillation TBP curves"
         subtitle="Cumulative boiling-point distribution · click chips to toggle crudes."
+        vizId="feedstock-intelligence:distillation-curves"
       />
       <div className="mb-2 flex flex-wrap gap-2">
         {top6.map((a) => {
@@ -521,6 +598,7 @@ function SourceHeatmap({ cells }: { cells: { rowIdx: number; colIdx: number; bpd
         title="Source heatmap"
         subtitle="Monthly inbound volume (kbpd) by origin basin."
         accent
+        vizId="feedstock-intelligence:source-heatmap"
       />
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="text-[10px]">
@@ -614,6 +692,7 @@ function SpreadMonitor({ spreads }: { spreads: SpreadSeries[] }) {
       <SectionHeader
         title="Spread monitor"
         subtitle="Key crude differentials · 60-day mean tile shows current vs average."
+        vizId="feedstock-intelligence:spread-monitor"
       />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {spreads.map((s) => (
@@ -704,6 +783,7 @@ function OptionalityTree({ graph }: { graph: OptionalityGraph }) {
         title="Optionality tree"
         subtitle="Crude → carrier → terminal → refinery · line weight = bpd · labels show realized $/bbl uplift."
         accent
+        vizId="feedstock-intelligence:optionality-tree"
       />
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
@@ -803,13 +883,17 @@ function SectionHeader({
   title,
   subtitle,
   accent,
+  vizId,
+  right,
 }: {
   title: string;
   subtitle?: string;
   accent?: boolean;
+  vizId: string;
+  right?: ReactNode;
 }) {
   return (
-    <div className="mb-3 flex items-baseline justify-between gap-2">
+    <div className="mb-3 flex items-start justify-between gap-2">
       <div>
         <div className="flex items-center gap-2">
           <span
@@ -818,6 +902,12 @@ function SectionHeader({
           <h2 className="text-sm font-semibold tracking-wide text-white">{title}</h2>
         </div>
         {subtitle && <div className="mt-0.5 text-[11px] text-slate-500">{subtitle}</div>}
+      </div>
+      <div className="flex items-center gap-2">
+        {right && <div className="text-[11px] text-slate-400">{right}</div>}
+        <ExplainButton vizId={vizId} />
+        <DataSourceIcon vizId={vizId} />
+        <FormulaIcon vizId={vizId} />
       </div>
     </div>
   );

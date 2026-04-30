@@ -27,6 +27,8 @@ export const refineryLpFormulas: VizFormulaSet[] = [
     label: 'LP solve summary',
     appSlug: 'refinery-lp',
     appLabel: 'Refinery LP',
+    explanation:
+      "This banner is the headline scoreboard for the LP solve. The big amber number on the left is the optimum daily contribution in dollars per day, and the badge on the top-right tells you whether the solver hit optimal, near-optimal, or ran out of time. The optimality gap shows how close to provably optimal the solution is — under one percent is what we promise. Solve time confirms we came in under the sixty-second SLA. The two count tiles tell you the size of the problem and how many constraints are pinned tight at the optimum, which is your first hint at where the value is locked up.",
     formulas: [
       {
         id: 'objective',
@@ -85,6 +87,8 @@ export const refineryLpFormulas: VizFormulaSet[] = [
     label: 'Objective contour (2D slice)',
     appSlug: 'refinery-lp',
     appLabel: 'Refinery LP',
+    explanation:
+      "This is a heatmap of the daily margin landscape across two key levers — typically CDU charge rate on the horizontal and a kerosene cut-point on the vertical. Cool blue cells are low-margin combinations, amber is mid, and warm rose is the rich corner of the operating envelope. The amber diamond marks where the LP wants to be — the global optimum on this slice. The cyan crosshair is where we actually are right now, and the small grey dots are neighbouring vertices the simplex could pivot to. Dashed isolines connect equal-margin points so you can see how flat or steep the surface is around the optimum.",
     formulas: [
       {
         id: 'sliced-objective',
@@ -135,6 +139,8 @@ export const refineryLpFormulas: VizFormulaSet[] = [
     label: 'Active decision variables',
     appSlug: 'refinery-lp',
     appLabel: 'Refinery LP',
+    explanation:
+      "This table lists the levers the LP is actually pulling — crude lifts, unit charges, cut-points, blend recipes, and utilities. Each row shows the optimum value alongside its lower and upper bounds, with a saturation bar that tells you how close to a bound the optimiser parked it. Amber bars are pinned at a bound (the binding case operators most want to know about) and cyan bars are operating in the interior. Reduced cost shows what the objective would lose if you forced the variable off its bound by one unit; near-zero values are slack, amber values cost margin to move, and rose values would actually help. The B and N pills tell you whether each variable is in the simplex basis, which matters for sensitivity work downstream.",
     formulas: [
       {
         id: 'saturation',
@@ -184,6 +190,8 @@ export const refineryLpFormulas: VizFormulaSet[] = [
     label: 'Constraint pressure heatmap',
     appSlug: 'refinery-lp',
     appLabel: 'Refinery LP',
+    explanation:
+      "Every refinery LP runs into limits — unit capacity, product specs, mass balances, permits — and this list ranks them by how tight they are right now. Rows are sorted with binding constraints first, then by smallest slack. The colour pip on the left shifts from rose for binding through amber and emerald to cyan as the headroom grows. The mini-bar in the middle visualises current value against limit, and the slack column gives you the percentage cushion. The binding rows at the top of the list are the most valuable to relax — they are where margin is being left on the table.",
     formulas: [
       {
         id: 'slack-pct',
@@ -227,6 +235,8 @@ export const refineryLpFormulas: VizFormulaSet[] = [
     label: 'Pareto frontier — margin vs throughput',
     appSlug: 'refinery-lp',
     appLabel: 'Refinery LP',
+    explanation:
+      "This chart shows the trade-off between barrels processed and dollars of margin per barrel. The amber curve is the Pareto frontier — the best margin you can earn at every throughput level the LP can feasibly achieve. The cyan ring marks where we are right now, and the green diamond marks a what-if move the optimiser is suggesting. The dashed green line connects the two so you can see the proposed displacement at a glance. If the green diamond sits up and to the right of the cyan ring you are gaining on both dimensions; if the trade is a slide along the frontier, the chart makes the give-and-take explicit.",
     formulas: [
       {
         id: 'epsilon-constraint',
@@ -264,6 +274,8 @@ export const refineryLpFormulas: VizFormulaSet[] = [
     label: 'Recursive quality convergence',
     appSlug: 'refinery-lp',
     appLabel: 'Refinery LP',
+    explanation:
+      "Pooling and blending qualities — octane, RVP, sulfur — are nonlinear in flow, so the LP iterates on them and re-solves until the qualities stop changing. This chart traces those residuals iteration by iteration. The amber line is octane, cyan is RVP, and emerald is sulfur. The dashed green horizontal is the convergence tolerance of one in a thousand; once all three lines drop below it the run is declared converged and a vertical green guideline marks the iteration where it happened. A clean geometric decay tells you the recursion is healthy; a flat or oscillating series flags a pooling problem worth investigating.",
     formulas: [
       {
         id: 'recursive-residual',
@@ -301,6 +313,8 @@ export const refineryLpFormulas: VizFormulaSet[] = [
     label: 'Dual prices — top 10 by |value|',
     appSlug: 'refinery-lp',
     appLabel: 'Refinery LP',
+    explanation:
+      "Dual prices tell you what one extra unit of relaxation on a constraint would be worth in dollars per day. This bar chart picks the ten most valuable constraints and ranks them by absolute value, with positive bars pointing right (pay-to-relax — revenue you would gain by loosening) and negative bars pointing left (revenue from tightening). The colour of each bar tells you the constraint family — amber for capacity, rose for product quality, cyan for mass balance, and violet for permits. Read it as a shopping list: the top bars are where dollars per day are sitting on the table, waiting for a debottleneck or a spec waiver.",
     formulas: [
       {
         id: 'dual-extraction',

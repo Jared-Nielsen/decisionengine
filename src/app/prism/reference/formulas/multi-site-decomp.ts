@@ -25,6 +25,8 @@ export const multiSiteDecompFormulas: VizFormulaSet[] = [
     label: 'Decomposition KPI strip',
     appSlug: 'multi-site-decomp',
     appLabel: 'Multi-Site Decomp',
+    explanation:
+      "These six tiles summarise where the coordinator stands right now across the seven-refinery footprint. The headline is footprint margin in dollars per day — the sum of every site's contribution under the current allocation. Next to it the duality gap shows how close the master upper bound and Lagrangian lower bound have converged; once it falls under one percent the solve is considered closed. The iteration counter and step-size tile let you see how aggressively multipliers are still moving. Each card carries a small sparkline so you can read the trajectory at a glance, with a status pip that turns green when the metric is healthy and amber or red when it is not.",
     formulas: [
       {
         id: 'duality-gap',
@@ -57,6 +59,8 @@ export const multiSiteDecompFormulas: VizFormulaSet[] = [
     label: 'Site footprint map',
     appSlug: 'multi-site-decomp',
     appLabel: 'Multi-Site Decomp',
+    explanation:
+      "This is the geographic view of the seven-refinery network. Each site is plotted on a CONUS map at its real latitude and longitude, with two concentric rings: the outer purple ring is constrained capacity and the inner amber ring is the current flow being assigned by the master. The curved arcs between sites are the inter-site exchanges of crude, hydrogen, products, and jet, with thicker arcs carrying more barrels per day. Colour on the arcs encodes which resource is moving so you can scan the picture and see, for example, where crude is being swapped versus where finished product is being shuttled. It is the spatial counterpart to the schematic — same coupling, drawn on the map.",
     formulas: [
       {
         id: 'equirectangular-projection',
@@ -89,6 +93,8 @@ export const multiSiteDecompFormulas: VizFormulaSet[] = [
     label: 'Master ↔ subproblem schematic',
     appSlug: 'multi-site-decomp',
     appLabel: 'Multi-Site Decomp',
+    explanation:
+      "This hub-and-spoke diagram is the architecture of the decomposition. The amber master sits in the centre and each spoke is one of the seven site subproblems. Two arrows run along every spoke: an amber arrow carrying transfer prices down from the master and a cyan arrow carrying dual responses — proposed exchange volumes — back up. The numbers on each arrow are the live values being passed in the current iteration. A small green pip on a site node means that site's subproblem has converged at the present multipliers; an amber outline means it is still updating. Together this shows the conversation that produces a globally consistent allocation without a single monolithic solve.",
     formulas: [
       {
         id: 'lagrangian',
@@ -131,6 +137,8 @@ export const multiSiteDecompFormulas: VizFormulaSet[] = [
     label: 'Coordination iterates — bound chart',
     appSlug: 'multi-site-decomp',
     appLabel: 'Multi-Site Decomp',
+    explanation:
+      "This chart traces the convergence of the decomposition iteration by iteration. The amber line is the master's relaxed upper bound — it can only come down as the multipliers tighten. The cyan line is the best feasible primal solution recovered so far — it can only go up. The shaded amber strip between them is the duality gap; you watch it pinch closed across iterations until the stop tolerance is hit. The end-cap labels show the final dollar values both lines settled at, and the badge in the corner reports the closed gap. If the lines fail to pinch, the run was terminated by the iteration cap rather than by convergence.",
     formulas: [
       {
         id: 'subgradient-update',
@@ -174,6 +182,8 @@ export const multiSiteDecompFormulas: VizFormulaSet[] = [
     label: 'Per-site solution table',
     appSlug: 'multi-site-decomp',
     appLabel: 'Multi-Site Decomp',
+    explanation:
+      "This table is the per-site readout from the converged decomposition. Each row is one of the seven refineries, with its slate dollars per barrel, its throughput in thousand barrels per day, the volume it is sending out and receiving in across the inter-site links, the dual price it is seeing on the shared resources, and the iteration at which its subproblem stabilised. Inline mini-bars give you a quick visual scale on throughput and dual price so the largest movers stand out. Reading sent versus received tells you which sites are net suppliers and which are net consumers under the global solution. Sites that converged earlier are typically the easier subproblems with tight local feasibility.",
     formulas: [
       {
         id: 'site-throughput',
@@ -204,6 +214,8 @@ export const multiSiteDecompFormulas: VizFormulaSet[] = [
     label: 'Lagrangian-multiplier evolution',
     appSlug: 'multi-site-decomp',
     appLabel: 'Multi-Site Decomp',
+    explanation:
+      "Each line on this chart is one Lagrangian multiplier — the implicit transfer price the master is proposing for a shared resource — plotted against iteration. There is a series for crude, hydrogen, products, and jet, in the same colour palette used everywhere else in the page. Early on the lines swing as the master searches for prices that clear the cross-site coupling; as iterations progress they settle into stable values, which is the economic signal that the per-site solutions are mutually consistent. The legend shows the final dollar value each multiplier converged to. Stable lines are good news — moving lines mean the network is still rebalancing.",
     formulas: [
       {
         id: 'multiplier-trajectory',
@@ -234,6 +246,8 @@ export const multiSiteDecompFormulas: VizFormulaSet[] = [
     label: 'Allocation flow Sankey',
     appSlug: 'multi-site-decomp',
     appLabel: 'Multi-Site Decomp',
+    explanation:
+      "The Sankey shows how barrels flow from source refineries through shared pools to receiving refineries under the coordinated solution. The left column is the sites that are net suppliers, the middle column is the shared resource pools — crude, hydrogen, products, jet — and the right column is the sites that are net consumers. Strip width is barrels per day, and strip colour is the resource being moved, so a fat amber band is a big crude swap and a thin cyan band is a small product trade. The header tiles report the total volume reallocated and the cross-site margin uplift in dollars per barrel against the siloed solve. This is the pay-off picture: the dollars that only show up because the sites coordinated.",
     formulas: [
       {
         id: 'three-column-flow',

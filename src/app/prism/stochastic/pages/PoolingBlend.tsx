@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -37,35 +38,84 @@ import {
   type SpecKey,
 } from './PoolingBlend.data';
 
+// =============================================================================
+// Voice tour steps
+// =============================================================================
+const POOLING_BLEND_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="pooling-blend-kpi-strip"]',
+    title: 'Pooling KPI strip',
+    narration:
+      "Eight tiles summarise the converged pooling solve. The headline metrics are blending profit, total throughput, and quality give-away — barrels of premium quality wasted on products that did not need them. Each tile carries a sparkline tracking the value across recursion passes, and tone shifts to amber or red as a metric drifts off target. Use this strip as the executive view before drilling into the network and recipes below.",
+  },
+  {
+    selector: '[data-voice-tour="pooling-blend-flow-network"]',
+    title: 'Source · Pool · Product network',
+    narration:
+      "A Sankey of the whole blending system: six sources on the left, three quality pools in the middle, and four finished products on the right. Box height is proportional to barrels per day and edge thickness scales with flow on each arc. Hovering a node isolates everything that touches it, and hovering an edge shows the flow rate plus the source-quality contribution into the receiving pool. Use it to spot crowded pools and trace where any single source ends up.",
+  },
+  {
+    selector: '[data-voice-tour="pooling-blend-quality-propagation"]',
+    title: 'Quality propagation',
+    narration:
+      "One card per pool shows the source mix going in and how close the resulting blend sits to the most demanding downstream spec. The thin stacked bar at the top is the inflow composition by source. Below, four headroom bars cover octane, RVP, sulfur, and benzene, with an amber tick marking the hardest target across the products this pool feeds. Green fill means comfortable headroom, amber means tight, red means already off-spec.",
+  },
+  {
+    selector: '[data-voice-tour="pooling-blend-recipe-stack"]',
+    title: 'Recipe stack',
+    narration:
+      "Each product gets a horizontal bar that adds up to one hundred percent of its converged recipe, segmented by source component. The width of each coloured slice is the volume share contributed by that source. Daily product volume in barrels per day appears to the right of each bar so you can see scale alongside composition. Slice labels appear when a share is large enough to read; smaller contributions are still in the tooltip.",
+  },
+  {
+    selector: '[data-voice-tour="pooling-blend-recursion-convergence"]',
+    title: 'Recursion convergence',
+    narration:
+      "This chart traces the estimated octane of each pool — premium, mid, and regular — across successive LP passes. Dashed coloured lines mark the converged target each series should approach, and the green tinted band on the right edge is the tolerance window inside which the recursion stops. You should see lines wobble early then flatten into the band once pool qualities stop drifting. The summary tiles below show how far each series travelled from its first guess to its final value.",
+  },
+  {
+    selector: '[data-voice-tour="pooling-blend-bilinear-residual"]',
+    title: 'Bilinear residual',
+    narration:
+      "The diagnostic that tells you whether the recursive LP is actually converging. The amber line is the maximum bilinear constraint violation at each iteration, plotted on a log-ten scale so multi-decade decay is visible. The dashed green line is the convergence tolerance — the residual must drop below it for the solve to be accepted. A clean run cascades several decades down; a stalled run flattens above the line and is the signal to switch to a McCormick-relaxed formulation.",
+  },
+  {
+    selector: '[data-voice-tour="pooling-blend-spec-compliance"]',
+    title: 'Spec compliance scorecard',
+    narration:
+      "A grid where every row is a product and every column is a regulated quality — octane, RVP, sulfur, benzene, T50, T90. Each cell shows the achieved value and the headroom to its limit underneath. Green cells are comfortably inside spec, amber means tight, red means failing and forces the LP back into recursion. The pill counts top-right give the running pass and fail tally for a quick go or no-go check before signing off the recipe.",
+  },
+];
+
 export function PoolingBlend() {
   return (
     <PageScaffold
       title="Pooling Problem — Recursive Blending"
       subtitle="Source-pool-product pooling solved with recursion on quality."
+      headerActions={<VoiceTourButton steps={POOLING_BLEND_TOUR_STEPS} />}
     >
       <div className="mb-4">
         <StochasticRoiBanner />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-12">
+        <div data-voice-tour="pooling-blend-kpi-strip" className="lg:col-span-12">
           <KpiStrip />
         </div>
-        <div className="lg:col-span-12">
+        <div data-voice-tour="pooling-blend-flow-network" className="lg:col-span-12">
           <PoolingNetwork />
         </div>
-        <div className="lg:col-span-7">
+        <div data-voice-tour="pooling-blend-quality-propagation" className="lg:col-span-7">
           <QualityPropagation />
         </div>
-        <div className="lg:col-span-5">
+        <div data-voice-tour="pooling-blend-recipe-stack" className="lg:col-span-5">
           <RecipeStack />
         </div>
-        <div className="lg:col-span-7">
+        <div data-voice-tour="pooling-blend-recursion-convergence" className="lg:col-span-7">
           <RecursionConvergence />
         </div>
-        <div className="lg:col-span-5">
+        <div data-voice-tour="pooling-blend-bilinear-residual" className="lg:col-span-5">
           <BilinearResidual />
         </div>
-        <div className="lg:col-span-12">
+        <div data-voice-tour="pooling-blend-spec-compliance" className="lg:col-span-12">
           <ComplianceScorecard />
         </div>
       </div>

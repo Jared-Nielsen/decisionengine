@@ -25,6 +25,8 @@ export const hydrogenNetworkFormulas: VizFormulaSet[] = [
     label: 'Hydrogen KPI strip',
     appSlug: 'hydrogen-network',
     appLabel: 'Hydrogen Network',
+    explanation:
+      "These six tiles are the headline read on how the hydrogen network is performing right now. You see network recovery, average product purity, vent flow, merchant import, total daily H2 spend, and the marginal H2 dual price all at a glance. Each tile carries a sparkline against the prior shift so you can tell whether the metric is drifting better or worse. The status pip shifts amber or red when the value breaks its operating envelope. If recovery is slipping or vent is climbing, this strip is the first place it shows up.",
     formulas: [
       {
         id: 'h2-cost',
@@ -61,6 +63,8 @@ export const hydrogenNetworkFormulas: VizFormulaSet[] = [
     label: 'Hydrogen network graph',
     appSlug: 'hydrogen-network',
     appLabel: 'Hydrogen Network',
+    explanation:
+      "The graph lays the hydrogen network out left to right: producers and SMRs on the far left, the PSA purifier in the middle, hydrotreaters and other consumers on the right, and any vent or fuel-gas sinks at the far edge. Pipes are coloured by mole-percent H2 purity, from rusty amber for low-purity offgas through to bright cyan for high-purity product. Pipe width scales with flow in MMscfd, so the dominant arteries are obvious. The numbers floating on each pipe are the optimised flow and purity from the MINLP solve. If you see flow heading into the sink column it means the optimiser is venting hydrogen, which is almost always a flag for the operator.",
     formulas: [
       {
         id: 'flow-balance',
@@ -99,6 +103,8 @@ export const hydrogenNetworkFormulas: VizFormulaSet[] = [
     label: 'Hydrogen pinch diagram',
     appSlug: 'hydrogen-network',
     appLabel: 'Hydrogen Network',
+    explanation:
+      "This is the classic Alves and Towler hydrogen pinch construction. The amber stair-step is cumulative supply by purity — how much hydrogen you have available at every purity level. The violet stair-step is cumulative demand. Where the two curves touch is the pinch point, marked by the dashed cyan line. Anywhere the demand curve sits to the right of the supply curve above the pinch, you must import merchant hydrogen — that gap is your import floor. Below the pinch you have surplus producer hydrogen, which is why the panel reports a positive surplus value. The pinch tells you whether the network is purity-constrained or quantity-constrained.",
     formulas: [
       {
         id: 'composite-curves',
@@ -140,6 +146,8 @@ export const hydrogenNetworkFormulas: VizFormulaSet[] = [
     label: 'Feasible region polytope',
     appSlug: 'hydrogen-network',
     appLabel: 'Hydrogen Network',
+    explanation:
+      "Every consumer has a minimum H2 purity and minimum inlet pressure spec — fall below either one and the unit cannot run. Plot purity on the x-axis and pressure on the y-axis and those constraints carve out a feasible polygon, drawn here in amber. The grey dot is where the hydrocracker makeup is operating right now. The cyan dot with the halo is the MINLP optimum, and the dashed arrow shows the move the optimiser is recommending. Staying inside the polygon means the consumer is happy; the optimum will usually sit on a constraint edge because that is where margin is maximised. If the current point is outside the polygon, the unit is being starved.",
     formulas: [
       {
         id: 'purity-pressure-bounds',
@@ -177,6 +185,8 @@ export const hydrogenNetworkFormulas: VizFormulaSet[] = [
     label: 'Allocation table',
     appSlug: 'hydrogen-network',
     appLabel: 'Hydrogen Network',
+    explanation:
+      "The matrix is the readable form of the MINLP solution: every source on a row, every consumer on a column, and the optimal flow in MMscfd in each cell. Cell tint deepens with flow size, so the heavy arteries jump out. The tiny green bar under each flow shows how much link slack remains — capacity headroom on that source-to-consumer route. The right-hand supply column tells you how much of each source's make is being used versus available, and the bottom row confirms each consumer is getting enough hydrogen to meet its demand. Green totals at the bottom mean the consumer is satisfied; rose means it is short.",
     formulas: [
       {
         id: 'allocation-row',
@@ -210,6 +220,8 @@ export const hydrogenNetworkFormulas: VizFormulaSet[] = [
     label: 'PSA cycle gantt',
     appSlug: 'hydrogen-network',
     appLabel: 'Hydrogen Network',
+    explanation:
+      "A pressure-swing adsorber runs four beds in a phased Skarstrom cycle so that one bed is always producing high-purity hydrogen while the others are regenerating. The gantt chart shows what each bed is doing across the eight-minute cycle: adsorbing, pressurising, equalising, blowing down, purging, or repressurising. Each bed is offset by two minutes so product flow stays continuous downstream. The colour swatches in the legend correspond to each step. If you see two beds in the same step at the same time, the schedule is degraded and product flow will be choppy. The recovery percentage in the corner is what fraction of feed hydrogen is actually captured as product.",
     formulas: [
       {
         id: 'psa-recovery',
@@ -245,6 +257,8 @@ export const hydrogenNetworkFormulas: VizFormulaSet[] = [
     label: 'Cost decomposition',
     appSlug: 'hydrogen-network',
     appLabel: 'Hydrogen Network',
+    explanation:
+      "This panel compares the total daily hydrogen cost stack before and after the MINLP optimisation. Each row is one component of cost — SMR variable cost, the reformer H2 credit, PSA energy and tail-gas value, merchant import, vent penalty, and compression power. The grey bar is the baseline operation and the amber bar is the optimised plan. Negative bars are credits, where a stream is paying you back rather than costing you. The green delta on the right of each row shows how many dollars per day the optimiser is saving on that line item. The total at the bottom is the bottom-line spend before and after, and the delta there is the headline hydrogen-network savings number.",
     formulas: [
       {
         id: 'cost-stack',

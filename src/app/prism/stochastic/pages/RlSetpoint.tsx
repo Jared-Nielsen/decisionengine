@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Activity, ArrowDown, ArrowUp, Cpu, ShieldCheck, Sparkles } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -38,6 +39,54 @@ import {
 } from './RlSetpoint.data';
 
 // ---------------------------------------------------------------------------
+// Voice tour steps
+// ---------------------------------------------------------------------------
+const RL_SETPOINT_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="rl-setpoint-kpi-strip"]',
+    title: 'RL KPI strip',
+    narration:
+      "Six headline tiles summarise the closed-loop policy: episodic return in the twin, inference latency, constraint violation rate, shield-clamp share, and the lift over the operator baseline. Sparklines show the recent training trend and tones map to the standard ok and warn bands.",
+  },
+  {
+    selector: '[data-voice-tour="rl-setpoint-reward-curve"]',
+    title: 'Episode reward learning curve',
+    narration:
+      "The mean episodic return across training, with a shaded plus-or-minus one-sigma band. A healthy run climbs early, narrows the band, and plateaus well above the operator baseline. The dashed cyan marker shows where epsilon decay flips the agent from exploration into exploitation.",
+  },
+  {
+    selector: '[data-voice-tour="rl-setpoint-policy-heatmap"]',
+    title: 'Policy heatmap',
+    narration:
+      "A two-dimensional state slice — typically severity by cat-to-oil — coloured by the recommended action. Amber means open the slide valve, cyan means close it, and the ringed dot marks the sweet spot the policy associates with the highest expected reward.",
+  },
+  {
+    selector: '[data-voice-tour="rl-setpoint-rollout-trace"]',
+    title: 'Rollout trace',
+    narration:
+      "A play-by-play of one deterministic rollout in the twin: state, action, and per-step reward overlaid across two hundred steps. Smooth state, modest action moves, and reward holding near its ceiling are all signs of a well-behaved policy.",
+  },
+  {
+    selector: '[data-voice-tour="rl-setpoint-action-histogram"]',
+    title: 'Action histogram',
+    narration:
+      "For each controller, the violet bars are the action distribution during exploration and the amber bars are the deployed distribution. Deployed bars typically narrow and centre near the optimum, evidencing convergence; bars stuck at the rails would indicate a saturating control.",
+  },
+  {
+    selector: '[data-voice-tour="rl-setpoint-safety-dashboard"]',
+    title: 'Safety dashboard',
+    narration:
+      "Every hard Process Safety constraint listed as one row: amber for training violations, red for deployed, green pill for zero in the window. The check icon confirms the shielding service is active and projecting unsafe proposals onto the nearest feasible action.",
+  },
+  {
+    selector: '[data-voice-tour="rl-setpoint-backcast-overlay"]',
+    title: 'Backcast vs operator overlay',
+    narration:
+      "Every dot is a historical move replayed two ways: operator-baseline value on the x-axis, RL-policy value on the y-axis. The dashed cyan parity line is the threshold — mass above it is the headline credibility evidence that the policy beats the operator.",
+  },
+];
+
+// ---------------------------------------------------------------------------
 // Top-level page
 // ---------------------------------------------------------------------------
 export function RlSetpoint() {
@@ -46,20 +95,35 @@ export function RlSetpoint() {
       title="RL Setpoint Policy (Closed-Loop)"
       subtitle="Twin-trained policy that converts optimizer targets into APC-safe setpoint moves."
       highlight
+      headerActions={<VoiceTourButton steps={RL_SETPOINT_TOUR_STEPS} />}
     >
       <div className="flex flex-col gap-4">
         <StochasticRoiBanner />
-        <KpiStrip />
+        <div data-voice-tour="rl-setpoint-kpi-strip">
+          <KpiStrip />
+        </div>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
-          <RewardCurve />
-          <PolicyHeatmap />
+          <div data-voice-tour="rl-setpoint-reward-curve">
+            <RewardCurve />
+          </div>
+          <div data-voice-tour="rl-setpoint-policy-heatmap">
+            <PolicyHeatmap />
+          </div>
         </div>
-        <RolloutTrace />
+        <div data-voice-tour="rl-setpoint-rollout-trace">
+          <RolloutTrace />
+        </div>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.2fr_1fr]">
-          <ActionHistogram />
-          <SafetyDashboard />
+          <div data-voice-tour="rl-setpoint-action-histogram">
+            <ActionHistogram />
+          </div>
+          <div data-voice-tour="rl-setpoint-safety-dashboard">
+            <SafetyDashboard />
+          </div>
         </div>
-        <BackcastOverlay />
+        <div data-voice-tour="rl-setpoint-backcast-overlay">
+          <BackcastOverlay />
+        </div>
       </div>
     </PageScaffold>
   );

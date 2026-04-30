@@ -7,6 +7,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -33,6 +34,54 @@ import {
 } from './MultiPeriod.data';
 
 // =============================================================================
+// Voice tour steps
+// =============================================================================
+const MULTI_PERIOD_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="multi-period-kpi-strip"]',
+    title: 'Plan KPIs',
+    narration:
+      'Six headline tiles roll the twelve-week plan into a quick read: total horizon contribution, average margin per day, demand service level, turnaround coverage, peak inventory utilisation, and cumulative shortfall risk. Each tile carries a sparkline of the prior weeks and a delta percent against the previous plan. Status pips turn green when on target, amber on the threshold, and red on a breach. Scan this strip first to see whether the plan is healthy.',
+  },
+  {
+    selector: '[data-voice-tour="multi-period-period-gantt"]',
+    title: 'Period Gantt',
+    narration:
+      'A week-by-week activity grid for every major asset and campaign in the plan. Each row is a stream — CDU, FCC, blends, turnarounds, marine, sales — and each column is a week in the horizon. Bar opacity encodes utilisation intensity and the number inside is the percent activity. The amber-tinted columns are locked weeks where the optimiser cannot reshuffle anything, so use it to spot pinch weeks and turnaround conflicts.',
+  },
+  {
+    selector: '[data-voice-tour="multi-period-inventory-trajectory"]',
+    title: 'Inventory trajectory',
+    narration:
+      'Each line is days-of-cover for one tank class — crude, gasoline, distillate, jet, residual — across the twelve-week horizon. The amber dashed band is the operating target window every tank should stay inside. Lines that dip toward the floor warn of a draw risk; lines that pierce the ceiling flag inventory builds. Read this together with the demand-vs-production panel since imbalances there flow directly into the builds and draws here.',
+  },
+  {
+    selector: '[data-voice-tour="multi-period-demand-vs-production"]',
+    title: 'Demand vs production',
+    narration:
+      'The stacked area is what we plan to make each week, broken down by gasoline, diesel, jet, asphalt, and other bottoms. The red line on top is committed demand — contracts plus spot forecast. When the red line rises above the stack you have a shortfall, the column is tinted red, and the marker is circled. Reading the line against the stack tells you whether the plan is supply-led or demand-led week by week.',
+  },
+  {
+    selector: '[data-voice-tour="multi-period-dual-heatmap"]',
+    title: 'Dual-price heatmap',
+    narration:
+      'Each row is a constraint in the LP — CDU charge, FCC severity, hydrogen, sulphur cap, marine berth, tank capacity — and each column is a week. The cell colour is the shadow price, dollars gained per unit of relaxation. Bright red cells with a rosy outline are binding bottlenecks; cooler cells are slack. Scan across rows to see when a constraint bites and down columns to see which lever matters most in any given week.',
+  },
+  {
+    selector: '[data-voice-tour="multi-period-cashflow-waterfall"]',
+    title: 'Cash-flow waterfall',
+    narration:
+      'Amber bars are weekly margin contribution — revenue minus crude, energy, logistics, carry, and tax. Red bars below zero are CapEx draws on turnaround or project weeks. The cyan line traces the cumulative running total across the horizon and the right-edge label is the closing horizon total. Use this view to find the weeks driving the plan value and to confirm CapEx bumps do not push cumulative cash through an unacceptable trough.',
+  },
+  {
+    selector: '[data-voice-tour="multi-period-risk-band"]',
+    title: 'Risk band',
+    narration:
+      'The amber line is the deterministic plan margin week by week. The tinted envelope around it is the plus or minus one-sigma band once price uncertainty propagates through the LP. Faint cyan threads are individual Monte-Carlo sample paths from the stochastic overlay, giving you a feel for what realised margin might actually look like. Wide bands flag weeks most exposed to price moves; narrow bands are robust weeks.',
+  },
+];
+
+// =============================================================================
 // Page
 // =============================================================================
 export function MultiPeriod() {
@@ -49,30 +98,35 @@ export function MultiPeriod() {
     <PageScaffold
       title="Multi-Period S&amp;OP Planning"
       subtitle="Rolling-horizon plan across crude, units, blends, sales, and tankage. 12-week deterministic LP with stochastic overlay."
+      headerActions={<VoiceTourButton steps={MULTI_PERIOD_TOUR_STEPS} />}
     >
       <div className="flex flex-col gap-6">
         <StochasticRoiBanner />
 
-        <Panel
-          vizId="multi-period:kpi-strip"
-          title="Plan KPIs"
-          subtitle="Horizon margin · service level · turnaround coverage."
-          icon={<Gauge className="h-4 w-4" />}
-        >
-          <KpiStrip kpis={kpis} />
-        </Panel>
+        <div data-voice-tour="multi-period-kpi-strip">
+          <Panel
+            vizId="multi-period:kpi-strip"
+            title="Plan KPIs"
+            subtitle="Horizon margin · service level · turnaround coverage."
+            icon={<Gauge className="h-4 w-4" />}
+          >
+            <KpiStrip kpis={kpis} />
+          </Panel>
+        </div>
 
-        <Panel
-          vizId="multi-period:period-gantt"
-          title="Period Gantt — 12-week plan"
-          subtitle="Activity intensity across CDU, FCC, blend campaigns, turnarounds, marine arrivals, and sales."
-          icon={<CalendarDays className="h-4 w-4" />}
-        >
-          <GanttPanel rows={gantt} weekMeta={weekMeta} />
-        </Panel>
+        <div data-voice-tour="multi-period-period-gantt">
+          <Panel
+            vizId="multi-period:period-gantt"
+            title="Period Gantt — 12-week plan"
+            subtitle="Activity intensity across CDU, FCC, blend campaigns, turnarounds, marine arrivals, and sales."
+            icon={<CalendarDays className="h-4 w-4" />}
+          >
+            <GanttPanel rows={gantt} weekMeta={weekMeta} />
+          </Panel>
+        </div>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="multi-period-inventory-trajectory" className="xl:col-span-2">
             <Panel
               vizId="multi-period:inventory-trajectory"
               title="Inventory trajectory"
@@ -82,7 +136,7 @@ export function MultiPeriod() {
               <InventoryPanel data={inventory} />
             </Panel>
           </div>
-          <div>
+          <div data-voice-tour="multi-period-demand-vs-production">
             <Panel
               vizId="multi-period:demand-vs-production"
               title="Demand vs production"
@@ -94,17 +148,19 @@ export function MultiPeriod() {
           </div>
         </div>
 
-        <Panel
-          vizId="multi-period:dual-heatmap"
-          title="Dual-price heatmap"
-          subtitle="Shadow price per relaxation unit per week. Red cells are binding constraints."
-          icon={<BarChart3 className="h-4 w-4" />}
-        >
-          <DualHeatmap rows={duals} />
-        </Panel>
+        <div data-voice-tour="multi-period-dual-heatmap">
+          <Panel
+            vizId="multi-period:dual-heatmap"
+            title="Dual-price heatmap"
+            subtitle="Shadow price per relaxation unit per week. Red cells are binding constraints."
+            icon={<BarChart3 className="h-4 w-4" />}
+          >
+            <DualHeatmap rows={duals} />
+          </Panel>
+        </div>
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="multi-period-cashflow-waterfall" className="xl:col-span-2">
             <Panel
               vizId="multi-period:cashflow-waterfall"
               title="Cash-flow waterfall"
@@ -114,7 +170,7 @@ export function MultiPeriod() {
               <CashFlowPanel weeks={cash} />
             </Panel>
           </div>
-          <div>
+          <div data-voice-tour="multi-period-risk-band">
             <Panel
               vizId="multi-period:risk-band"
               title="Risk band"

@@ -25,6 +25,8 @@ export const henCleaningFormulas: VizFormulaSet[] = [
     label: 'HEN cleaning KPI strip',
     appSlug: 'hen-cleaning',
     appLabel: 'HEN Cleaning',
+    explanation:
+      "These six tiles tell you in seconds whether the heat-exchanger network is earning what it should. Tracked exchangers and the fouled count give the size of the problem. Annual recovery is the dollars on the table if every shell is cleaned at the right time. Cleaning cost is what we'll spend to capture it. The two MTB tiles compare the current mean time between cleans to what the optimiser is recommending — when optimiser MTB is shorter than current, we're cleaning too rarely and leaving margin behind. Each tile carries a sparkline showing the recent trend.",
     formulas: [
       {
         id: 'recovery',
@@ -58,6 +60,8 @@ export const henCleaningFormulas: VizFormulaSet[] = [
     label: 'Pre-heat train schematic',
     appSlug: 'hen-cleaning',
     appLabel: 'HEN Cleaning',
+    explanation:
+      "This is the crude pre-heat train laid out the way it actually plumbs — cold crude on the left flowing through each shell into the desalter and on toward the CDU furnace. Each shell is tinted by how fouled it is: cyan when clean, amber as it dirties, rose when it is starving the train of duty. A red pip in the corner flags exchangers that have crossed the fouled threshold. The tiny bar under each shell visualises fouling resistance against its cap, and hovering surfaces the live duty, terminal ΔT, and days since the last clean. It is the operator's at-a-glance map of where the heat is being lost.",
     formulas: [
       {
         id: 'overall-U',
@@ -92,6 +96,8 @@ export const henCleaningFormulas: VizFormulaSet[] = [
     label: 'Q vs ΔT — lost-duty gap',
     appSlug: 'hen-cleaning',
     appLabel: 'HEN Cleaning',
+    explanation:
+      "Each tile is one exchanger plotted on the same axes — heat duty on the horizontal, terminal ΔT on the vertical. The cyan dot is where the shell sits when it is clean; the amber dot is where it sits today. The shaded rose rectangle between them is the lost-duty gap — the heat we should be capturing but aren't. The bigger that rectangle, the more value a clean would unlock. A small gap means the shell is not worth touching yet; a large gap on a shell flagged fouled is exactly the kind of unit the optimiser will push to the front of the schedule.",
     formulas: [
       {
         id: 'duty',
@@ -136,6 +142,8 @@ export const henCleaningFormulas: VizFormulaSet[] = [
     label: 'Fouling growth model',
     appSlug: 'hen-cleaning',
     appLabel: 'HEN Cleaning',
+    explanation:
+      "Every line is one exchanger's fouling resistance creeping upward over time as deposits build inside the tubes. The vertical drops are cleaning events — each one pushes the shell back down to a near-clean baseline before it starts fouling again. The dashed red line at the top is the cap above which duty loss becomes intolerable. The slope of each curve tells you how aggressively that shell fouls, and the spacing between drops is the cleaning cadence the optimiser is recommending. Hover the legend or any line to focus a single exchanger.",
     formulas: [
       {
         id: 'ebert-panchal',
@@ -171,6 +179,8 @@ export const henCleaningFormulas: VizFormulaSet[] = [
     label: 'Cleaning schedule — 26-week horizon',
     appSlug: 'hen-cleaning',
     appLabel: 'HEN Cleaning',
+    explanation:
+      "This Gantt is the optimiser's recommended cleaning calendar for the next twenty-six weeks. Each row is one exchanger; each solid bar is when the MILP wants the crew on that shell, with width showing the duration. Bars are coloured by priority — red for high-ROI cleans you should not slip, amber for medium, cyan for routine. The dashed amber rectangles are the slack windows in which the clean can drift without losing material value. The cyan vertical NOW line marks today, and the dollar amount on the right is the recovered margin from each clean. It is read as a workorder, top to bottom.",
     formulas: [
       {
         id: 'cleaning-binary',
@@ -214,6 +224,8 @@ export const henCleaningFormulas: VizFormulaSet[] = [
     label: 'Revenue waterfall',
     appSlug: 'hen-cleaning',
     appLabel: 'HEN Cleaning',
+    explanation:
+      "The waterfall walks the dollar story of executing the cleaning plan. The first red bar is the current annualised duty loss we are eating with no action. The cyan bars are the recovery from each individual clean — the top six exchangers are broken out so you can see which shells move the needle, and the rest are bundled. The amber bar is the cleaning cost: crews, materials, and downtime opportunity. The final green bar on the right is the net horizon benefit — what the schedule is worth to the business. Connectors trace the running total so the build-up is easy to follow.",
     formulas: [
       {
         id: 'horizon-net',
@@ -246,6 +258,8 @@ export const henCleaningFormulas: VizFormulaSet[] = [
     label: 'Binding constraints',
     appSlug: 'hen-cleaning',
     appLabel: 'HEN Cleaning',
+    explanation:
+      "These are the limits the optimiser is pressing against. Each row is one constraint — crew availability, downtime budget, allowable pressure drop, and so on — with a binding percentage and the shadow value, which is the dollars unlocked per unit of relaxation. A constraint at one hundred percent binding with a high shadow value is the single most valuable thing to negotiate: more crew-weeks, a longer outage window, a softer ΔP cap. Status pips and the bar colour show how active each is. The solver note underneath highlights the dominant binding row so the conversation with planning has a clear starting point.",
     formulas: [
       {
         id: 'shadow-value',

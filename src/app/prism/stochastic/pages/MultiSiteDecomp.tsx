@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Box, Network, GitMerge, Activity, Layers, Gauge } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -25,6 +26,54 @@ import {
 } from './MultiSiteDecomp.data';
 
 // =============================================================================
+// Voice tour steps
+// =============================================================================
+const MULTI_SITE_DECOMP_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="multi-site-decomp-kpi-strip"]',
+    title: 'Decomposition KPI strip',
+    narration:
+      'Six headline tiles summarise where the coordinator stands across the seven-refinery footprint. Footprint margin in dollars per day, the duality gap between master upper bound and Lagrangian lower bound, and the iteration counter and step size let you see at a glance how converged the solve is.',
+  },
+  {
+    selector: '[data-voice-tour="multi-site-decomp-site-footprint"]',
+    title: 'Site footprint map',
+    narration:
+      'Seven refineries plotted on a CONUS map. The outer purple ring is constrained capacity and the inner amber ring is the current flow. Curved arcs between sites are inter-site exchanges of crude, hydrogen, products, and jet, with thickness encoding barrels per day.',
+  },
+  {
+    selector: '[data-voice-tour="multi-site-decomp-master-sub-schematic"]',
+    title: 'Master and subproblem schematic',
+    narration:
+      'A hub-and-spoke view of the decomposition. The master sits in the centre and each spoke is one of the seven site subproblems, with amber arrows carrying transfer prices down and cyan arrows carrying dual responses up. A green pip means a site has converged at the current multipliers.',
+  },
+  {
+    selector: '[data-voice-tour="multi-site-decomp-coordination-iterates"]',
+    title: 'Coordination iterates',
+    narration:
+      'The master upper bound and the best feasible primal solution plotted iteration by iteration. The shaded amber strip between them is the duality gap, which closes monotonically until the stop tolerance is hit or the iteration cap is reached.',
+  },
+  {
+    selector: '[data-voice-tour="multi-site-decomp-site-solution-table"]',
+    title: 'Per-site solution table',
+    narration:
+      'A row per refinery showing slate dollars per barrel, throughput, the volume sent and received across inter-site links, the dual price on shared resources, and the iteration each subproblem stabilised at. Sent versus received flags net suppliers and net consumers.',
+  },
+  {
+    selector: '[data-voice-tour="multi-site-decomp-multiplier-evolution"]',
+    title: 'Lagrangian multiplier evolution',
+    narration:
+      'One line per shared-resource multiplier — crude, hydrogen, products, and jet — plotted against iteration. The lines settling out is the economic signal that the per-site solutions are mutually consistent at the converged transfer prices.',
+  },
+  {
+    selector: '[data-voice-tour="multi-site-decomp-allocation-sankey"]',
+    title: 'Allocation flow Sankey',
+    narration:
+      'Source refineries on the left, shared resource pools in the middle, and receiving refineries on the right. Strip width is barrels per day and colour is the resource. The header tiles report total reallocated volume and the cross-site margin uplift versus a siloed solve.',
+  },
+];
+
+// =============================================================================
 // Page
 // =============================================================================
 
@@ -42,27 +91,40 @@ export function MultiSiteDecomp() {
     <PageScaffold
       title="Multi-Site Lagrangian Decomposition"
       subtitle="Seven-refinery footprint as one master with site-level subproblems."
+      headerActions={<VoiceTourButton steps={MULTI_SITE_DECOMP_TOUR_STEPS} />}
     >
       <div className="space-y-4">
         <StochasticRoiBanner />
 
-        <KpiStrip kpis={kpis} />
-
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <SiteFootprintMap sites={sites} flows={flows} />
-          <MasterSchematicPanel schematic={schematic} />
+        <div data-voice-tour="multi-site-decomp-kpi-strip">
+          <KpiStrip kpis={kpis} />
         </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="multi-site-decomp-site-footprint" className="xl:col-span-2">
+            <SiteFootprintMap sites={sites} flows={flows} />
+          </div>
+          <div data-voice-tour="multi-site-decomp-master-sub-schematic">
+            <MasterSchematicPanel schematic={schematic} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div data-voice-tour="multi-site-decomp-coordination-iterates" className="xl:col-span-2">
             <CoordinationIteratesPanel iterates={iterates} />
           </div>
-          <PerSiteTablePanel rows={siteSolutions} sites={sites} />
+          <div data-voice-tour="multi-site-decomp-site-solution-table">
+            <PerSiteTablePanel rows={siteSolutions} sites={sites} />
+          </div>
         </div>
 
-        <MultiplierEvolutionPanel series={multipliers} />
+        <div data-voice-tour="multi-site-decomp-multiplier-evolution">
+          <MultiplierEvolutionPanel series={multipliers} />
+        </div>
 
-        <AllocationSankeyPanel model={sankey} />
+        <div data-voice-tour="multi-site-decomp-allocation-sankey">
+          <AllocationSankeyPanel model={sankey} />
+        </div>
       </div>
     </PageScaffold>
   );

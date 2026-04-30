@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -31,6 +32,54 @@ import {
   type SurfaceModel,
   type TornadoVar,
 } from './YieldMinlp.data';
+
+// =============================================================================
+// Voice tour steps
+// =============================================================================
+const YIELD_MINLP_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="yield-minlp-kpi-strip"]',
+    title: 'MINLP KPI strip',
+    narration:
+      "Six tiles summarise the optimiser run at a glance: the dollar-per-day margin objective, the optimality gap the solver reached, the branch-and-bound node count, wall-clock solve time, the count of active integer decisions, and the dollar uplift over the linear relaxation. Sparklines and status pips show whether each metric is on target.",
+  },
+  {
+    selector: '[data-voice-tour="yield-minlp-fcc-surface"]',
+    title: 'FCC severity and cat-to-oil margin surface',
+    narration:
+      "A heatmap of dollars-per-barrel margin across riser severity and cat-to-oil ratio, with dashed amber lines marking piecewise yield regime boundaries. The cyan crosshair is the current operating point, the violet square is the linear-relaxation answer, and the amber diamond is the MINLP optimum. The gap between cyan and amber is the available margin lift.",
+  },
+  {
+    selector: '[data-voice-tour="yield-minlp-hcr-pareto"]',
+    title: 'HCR conversion versus hydrogen consumption',
+    narration:
+      "A scatter of hydrocracker operating points trading conversion against hydrogen burn. Bubble size is dollar margin and the dashed amber curve traces the Pareto frontier. The cyan crosshair is current and the amber diamond is the MINLP optimum, typically sitting on the frontier where marginal hydrogen cost equals marginal product value.",
+  },
+  {
+    selector: '[data-voice-tour="yield-minlp-reformer-ternary"]',
+    title: 'Reformer ternary',
+    narration:
+      "A triangle showing the reformer's three-way trade-off between severity, octane, and hydrogen yield. Bubble size is dollar-per-barrel margin. The cyan dot is the current operating point and the amber dot is the MINLP optimum, with the table beneath listing severity, octane, hydrogen mix, and margin for each candidate.",
+  },
+  {
+    selector: '[data-voice-tour="yield-minlp-branch-bound"]',
+    title: 'Branch-and-bound tree and bound trail',
+    narration:
+      "On the left, the solver's branch-and-bound tree with circles coloured by node state — incumbent, open, fathomed, or pruned. On the right, the bound trail showing the incumbent margin in amber and the best lower bound in cyan dashed, closing toward each other until the optimality gap drops below tolerance.",
+  },
+  {
+    selector: '[data-voice-tour="yield-minlp-integer-decisions"]',
+    title: 'Active integer decisions',
+    narration:
+      "Every yes-or-no choice the MINLP committed to, listed with its on-or-off pill and a one-line reason. This is the executable shortlist of discrete moves — yield regime selections, recycle on-off, catalyst grade — that the rest of the optimisation is conditioned on.",
+  },
+  {
+    selector: '[data-voice-tour="yield-minlp-tornado"]',
+    title: 'Sensitivity tornado',
+    narration:
+      "The top eight nonlinear coefficients ranked by how much the optimal margin moves when each is perturbed within its fit uncertainty. Amber bars increase margin when the coefficient moves up, cyan bars decrease it. The longer the bar, the more attention that coefficient deserves in the next model retraining cycle.",
+  },
+];
 
 // =============================================================================
 // Page entry
@@ -55,29 +104,40 @@ export function YieldMinlp({ highlight }: YieldMinlpProps) {
       title="Nonlinear Yield Optimization (MINLP)"
       subtitle="FCC / HCR / Reformer yield as nonlinear functions of severity, recycle, and feed — solved with SCIP / BARON to a 1% gap."
       highlight={highlight}
+      headerActions={<VoiceTourButton steps={YIELD_MINLP_TOUR_STEPS} />}
     >
       <div className="space-y-4">
         <StochasticRoiBanner />
 
-        <KpiStrip kpis={kpis} />
+        <div data-voice-tour="yield-minlp-kpi-strip">
+          <KpiStrip kpis={kpis} />
+        </div>
 
-        <SurfacePanel data={surface} />
+        <div data-voice-tour="yield-minlp-fcc-surface">
+          <SurfacePanel data={surface} />
+        </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="yield-minlp-hcr-pareto" className="xl:col-span-2">
             <HcrPanel points={hcr} />
           </div>
-          <ReformerPanel points={reformer} />
+          <div data-voice-tour="yield-minlp-reformer-ternary">
+            <ReformerPanel points={reformer} />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="yield-minlp-branch-bound" className="xl:col-span-2">
             <BnbPanel nodes={tree} trail={trail} />
           </div>
-          <BinariesPanel decisions={binaries} />
+          <div data-voice-tour="yield-minlp-integer-decisions">
+            <BinariesPanel decisions={binaries} />
+          </div>
         </div>
 
-        <TornadoPanel vars={tornado} />
+        <div data-voice-tour="yield-minlp-tornado">
+          <TornadoPanel vars={tornado} />
+        </div>
       </div>
     </PageScaffold>
   );

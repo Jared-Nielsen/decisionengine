@@ -25,6 +25,8 @@ export const crudeStochasticFormulas: VizFormulaSet[] = [
     label: 'Stochastic KPI strip',
     appSlug: 'crude-stochastic',
     appLabel: 'Crude Stochastic',
+    explanation:
+      'These tiles summarise the stochastic optimisation in a handful of numbers you can scan in seconds. Expected cost is the probability-weighted average across every scenario in the tree, while CVaR shows the average loss in the worst five percent — your tail exposure. EVPI tells you how much margin you would unlock if you knew the future perfectly, and VSS quantifies what would be lost by ignoring uncertainty and planning to the mean. Sparklines trace each metric across recent solves so you can see whether the plan is drifting. Bands shift to amber or rose when a tile crosses its governance threshold.',
     formulas: [
       {
         id: 'two-stage-objective',
@@ -72,6 +74,8 @@ export const crudeStochasticFormulas: VizFormulaSet[] = [
     label: 'Scenario tree',
     appSlug: 'crude-stochastic',
     appLabel: 'Crude Stochastic',
+    explanation:
+      "This is the universe of futures the optimiser is planning against. The single root node on the left is today; the column of amber rectangles in the middle is the eight stage-one cargo decisions you actually commit to before the world reveals itself. From each cargo decision, edges fan out to the leaves on the right — each leaf is one realised combination of crude prices, assay quality, and unit outages. Bubble size is the probability weight of that scenario and colour grades from red tail-risk through amber to green upside on realised margin. The dashed amber tick marks the probability-weighted expected margin across the whole tree.",
     formulas: [
       {
         id: 'scenario-prob',
@@ -106,6 +110,8 @@ export const crudeStochasticFormulas: VizFormulaSet[] = [
     label: 'CVaR vs cost frontier',
     appSlug: 'crude-stochastic',
     appLabel: 'Crude Stochastic',
+    explanation:
+      "Each cyan dot on this curve is one possible plan, traded off between expected slate cost on the horizontal axis and tail risk — Conditional Value at Risk — on the vertical. Plans toward the lower left are aggressive and cheap on average but expose you to bigger losses in bad scenarios; plans toward the upper right pay a premium for less tail exposure. The amber dot is the plan we are recommending: a CVaR confidence level of ninety-five percent, the governance default. The dashed amber drop-line shows where that choice sits relative to the rest of the frontier. Moving along the curve in either direction is a real risk-policy decision, not a free lunch.",
     formulas: [
       {
         id: 'var',
@@ -158,6 +164,8 @@ export const crudeStochasticFormulas: VizFormulaSet[] = [
     label: 'First-stage cargo commitments',
     appSlug: 'crude-stochastic',
     appLabel: 'Crude Stochastic',
+    explanation:
+      "These are the eight cargoes the optimiser is asking you to lock in today, before any uncertainty resolves. For each row you see the grade, parcel size, dock, ETA day, the locked-in price you would pay, and the dollar commitment in millions. The stacked bar on the right shows how that cargo is expected to be used across all the scenarios — green for actually running it through the slate, rose for selling it back into the market, and violet for swapping it with a peer refiner. A cargo with a heavy rose or violet share is one the optimiser is hedging on: it wants to secure the option, but only plans to use it under certain price or assay outcomes.",
     formulas: [
       {
         id: 'commit-fraction',
@@ -191,6 +199,8 @@ export const crudeStochasticFormulas: VizFormulaSet[] = [
     label: 'Price distribution per crude grade',
     appSlug: 'crude-stochastic',
     appLabel: 'Crude Stochastic',
+    explanation:
+      "Each tile is the scenario price distribution for one crude grade — the histogram is the spread of prices the tree is planning across. The amber line marks the probability-weighted mean and the two dashed grey lines are plus and minus one standard deviation, so the wider the gap, the more uncertainty in that grade. The cyan tick is the current spot mark and the small caption beneath tells you how far above or below the mean it is sitting today. Grades drawn from a Gaussian copula keep the cross-correlations realistic, so a heavy-sour shock will tend to drag medium-sour with it. Use these tiles to sanity-check whether the optimiser's recommendations are being driven by a single grade's tail or by a coordinated move.",
     formulas: [
       {
         id: 'copula-correlated-prices',
@@ -224,6 +234,8 @@ export const crudeStochasticFormulas: VizFormulaSet[] = [
     label: 'Recourse decisions heatmap',
     appSlug: 'crude-stochastic',
     appLabel: 'Crude Stochastic',
+    explanation:
+      "Once the world reveals itself, you still have moves left — these are the stage-two recourse decisions per cargo per scenario. Each row is one of the twelve scenarios that move the plan farthest from expectation, with the realised margin and its delta versus the expected on the right. Each column is a cargo, and each coloured cell is the recourse action the optimiser would take in that scenario for that cargo: hold, sell-back, swap grades, divert to terminal, cut rate, or spot-buy. Rows of mostly grey are scenarios where the original plan still works; rows full of bright cells are the ones where the optimiser is heavily reshuffling. Hover any cell to see the full context.",
     formulas: [
       {
         id: 'deviation-rank',
@@ -254,6 +266,8 @@ export const crudeStochasticFormulas: VizFormulaSet[] = [
     label: 'Stress scenario callouts',
     appSlug: 'crude-stochastic',
     appLabel: 'Crude Stochastic',
+    explanation:
+      "These three cards are the named tail-risk events from the risk-committee scenario library — discrete shocks like a price collapse, a major outage, or an assay surprise — applied as deterministic perturbations on top of the stochastic plan. Each card shows the realised margin under that shock, the delta versus the expected margin, and the probability tag. The bullet list is the actual recourse moves the plan calls for if that event lands: which cargoes get diverted, which units get throttled, and which spot purchases get triggered. Tone shifts to rose for the ugliest events and amber for moderate ones. Use these as the briefing you would walk into a morning ops meeting with — concrete plays for concrete bad days.",
     formulas: [
       {
         id: 'stress-shock',

@@ -15,6 +15,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -37,28 +38,84 @@ import {
   type WaterfallStep,
 } from './HenCleaning.data';
 
+const HEN_CLEANING_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="hen-cleaning-kpi-strip"]',
+    title: 'HEN cleaning KPIs',
+    narration:
+      "Six headline tiles size the opportunity at a glance: tracked exchangers, the count flagged fouled, annualised recovery if every shell is cleaned on time, the cleaning bill to capture it, and the current versus optimiser mean time between cleans. When the optimiser's MTB is shorter than current, the network is being cleaned too rarely.",
+  },
+  {
+    selector: '[data-voice-tour="hen-cleaning-preheat-train"]',
+    title: 'Crude pre-heat train schematic',
+    narration:
+      'The pre-heat train laid out as it plumbs, from cold crude on the left to the CDU furnace on the right. Each shell is tinted by fouling severity — cyan when clean, amber as it dirties, rose when it is starving the train of duty. Hover any shell for live duty, terminal ΔT, fouling resistance, and days since the last clean.',
+  },
+  {
+    selector: '[data-voice-tour="hen-cleaning-fouling-growth"]',
+    title: 'Fouling growth model',
+    narration:
+      "Each line is one exchanger's fouling resistance creeping upward over time. The vertical drops are cleaning events that reset the shell to a near-clean baseline. The dashed red line at the top is the cap above which duty loss becomes intolerable, and the slope of each curve tells you how aggressively that shell fouls.",
+  },
+  {
+    selector: '[data-voice-tour="hen-cleaning-q-vs-dt"]',
+    title: 'Q vs ΔT lost-duty gap',
+    narration:
+      "Each tile is one exchanger plotted on the same axes — heat duty horizontal, terminal ΔT vertical. The cyan dot is the clean operating point; the amber dot is where the shell sits today. The shaded rose rectangle between them is the lost-duty gap — the heat we should be capturing but aren't.",
+  },
+  {
+    selector: '[data-voice-tour="hen-cleaning-cleaning-gantt"]',
+    title: 'Cleaning schedule — 26-week horizon',
+    narration:
+      "The optimiser's recommended cleaning calendar across twenty-six weeks. Solid bars are the scheduled cleans coloured by priority — red high, amber medium, cyan low. The dashed amber rectangles are slack windows in which a clean can slip without material value loss. The cyan NOW line marks today, and the dollar value on the right is the recovered margin per clean.",
+  },
+  {
+    selector: '[data-voice-tour="hen-cleaning-revenue-waterfall"]',
+    title: 'Revenue waterfall',
+    narration:
+      'The dollar story of executing the schedule. The red bar on the left is the current annualised duty loss we are eating with no action. Cyan bars are the recovery from each clean, with the top six broken out individually. The amber bar is the cleaning cost. The final green bar is the net horizon benefit — what the plan is worth.',
+  },
+  {
+    selector: '[data-voice-tour="hen-cleaning-binding-constraints"]',
+    title: 'Binding constraints',
+    narration:
+      'These are the limits the optimiser is pressing against — crew availability, downtime budget, allowable pressure drop, and so on. The binding percentage and shadow value tell you which constraint is most valuable to relax. A row at one hundred percent binding with a high shadow value is the single most valuable thing to negotiate with planning.',
+  },
+];
+
 export function HenCleaning() {
   return (
     <PageScaffold
       title="HEN Cleaning Scheduler — MINLP"
       subtitle="When to clean which exchanger: fouling-driven duty loss vs. cleaning cost and downstream impact."
+      headerActions={<VoiceTourButton steps={HEN_CLEANING_TOUR_STEPS} />}
     >
       <div className="space-y-5">
         <StochasticRoiBanner />
-        <KpiStrip />
-        <PreheatTrain />
+        <div data-voice-tour="hen-cleaning-kpi-strip">
+          <KpiStrip />
+        </div>
+        <div data-voice-tour="hen-cleaning-preheat-train">
+          <PreheatTrain />
+        </div>
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="hen-cleaning-fouling-growth" className="xl:col-span-2">
             <FoulingGrowthChart />
           </div>
-          <QvsDtPanel />
+          <div data-voice-tour="hen-cleaning-q-vs-dt">
+            <QvsDtPanel />
+          </div>
         </div>
-        <CleaningGantt />
+        <div data-voice-tour="hen-cleaning-cleaning-gantt">
+          <CleaningGantt />
+        </div>
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="hen-cleaning-revenue-waterfall" className="xl:col-span-2">
             <RevenueWaterfall />
           </div>
-          <ConstraintsPanel />
+          <div data-voice-tour="hen-cleaning-binding-constraints">
+            <ConstraintsPanel />
+          </div>
         </div>
       </div>
     </PageScaffold>

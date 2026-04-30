@@ -8,6 +8,7 @@ import {
   Thermometer,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -28,6 +29,54 @@ import {
 } from './RefineryLp.data';
 
 // =============================================================================
+// Voice tour steps
+// =============================================================================
+const REFINERY_LP_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="refinery-lp-summary"]',
+    title: 'LP solve summary',
+    narration:
+      "This banner is the headline scoreboard for the LP solve. The big amber number is the optimum daily contribution in dollars per day, with a status pill showing whether the solver hit optimal, near-optimal, or ran out of time. The optimality gap confirms how close to provably optimal the solution is, and solve time confirms we landed under the SLA. The two count tiles tell you the size of the problem and how many constraints are pinned tight at the optimum.",
+  },
+  {
+    selector: '[data-voice-tour="refinery-lp-contour"]',
+    title: 'Objective contour',
+    narration:
+      "This is a heatmap of the daily margin landscape across two key levers — typically CDU charge rate on the horizontal and a cut-point on the vertical. Cool blue cells are low-margin, amber is mid, and warm rose is the rich corner of the envelope. The amber diamond is where the LP wants to be, the cyan crosshair is where we are right now, and the dashed isolines connect equal-margin points so you can see how flat or steep the surface is around the optimum.",
+  },
+  {
+    selector: '[data-voice-tour="refinery-lp-constraints"]',
+    title: 'Constraint pressure heatmap',
+    narration:
+      "Every refinery LP runs into limits, and this list ranks them by how tight they are. Binding rows show up first in rose, then amber rows under one percent slack, emerald rows with under ten percent, and cyan headroom rows below. The mini-bar visualises current value against limit, and the slack column gives the percentage cushion. The top of this list is where margin is being left on the table.",
+  },
+  {
+    selector: '[data-voice-tour="refinery-lp-decision-vars"]',
+    title: 'Active decision variables',
+    narration:
+      "The levers the LP is actually pulling — crude lifts, unit charges, cut-points, blend recipes, utilities. Each row shows the optimum value with a saturation bar against its bounds. Amber bars are pinned at a bound and cyan bars are operating in the interior. Reduced cost shows what moving off a bound would cost, and the B and N pills tell you whether a variable is in the simplex basis.",
+  },
+  {
+    selector: '[data-voice-tour="refinery-lp-pareto"]',
+    title: 'Pareto frontier',
+    narration:
+      "The amber curve shows the best margin per barrel achievable at every throughput level the LP can feasibly hit. The cyan ring marks where we are now, and the green diamond marks a what-if move the optimiser is suggesting. The dashed green line connects the two so the proposed displacement is obvious — up and to the right is a win on both dimensions.",
+  },
+  {
+    selector: '[data-voice-tour="refinery-lp-recursive"]',
+    title: 'Recursive quality convergence',
+    narration:
+      "Pooling and blending qualities are nonlinear in flow, so the LP iterates and re-solves until the qualities stop changing. The amber, cyan, and emerald lines are octane, RVP, and sulfur residuals across iterations. The dashed green tolerance line is one in a thousand; once all three drop below it, the green guideline marks the iteration where convergence happened.",
+  },
+  {
+    selector: '[data-voice-tour="refinery-lp-duals"]',
+    title: 'Dual prices',
+    narration:
+      "Dual prices tell you what one extra unit of relaxation on a constraint would be worth in dollars per day. The ten largest by absolute value are ranked here, with positive bars pointing right for pay-to-relax and negative bars pointing left for revenue from tightening. Bar colour tags the constraint family — capacity, quality, balance, or permit. Read it as a shopping list of the most valuable debottlenecks.",
+  },
+];
+
+// =============================================================================
 // Page entry
 // =============================================================================
 export function RefineryLp() {
@@ -44,29 +93,40 @@ export function RefineryLp() {
       title="Refinery LP — Slate & Cut-point Optimizer"
       subtitle="Daily slate, charge tuning, and cut-point economics. The classical refinery LP exposed end-to-end."
       highlight
+      headerActions={<VoiceTourButton steps={REFINERY_LP_TOUR_STEPS} />}
     >
       <div className="space-y-4">
         <StochasticRoiBanner />
 
-        <SolveSummaryBanner summary={summary} />
+        <div data-voice-tour="refinery-lp-summary">
+          <SolveSummaryBanner summary={summary} />
+        </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="refinery-lp-contour" className="xl:col-span-2">
             <ContourPanel data={contour} />
           </div>
-          <ConstraintHeatmapPanel rows={constraints} />
+          <div data-voice-tour="refinery-lp-constraints">
+            <ConstraintHeatmapPanel rows={constraints} />
+          </div>
         </div>
 
-        <DecisionVarTable vars={decisionVars} />
+        <div data-voice-tour="refinery-lp-decision-vars">
+          <DecisionVarTable vars={decisionVars} />
+        </div>
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
+          <div data-voice-tour="refinery-lp-pareto" className="xl:col-span-2">
             <ParetoPanel model={pareto} />
           </div>
-          <RecursivePanel data={recursive} />
+          <div data-voice-tour="refinery-lp-recursive">
+            <RecursivePanel data={recursive} />
+          </div>
         </div>
 
-        <DualPricePanel duals={duals} />
+        <div data-voice-tour="refinery-lp-duals">
+          <DualPricePanel duals={duals} />
+        </div>
       </div>
     </PageScaffold>
   );

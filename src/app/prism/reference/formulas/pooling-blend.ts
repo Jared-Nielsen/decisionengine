@@ -26,6 +26,8 @@ export const poolingBlendFormulas: VizFormulaSet[] = [
     label: 'Pooling KPI strip',
     appSlug: 'pooling-blend',
     appLabel: 'Pooling Blend',
+    explanation:
+      "Eight tiles summarise the converged pooling solve at a glance. The headline numbers cover the daily blending profit, total throughput across the four products, and the dollar value of quality give-away — barrels of premium octane, low sulfur, or low RVP that ended up richer than spec required. Sparklines beneath each metric show the value tracking across recursion passes so you can see the solver settling in. Tone turns amber or red when give-away gets material or a product slips toward its spec edge. Read it as the executive summary before diving into the network and recipe panels below.",
     formulas: [
       {
         id: 'giveaway',
@@ -64,6 +66,8 @@ export const poolingBlendFormulas: VizFormulaSet[] = [
     label: 'Source → Pool → Product network',
     appSlug: 'pooling-blend',
     appLabel: 'Pooling Blend',
+    explanation:
+      "This is a Sankey of the whole blending system: six crude or component sources on the left, three quality pools in the middle, and four finished products on the right. Box height is proportional to barrels per day, and edge thickness scales with flow on that arc. Hovering a node dims everything that does not touch it, so you can isolate where a single source ends up or trace which pools feed a given product. Hovering an edge pops a tooltip with the flow rate and, for source-to-pool arcs, the quality contribution and the resulting pool blend. Use it to spot crowded pools, dominant suppliers, and any odd routing the LP has chosen.",
     formulas: [
       {
         id: 'mass-balance',
@@ -99,6 +103,8 @@ export const poolingBlendFormulas: VizFormulaSet[] = [
     label: 'Quality propagation',
     appSlug: 'pooling-blend',
     appLabel: 'Pooling Blend',
+    explanation:
+      "One card per quality pool shows what is going in and how close the resulting pool sits to the most demanding downstream spec. The thin stacked bar at the top is the source mix feeding that pool, coloured by source. Below it sit four headroom bars covering octane, RVP, sulfur, and benzene, with the amber tick marking the hardest spec target the pool has to satisfy across its consumer products. Green fill means comfortable headroom, amber means tight, and red means already off-spec. The arrow caption to the right names which products this pool feeds — that is the spec set the targets are drawn from.",
     formulas: [
       {
         id: 'pool-quality',
@@ -146,6 +152,8 @@ export const poolingBlendFormulas: VizFormulaSet[] = [
     label: 'Recipe stack (100% per product)',
     appSlug: 'pooling-blend',
     appLabel: 'Pooling Blend',
+    explanation:
+      "Each product gets a horizontal bar that adds up to 100 percent of its converged recipe, segmented by the source components contributing to it. The width of every coloured slice is the volume share of that source in the finished product. Slice labels appear when the share is large enough to read; smaller contributions are still in the tooltip. Daily product volume in barrels per day sits to the right of each bar so you can see scale alongside composition. The legend underneath maps colours to source short codes for quick reference.",
     formulas: [
       {
         id: 'recipe-fraction',
@@ -178,6 +186,8 @@ export const poolingBlendFormulas: VizFormulaSet[] = [
     label: 'Recursion convergence',
     appSlug: 'pooling-blend',
     appLabel: 'Pooling Blend',
+    explanation:
+      "This chart traces the estimated octane of each pool — premium, mid, and regular — across successive LP passes. The horizontal axis is the iteration index, the vertical axis is octane in (R+M)/2 units. Dashed coloured lines mark the converged target each series should approach, and the green tinted band on the right edge is the tolerance window inside which the recursion stops. You should see lines wobble in the early passes and then flatten into the band once pool qualities stop drifting. The summary tiles below show how far each series travelled from its first guess to its final value.",
     formulas: [
       {
         id: 'recursion-step',
@@ -220,6 +230,8 @@ export const poolingBlendFormulas: VizFormulaSet[] = [
     label: 'Bilinear residual',
     appSlug: 'pooling-blend',
     appLabel: 'Pooling Blend',
+    explanation:
+      "This is the diagnostic that tells you whether the recursive LP is actually converging. The amber line is the maximum bilinear constraint violation at each iteration, plotted on a log-ten scale so multi-decade decay is visible. The green dashed line is the convergence tolerance — the residual has to drop below it for the solve to be accepted. A clean run drops several decades quickly and then crosses the tolerance line; a stalled or oscillating run flattens out above it and is the signal to switch to a McCormick-relaxed formulation. The footnote explains the underlying coupling between pool quality and inflow that creates the non-convexity in the first place.",
     formulas: [
       {
         id: 'bilinear-row',
@@ -259,6 +271,8 @@ export const poolingBlendFormulas: VizFormulaSet[] = [
     label: 'Spec compliance scorecard',
     appSlug: 'pooling-blend',
     appLabel: 'Pooling Blend',
+    explanation:
+      "A grid where every row is a finished product and every column is a regulated quality — octane, RVP, sulfur, benzene, T50 and T90. Each cell shows the achieved value and, underneath it, the headroom to its limit in spec units. Green cells are comfortably inside spec, amber means the margin is tight, and red means the cell is failing and the LP has to be re-solved. The pill counts in the top right give the total pass and fail count so you can sanity-check the run at a glance. Use it as the final go or no-go check before signing off the recipe.",
     formulas: [
       {
         id: 'compliance-margin',

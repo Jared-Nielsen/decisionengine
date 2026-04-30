@@ -260,6 +260,7 @@ export function TurnaroundCapex() {
     <PageScaffold
       title="Turnaround & Capex Scheduler"
       subtitle="Dynamic scheduling that treats turnarounds and capital projects as joint optimization variables."
+      headerActions={<VoiceTourButton steps={TURNAROUND_TOUR_STEPS} />}
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -270,10 +271,6 @@ export function TurnaroundCapex() {
           transition={{ duration: 0.28, ease: 'easeOut' }}
           className="space-y-4"
         >
-          <div className="flex items-center justify-end">
-            <VoiceTourButton steps={TURNAROUND_TOUR_STEPS} />
-          </div>
-
           <div data-voice-tour="tc-kpis">
             <KpiStrip items={kpis} />
           </div>

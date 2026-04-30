@@ -120,7 +120,7 @@ export function PrismLayout() {
           onMouseLeave={handleLeave}
           style={{ width: expanded ? 240 : 64 }}
           className={[
-            'absolute left-0 top-0 z-[1000] flex h-full flex-col border-r border-ink-800 bg-ink-900/80 backdrop-blur',
+            'absolute left-0 top-0 z-[1100] flex h-full flex-col border-r border-ink-800 bg-ink-900/80 backdrop-blur',
             'transition-[width] duration-200 ease-out',
             expanded && !pinned ? 'shadow-[8px_0_30px_rgba(0,0,0,0.45)]' : '',
           ].join(' ')}

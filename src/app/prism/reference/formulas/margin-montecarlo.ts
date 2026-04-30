@@ -25,6 +25,8 @@ export const marginMonteCarloFormulas: VizFormulaSet[] = [
     label: 'Monte Carlo KPI strip',
     appSlug: 'margin-montecarlo',
     appLabel: 'Margin Monte Carlo',
+    explanation:
+      "Six tiles summarise what the simulator just learned. The draw count tells you how many price-and-outage scenarios were rolled. Expected margin is the average dollar-per-barrel outcome across all of them, with the median printed underneath as a sanity check on skew. Standard deviation says how wide the distribution is — small means a tight bet, large means the answer depends heavily on which scenario lands. VaR95 and CVaR95 are the loss-side risk numbers: the 5th-percentile margin and the average of the worst five percent of outcomes. The probability-of-loss tile flips amber or red when the chance of a negative margin crosses two and five percent.",
     formulas: [
       {
         id: 'expected-margin',
@@ -57,6 +59,8 @@ export const marginMonteCarloFormulas: VizFormulaSet[] = [
     label: 'Margin histogram',
     appSlug: 'margin-montecarlo',
     appLabel: 'Margin Monte Carlo',
+    explanation:
+      "This is the full shape of the margin distribution across every simulated scenario. Each amber bar is a bucket of outcomes — taller bars mean more scenarios landed in that range. Bars to the left of the dashed red zero line are losing scenarios, shaded rose so the loss tail is unmistakable. Four vertical markers anchor the chart: cyan for the mean, lavender for the median, amber for VaR95, and red for CVaR95. If the cyan and lavender markers are far apart the distribution is skewed; if the amber and red markers sit deep into the loss region the downside is heavier than the headline mean suggests.",
     formulas: [
       {
         id: 'bin-assignment',
@@ -98,6 +102,8 @@ export const marginMonteCarloFormulas: VizFormulaSet[] = [
     label: 'Cumulative distribution + VaR / CVaR',
     appSlug: 'margin-montecarlo',
     appLabel: 'Margin Monte Carlo',
+    explanation:
+      "The cumulative curve answers a single question at every point on the x-axis: what fraction of scenarios came in at or below this margin level. The cyan line sweeps from zero at the worst outcome up to one at the best. Read horizontally to find a probability — for example, the 5% gridline is where you read VaR95 off the curve. Three markers are pinned on the line: amber at p=0.05 for VaR95, red just below it at p=0.025 for CVaR95, and lavender at p=0.50 for the median. The dashed red zero line shows where margin crosses into loss territory; the area of the curve to its left is the probability of a losing day.",
     formulas: [
       {
         id: 'empirical-cdf',
@@ -140,6 +146,8 @@ export const marginMonteCarloFormulas: VizFormulaSet[] = [
     label: 'Input correlation heatmap',
     appSlug: 'margin-montecarlo',
     appLabel: 'Margin Monte Carlo',
+    explanation:
+      "This grid shows how every simulator input moves with every other one. Each cell is the correlation between two price or outage drivers — amber when they move together, red when they move opposite, faded toward grey when they are roughly independent. The diagonal is always full amber because every variable is perfectly correlated with itself. Strong off-diagonal amber blocks tell you the simulator is reproducing the cluster behaviour of crude and product cracks; strong red cells flag natural hedges. Hovering any cell brings up the empirical correlation actually realised across the draws alongside the target value the copula was supposed to enforce — the gap is a quick check on simulator fidelity.",
     formulas: [
       {
         id: 'pearson',
@@ -178,6 +186,8 @@ export const marginMonteCarloFormulas: VizFormulaSet[] = [
     label: 'Sensitivity tornado',
     appSlug: 'margin-montecarlo',
     appLabel: 'Margin Monte Carlo',
+    explanation:
+      "The tornado ranks the inputs by how much they actually move margin when you flex them by one standard deviation either way. Each row is a single driver. The cyan bar to the right is the upside swing — what margin looks like when that input lands a sigma high — and the red bar to the left is the downside swing. The longer the bar pair, the more leverage that driver has on the answer. The cyan dashed line down the middle is the base-case margin everything is being measured against. Read top-to-bottom: the longest rows at the top are where hedging, contracting, or operational countermeasures will move the needle most.",
     formulas: [
       {
         id: 'one-at-a-time-sensitivity',
@@ -214,6 +224,8 @@ export const marginMonteCarloFormulas: VizFormulaSet[] = [
     label: 'Percentile cards',
     appSlug: 'margin-montecarlo',
     appLabel: 'Margin Monte Carlo',
+    explanation:
+      "These five cards take you on a guided tour of the distribution by jumping to specific percentiles — typically the 5th, 25th, 50th, 75th, and 95th. Each card freezes one representative scenario at that quantile and prints its realised margin in dollars per barrel, then lists the three input drivers most responsible for landing there. The sigma value tells you how unusual each driver was, and the dollar contribution shows how much that excursion added to or subtracted from margin. The card border tone tracks severity — red for the worst tail, warn-amber for soft scenarios, cyan for the upside tail. Together they make the abstract distribution concrete: this is what a P5 day actually looks like, and this is what drove it.",
     formulas: [
       {
         id: 'percentile',
@@ -237,6 +249,8 @@ export const marginMonteCarloFormulas: VizFormulaSet[] = [
     label: 'Convergence plot',
     appSlug: 'margin-montecarlo',
     appLabel: 'Margin Monte Carlo',
+    explanation:
+      "This plot answers whether you ran enough scenarios to trust the answer. The x-axis is the number of draws on a log scale, and three lines track the running estimate as paths accumulate: cyan for the mean, amber for VaR95, and red for CVaR95. Early on the lines wobble a lot because a handful of extreme draws can swing the estimate. As the sample grows, all three flatten out and the estimate stabilises — that is convergence. If a line is still drifting at the right edge of the chart you need more draws; if all three have been flat for a decade of paths you have a reliable answer and additional simulation is wasted compute.",
     formulas: [
       {
         id: 'running-mean',

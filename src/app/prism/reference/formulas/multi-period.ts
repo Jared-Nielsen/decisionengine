@@ -25,6 +25,8 @@ export const multiPeriodFormulas: VizFormulaSet[] = [
     label: 'Multi-period KPI strip',
     appSlug: 'multi-period',
     appLabel: 'Multi-Period S&OP',
+    explanation:
+      "These six tiles are the headline read-out for the rolling 12-week plan. They roll the LP solution into a few numbers a planner can scan: total horizon contribution in dollars, average margin per day, demand service level, turnaround coverage, peak inventory utilisation, and the cumulative shortfall risk. Each tile carries a small sparkline showing how the metric has moved week over week and a delta percentage against the prior plan. The status pip turns green when the value clears its target, amber when it is grazing the threshold, and red when it is breaching. Read this strip first — if everything is green the plan is healthy and the panels below explain how it gets there.",
     formulas: [
       {
         id: 'horizon-margin',
@@ -62,6 +64,8 @@ export const multiPeriodFormulas: VizFormulaSet[] = [
     label: 'Period Gantt — 12-week plan',
     appSlug: 'multi-period',
     appLabel: 'Multi-Period S&OP',
+    explanation:
+      "The Gantt is a week-by-week activity grid for every major asset and campaign in the plan: CDU and FCC charge, blend campaigns, scheduled turnarounds, marine arrivals, and committed sales lifts. Each row is one activity stream and each column is one of the twelve weeks in the horizon. Bar opacity encodes intensity — solid blocks are high utilisation, faint bars are light weeks. Amber-tinted columns are locked weeks where the optimiser is no longer free to move things; everything past that band is still flexible. The numeric label inside each bar is the percent activity so you can quickly spot pinch weeks and turnaround conflicts.",
     formulas: [
       {
         id: 'activity-window',
@@ -97,6 +101,8 @@ export const multiPeriodFormulas: VizFormulaSet[] = [
     label: 'Inventory trajectory',
     appSlug: 'multi-period',
     appLabel: 'Multi-Period S&OP',
+    explanation:
+      "Each line tracks days-of-cover for a tank class — crude, gasoline, distillate, jet, residual — across the twelve-week horizon. The amber dashed band is the operating target window every tank should stay inside; below it you risk running dry and above it you are tying up cash and tankage. Lines that dip toward the floor flag a build-up risk in earlier weeks, lines that pierce the ceiling flag draw weeks that need additional offtake. The terminal dot on each line is the end-of-horizon position. Read this together with the demand-vs-production panel: imbalances there flow directly into builds and draws here.",
     formulas: [
       {
         id: 'inventory-balance',
@@ -145,6 +151,8 @@ export const multiPeriodFormulas: VizFormulaSet[] = [
     label: 'Demand vs production',
     appSlug: 'multi-period',
     appLabel: 'Multi-Period S&OP',
+    explanation:
+      "The stacked area is what we plan to make each week, broken down by product family — gasoline, diesel, jet, asphalt, and the other bottoms slate. The red line laid on top is the committed demand baseline: contracted offtake plus the spot forecast. When the red line sits above the stack you have a shortfall — those weeks are tinted with a faint red column and circled, telling you the LP cannot fully serve demand from in-period production and must either draw from inventory or release a soft slack. Reading the red line against the stack tells you whether the plan is supply-led or demand-led week by week.",
     formulas: [
       {
         id: 'production-stack',
@@ -188,6 +196,8 @@ export const multiPeriodFormulas: VizFormulaSet[] = [
     label: 'Dual-price heatmap',
     appSlug: 'multi-period',
     appLabel: 'Multi-Period S&OP',
+    explanation:
+      "Each row is a constraint in the planning LP — CDU charge, FCC severity, hydrogen, sulphur cap, marine berth, tank capacity — and each column is a week in the horizon. The cell colour is the shadow price: how many extra dollars the plan would gain if you relaxed that constraint by one unit in that week. Bright red cells with a rosy outline are binding — those are the bottlenecks the LP is paying real margin to respect. Cooler cells are slack and not currently limiting. Scanning across a row tells you when a constraint bites; scanning down a column tells you which lever matters most in a given week.",
     formulas: [
       {
         id: 'period-dual',
@@ -222,6 +232,8 @@ export const multiPeriodFormulas: VizFormulaSet[] = [
     label: 'Cash-flow waterfall',
     appSlug: 'multi-period',
     appLabel: 'Multi-Period S&OP',
+    explanation:
+      "Amber bars are weekly margin contribution — revenue minus crude, energy, logistics, carry, and tax. Red bars below the zero line are CapEx draws scheduled in turnaround or project weeks. The cyan line and dots overlay the cumulative running total across the horizon, so you can see how the bank balance trends week by week. The label at the right edge is the closing horizon total in millions of dollars. Use this view to find the weeks that drive the plan's value and to confirm CapEx bumps don't push cumulative cash through an unacceptable trough.",
     formulas: [
       {
         id: 'weekly-cf',
@@ -256,6 +268,8 @@ export const multiPeriodFormulas: VizFormulaSet[] = [
     label: 'Risk band — plan margin ±1σ',
     appSlug: 'multi-period',
     appLabel: 'Multi-Period S&OP',
+    explanation:
+      "The amber line is the deterministic plan margin week by week. The amber tinted envelope around it is the ±1σ band — the noise tolerance once price uncertainty propagates through the LP via first-order sensitivities. Faint cyan threads inside the band are individual Monte-Carlo sample paths drawn from the stochastic overlay, giving you a feel for what the realised margin curve might actually look like. Wide bands flag weeks where the plan is most exposed to price moves; narrow bands are weeks where the plan is robust. Read this as a tail-risk lens — the full distribution lives in the margin-montecarlo app.",
     formulas: [
       {
         id: 'price-shock-propagation',

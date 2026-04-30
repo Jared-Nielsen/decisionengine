@@ -31,7 +31,7 @@ import { useQuarter } from '../quarter/QuarterContext';
 import { useRefinery } from '../refinery/RefineryContext';
 import { useRefineryData } from '../refinery/RefineryDataContext';
 import { VoiceTourButton, type VoiceTourStep } from '../voice-tour';
-import { FormulaIcon } from '../reference';
+import { DataSourceIcon, ExplainButton, FormulaIcon } from '../reference';
 import {
   buildAnalytics,
   classifyKpiTone,
@@ -509,7 +509,11 @@ function SectionHeader({
           {subtitle && <div className="text-[11px] text-slate-500">{subtitle}</div>}
         </div>
       </div>
-      <FormulaIcon vizId={vizId} />
+      <div className="flex items-center gap-2">
+        <ExplainButton vizId={vizId} />
+        <DataSourceIcon vizId={vizId} />
+        <FormulaIcon vizId={vizId} />
+      </div>
     </div>
   );
 }

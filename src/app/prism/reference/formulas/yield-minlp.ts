@@ -25,6 +25,8 @@ export const yieldMinlpFormulas: VizFormulaSet[] = [
     label: 'MINLP KPI strip',
     appSlug: 'yield-minlp',
     appLabel: 'Yield MINLP',
+    explanation:
+      "These six tiles summarise the state of the nonlinear yield optimiser at a glance. The headline is the MINLP margin objective in dollars per day, with the optimality gap that the solver has driven the problem down to sitting next to it. Other tiles track how many branch-and-bound nodes the solver has expanded, the wall-clock time it has spent, the count of active integer decisions, and the dollar uplift over the LP relaxation that the nonlinear math is buying you. Sparklines show the trend across the last few re-solves and the status pip on each tile flips amber or red when a target is being missed. Read together, the strip tells you whether the optimiser converged cleanly and how much margin the nonlinear treatment is unlocking on top of the linear plan.",
     formulas: [
       {
         id: 'minlp-objective',
@@ -64,6 +66,8 @@ export const yieldMinlpFormulas: VizFormulaSet[] = [
     label: 'FCC severity × cat-to-oil margin surface',
     appSlug: 'yield-minlp',
     appLabel: 'Yield MINLP',
+    explanation:
+      "This heatmap shows the dollars-per-barrel margin you would earn at every combination of FCC riser severity and cat-to-oil ratio, with greener cells worth more and redder cells worth less. Dashed amber verticals mark the boundaries between piecewise yield regimes — each region has its own polynomial fit, and the MINLP picks one with a binary disjunction. Three markers are overlaid on the surface: the cyan crosshair is where the unit is running right now, the violet dashed square is the linear-relaxation answer that ignores the nonlinear curvature, and the amber diamond is the true MINLP optimum. The gap between the cyan and amber markers is the margin lift the optimiser is offering. Reading the surface tells operators not just where to move, but how flat or steep the margin landscape is around the optimum.",
     formulas: [
       {
         id: 'fcc-yield-poly',
@@ -113,6 +117,8 @@ export const yieldMinlpFormulas: VizFormulaSet[] = [
     label: 'HCR conversion vs hydrogen consumption',
     appSlug: 'yield-minlp',
     appLabel: 'Yield MINLP',
+    explanation:
+      "Hydrocracker conversion and hydrogen consumption pull against each other — pushing conversion lifts middle-distillate yield but burns more expensive hydrogen. This scatter places every operating sample in that trade-off space, with bubble size proportional to dollar margin so richer points read bigger. The dashed amber curve traces the Pareto frontier, the locus of operating points where you cannot get more conversion without paying more hydrogen. Cyan circles are non-frontier samples and amber-filled circles are Pareto-efficient ones. The cyan crosshair is the current operating point and the amber diamond is the MINLP optimum — typically sitting on the frontier where the marginal hydrogen cost equals the marginal product value.",
     formulas: [
       {
         id: 'hcr-h2-correlation',
@@ -149,6 +155,8 @@ export const yieldMinlpFormulas: VizFormulaSet[] = [
     label: 'Reformer ternary',
     appSlug: 'yield-minlp',
     appLabel: 'Yield MINLP',
+    explanation:
+      "The catalytic reformer trades three things off against each other: severity (how hard you push the catalyst, proxied by weighted-average inlet temperature), octane (RON of the C5+ reformate), and hydrogen yield. Higher severity buys more octane and more hydrogen but costs C5+ liquid yield. The ternary plots each candidate operating point inside a triangle whose corners represent extreme weights toward each axis, and bubble size shows the dollar-per-barrel margin at that point. The amber bubble is the MINLP optimum and the cyan one is the current operating point; the table beneath spells out the severity, octane, and hydrogen mix and the margin for each. The optimum typically sits where the marginal value of extra octane and hydrogen equals the marginal cost of lost C5+ liquid.",
     formulas: [
       {
         id: 'wait',
@@ -185,6 +193,8 @@ export const yieldMinlpFormulas: VizFormulaSet[] = [
     label: 'Branch-and-bound',
     appSlug: 'yield-minlp',
     appLabel: 'Yield MINLP',
+    explanation:
+      "This is a peek inside the solver itself. On the left is the branch-and-bound tree — every circle is a subproblem the solver opened by branching on a binary or a nonconvex term, and the colour tells you whether that node is still open, was fathomed because its bound was worse than the incumbent, was pruned as infeasible, or holds the current best feasible solution (the incumbent). On the right is the bound trail showing the upper bound (best feasible margin found, in amber) and the lower bound (best LP relaxation across open nodes, in cyan dashed) closing toward each other over wall-clock time. The shaded area between them is the optimality gap; when it shrinks under the target tolerance the solver stops. The header readout shows the current gap and incumbent.",
     formulas: [
       {
         id: 'spatial-branching',
@@ -228,6 +238,8 @@ export const yieldMinlpFormulas: VizFormulaSet[] = [
     label: 'Active integer decisions',
     appSlug: 'yield-minlp',
     appLabel: 'Yield MINLP',
+    explanation:
+      "MINLPs differ from pure LPs because they include yes/no choices — which yield regime is active, whether a recycle pump is running, which catalyst grade is loaded — and the solver has to commit to one value of each. This panel lists every binary or categorical decision the optimum landed on, with green pills for the ones that came back on and grey pills for the ones it shut off. Each row also carries a one-line reason explaining why the solver picked that value, usually tied back to the dominant economic driver. Operators use this list as the executable summary of the run — it is the shortlist of discrete moves the rest of the optimisation is conditioned on.",
     formulas: [
       {
         id: 'regime-binary',
@@ -261,6 +273,8 @@ export const yieldMinlpFormulas: VizFormulaSet[] = [
     label: 'Sensitivity tornado',
     appSlug: 'yield-minlp',
     appLabel: 'Yield MINLP',
+    explanation:
+      "The yield polynomials behind the optimiser are fitted from twin data and every coefficient has confidence interval around it. This tornado answers the question: if any one coefficient drifts within its uncertainty band, how much does the optimal margin move? Each row is one re-solve of the full MINLP with that coefficient perturbed up and down, leaving everything else at base. Amber bars to the right are coefficients where the objective increases when they move up; cyan bars to the left are coefficients that pull margin down. Rows are sorted by the larger of the two swings, top eight only. The longer the bar, the more attention that fit deserves in the next model retraining cycle.",
     formulas: [
       {
         id: 'one-at-a-time',

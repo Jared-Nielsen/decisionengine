@@ -25,6 +25,8 @@ export const rlSetpointFormulas: VizFormulaSet[] = [
     label: 'RL KPI strip',
     appSlug: 'rl-setpoint',
     appLabel: 'RL Setpoint',
+    explanation:
+      "These six tiles are the headline scoreboard for the closed-loop policy. You can read off the average episodic return the agent is collecting in the twin, the inference latency the policy serves at, the constraint violation rate, the share of moves the safety shield had to clamp, and the lift over the operator baseline. Each tile carries a short sparkline of the last training window so you can tell at a glance whether a metric is trending up or down. Amber, cyan, and green tones map to the standard PRISM ok and warn bands. The strip is the first thing to glance at before drilling into any of the panels below.",
     formulas: [
       {
         id: 'episode-return',
@@ -57,6 +59,8 @@ export const rlSetpointFormulas: VizFormulaSet[] = [
     label: 'Episode reward learning curve',
     appSlug: 'rl-setpoint',
     appLabel: 'RL Setpoint',
+    explanation:
+      "This curve tells you whether the policy is actually learning. The amber line is the mean episodic return as training proceeds; the shaded band around it is plus or minus one standard deviation across recent episodes. A healthy run climbs steeply early, narrows its band, and plateaus at a value well above the operator baseline. The dashed cyan marker shows where epsilon decay flips the agent from exploration into exploitation, after which you expect the band to tighten further. If the line stalls or the band stays wide, the reward shaping or hyper-parameters need attention.",
     formulas: [
       {
         id: 'reward-fn',
@@ -93,6 +97,8 @@ export const rlSetpointFormulas: VizFormulaSet[] = [
     label: 'Policy heatmap',
     appSlug: 'rl-setpoint',
     appLabel: 'RL Setpoint',
+    explanation:
+      "The grid shows what the trained policy would do across a two-dimensional slice of state — typically severity on one axis and cat-to-oil ratio on the other. Each cell is coloured by the recommended action, with amber meaning open the slide valve and cyan meaning close it; deeper colour means a bigger move. The small ringed dot marks the sweet spot — the part of state space the policy associates with the highest expected reward. Reading the map tells you whether the policy has learned a smooth, sensible response surface or is making erratic flips between neighbouring cells. Erratic patches usually indicate undertrained regions of state space.",
     formulas: [
       {
         id: 'policy',
@@ -125,6 +131,8 @@ export const rlSetpointFormulas: VizFormulaSet[] = [
     label: 'Rollout trace',
     appSlug: 'rl-setpoint',
     appLabel: 'RL Setpoint',
+    explanation:
+      "This is a play-by-play of one deterministic rollout in the twin. The cyan line is the normalised state, the amber line is the action the policy takes at each step, and the dotted green line is the per-step reward read against the right-hand axis. You read it left-to-right across two hundred steps to see how the agent recovers from disturbances and how often it makes large action moves. Smooth state, modestly varying actions, and reward holding near its ceiling are all signs of a well-behaved policy. Spiky action with a falling reward is the failure pattern to look for.",
     formulas: [
       {
         id: 'env-step',
@@ -155,6 +163,8 @@ export const rlSetpointFormulas: VizFormulaSet[] = [
     label: 'Action histogram',
     appSlug: 'rl-setpoint',
     appLabel: 'RL Setpoint',
+    explanation:
+      "For each controller, this small-multiple compares the distribution of actions the agent took during exploration against the distribution it takes once deployed. The violet bars are exploration — wide, flat, and reaching out into the rails. The amber bars are deployed — typically narrower and centred near the optimum, because the policy has converged on what works. A useful sanity check is that the deployed bars are not stuck at the rails, which would indicate a saturating control. The KL divergence between the two distributions, shown in the formulas, is the quantitative version of this comparison.",
     formulas: [
       {
         id: 'action-density',
@@ -189,6 +199,8 @@ export const rlSetpointFormulas: VizFormulaSet[] = [
     label: 'Safety constraints — violation counts',
     appSlug: 'rl-setpoint',
     appLabel: 'RL Setpoint',
+    explanation:
+      "Every hard constraint owned by Process Safety is listed here as one row. Amber bars count violations seen in training; red bars count violations after deployment. A green pill in the bar means the constraint has had zero breaches in the current window. The check icon on the right confirms that the shielding service is active for that constraint — meaning any unsafe action proposal is projected onto the nearest feasible one before it ever reaches the plant. The summary in the panel header shows total violations and the rate per million actions. Anything other than a clean wall of zeros warrants investigation.",
     formulas: [
       {
         id: 'shielding',
@@ -224,6 +236,8 @@ export const rlSetpointFormulas: VizFormulaSet[] = [
     label: 'Backcast vs operator overlay',
     appSlug: 'rl-setpoint',
     appLabel: 'RL Setpoint',
+    explanation:
+      "Every dot is a single historical move replayed two ways: once with the operator-baseline action on the x-axis, and once with the policy-recommended action on the y-axis. The dashed cyan line is parity — anything above it is a move where the policy beats the operator, anything below is a regression. The colour of each dot identifies which controller the move came from. The summary in the header gives you R-squared, the percentage of moves where RL outperformed, and the average dollar-per-hour lift. This is the headline credibility chart for a deployment review — a heavy mass above the parity line is the evidence the steering committee wants to see.",
     formulas: [
       {
         id: 'realised-value',

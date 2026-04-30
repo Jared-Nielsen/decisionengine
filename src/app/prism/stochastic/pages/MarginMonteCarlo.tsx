@@ -9,6 +9,7 @@ import {
   Gauge,
 } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -30,6 +31,54 @@ import {
 } from './MarginMonteCarlo.data';
 
 // ---------------------------------------------------------------------------
+// Voice tour steps
+// ---------------------------------------------------------------------------
+const MARGIN_MONTECARLO_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="margin-montecarlo-kpi-strip"]',
+    title: 'Monte Carlo KPI strip',
+    narration:
+      "Six headline tiles summarise the simulation: draw count, expected margin, standard deviation, VaR ninety-five, CVaR ninety-five, and probability of loss. Together they give you the centre, the spread, the loss-side tail, and the chance the day ends in the red.",
+  },
+  {
+    selector: '[data-voice-tour="margin-montecarlo-histogram"]',
+    title: 'Margin distribution histogram',
+    narration:
+      "The full shape of margin outcomes across every simulated scenario. Bars to the left of the dashed zero line are losing days, shaded rose. Cyan is the mean, lavender the median, amber the VaR ninety-five, and red the CVaR ninety-five — read the gap between them to feel the tail.",
+  },
+  {
+    selector: '[data-voice-tour="margin-montecarlo-cdf"]',
+    title: 'Empirical cumulative distribution',
+    narration:
+      "The cyan curve answers the probability that realised margin lands at or below any given level. The amber dot at the five percent gridline is VaR ninety-five, the red dot just below it is CVaR ninety-five, and the lavender dot at fifty percent is the median. Area to the left of the dashed zero line is the probability of a losing day.",
+  },
+  {
+    selector: '[data-voice-tour="margin-montecarlo-convergence"]',
+    title: 'Monte Carlo convergence',
+    narration:
+      "The three lines track the running estimate of mean, VaR ninety-five, and CVaR ninety-five as draws accumulate, plotted on a log axis. Early on they wobble; as the sample grows they flatten. Flat lines at the right edge mean you have enough paths to trust the answer.",
+  },
+  {
+    selector: '[data-voice-tour="margin-montecarlo-correlation"]',
+    title: 'Input correlation matrix',
+    narration:
+      "Every cell is the empirical correlation between two simulator inputs across all draws. Amber means they move together, red means they move opposite, faded grey means roughly independent. Hover any cell to see the empirical value alongside the target the copula was supposed to enforce.",
+  },
+  {
+    selector: '[data-voice-tour="margin-montecarlo-tornado"]',
+    title: 'Sensitivity tornado',
+    narration:
+      "Each row flexes one input by plus or minus one sigma and shows the resulting margin swing. The cyan bar is the upside, the red bar the downside, and the dashed cyan centreline is the base case. The longest rows at the top are the levers with the most leverage on margin.",
+  },
+  {
+    selector: '[data-voice-tour="margin-montecarlo-percentile-cards"]',
+    title: 'Scenario percentile cards',
+    narration:
+      "Five cards anchor specific quantiles of the distribution and show what a representative scenario at that percentile actually looked like. Each card lists the three input drivers that mattered most, with their sigma deviation and dollar contribution to margin.",
+  },
+];
+
+// ---------------------------------------------------------------------------
 // Top-level page
 // ---------------------------------------------------------------------------
 export function MarginMonteCarlo() {
@@ -37,24 +86,35 @@ export function MarginMonteCarlo() {
     <PageScaffold
       title="Margin Monte Carlo &amp; VaR"
       subtitle="Correlated price and outage simulation against the LP plan."
+      headerActions={<VoiceTourButton steps={MARGIN_MONTECARLO_TOUR_STEPS} />}
     >
       <div className="space-y-4">
         <StochasticRoiBanner />
-        <KpiStrip />
-        <MarginHistogram />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <CdfPanel />
-          </div>
-          <ConvergencePanel />
+        <div data-voice-tour="margin-montecarlo-kpi-strip">
+          <KpiStrip />
+        </div>
+        <div data-voice-tour="margin-montecarlo-histogram">
+          <MarginHistogram />
         </div>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <CorrelationHeatmap />
-          <div className="xl:col-span-2">
+          <div data-voice-tour="margin-montecarlo-cdf" className="xl:col-span-2">
+            <CdfPanel />
+          </div>
+          <div data-voice-tour="margin-montecarlo-convergence">
+            <ConvergencePanel />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div data-voice-tour="margin-montecarlo-correlation">
+            <CorrelationHeatmap />
+          </div>
+          <div data-voice-tour="margin-montecarlo-tornado" className="xl:col-span-2">
             <TornadoPanel />
           </div>
         </div>
-        <PercentileCards />
+        <div data-voice-tour="margin-montecarlo-percentile-cards">
+          <PercentileCards />
+        </div>
       </div>
     </PageScaffold>
   );

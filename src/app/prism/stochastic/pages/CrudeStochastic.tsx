@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Activity, AlertTriangle, GitBranch, Sigma } from 'lucide-react';
 import { PageScaffold } from '../../PageScaffold';
+import { VoiceTourButton, type VoiceTourStep } from '../../voice-tour';
 import { StochasticPanel as Panel } from '../StochasticPanel';
 import { StochasticRoiBanner } from '../StochasticRoiBanner';
 import {
@@ -27,6 +28,54 @@ import {
 } from './CrudeStochastic.data';
 
 // =============================================================================
+// Voice tour steps
+// =============================================================================
+const CRUDE_STOCHASTIC_TOUR_STEPS: VoiceTourStep[] = [
+  {
+    selector: '[data-voice-tour="crude-stochastic-kpi-strip"]',
+    title: 'Stochastic KPI strip',
+    narration:
+      "Six headline metrics summarise the stochastic plan: expected slate cost, CVaR at the ninety-five percent tail, the value of perfect information, the value of the stochastic solution, the count of scenarios in the tree, and the chosen risk-aversion level. Sparklines trace each metric across recent solves so you can spot drift at a glance.",
+  },
+  {
+    selector: '[data-voice-tour="crude-stochastic-scenario-tree"]',
+    title: 'Scenario tree',
+    narration:
+      "The single root on the left is today. The eight amber rectangles in the middle are the stage-one cargo decisions you commit to before uncertainty resolves. Each leaf on the right is a realised combination of price, assay, and outage. Bubble size is probability weight and colour grades from red tail-risk through amber to green upside.",
+  },
+  {
+    selector: '[data-voice-tour="crude-stochastic-cvar-frontier"]',
+    title: 'CVaR vs cost frontier',
+    narration:
+      "Each cyan dot is one candidate plan, traded off between expected slate cost on the horizontal axis and tail risk on the vertical. The amber dot is the recommended plan at the ninety-five percent confidence level. Moving along the curve in either direction is a real risk-policy decision, not a free lunch.",
+  },
+  {
+    selector: '[data-voice-tour="crude-stochastic-cargo-decisions"]',
+    title: 'First-stage cargo commitments',
+    narration:
+      "These are the eight cargoes the optimiser is asking you to lock in today. The stacked bar on the right shows how each is expected to be used across all scenarios — green for run through the slate, rose for sold back to market, violet for swapped with a peer. Heavy rose or violet means the optimiser is hedging that cargo as an option.",
+  },
+  {
+    selector: '[data-voice-tour="crude-stochastic-price-distributions"]',
+    title: 'Price distribution per crude grade',
+    narration:
+      "Each tile is the scenario price distribution for one crude grade. The amber line is the probability-weighted mean, the dashed grey lines are plus and minus one standard deviation, and the cyan tick is the current spot mark. Use these to sanity-check whether the optimiser is reacting to a single grade's tail or a coordinated move.",
+  },
+  {
+    selector: '[data-voice-tour="crude-stochastic-recourse-heatmap"]',
+    title: 'Recourse decisions heatmap',
+    narration:
+      "Each row is one of the twelve scenarios that move the plan farthest from expectation. Each column is a cargo and each coloured cell is the stage-two recourse action — sell-back, swap grades, divert, cut rate, or spot-buy. Rows full of bright cells are the scenarios where the optimiser is heavily reshuffling.",
+  },
+  {
+    selector: '[data-voice-tour="crude-stochastic-stress-callouts"]',
+    title: 'Stress scenario callouts',
+    narration:
+      "Three named tail-risk events from the risk-committee scenario library, applied as deterministic shocks on top of the stochastic plan. Each card shows realised margin, delta versus expected, and the bullet list of recourse moves. Use these as the briefing for concrete plays on concrete bad days.",
+  },
+];
+
+// =============================================================================
 // Page
 // =============================================================================
 
@@ -44,26 +93,39 @@ export function CrudeStochastic() {
       title="2-Stage Stochastic Crude Purchase"
       subtitle="First-stage cargo nominations under price + assay + outage uncertainty, with CVaR-aware recourse."
       highlight
+      headerActions={<VoiceTourButton steps={CRUDE_STOCHASTIC_TOUR_STEPS} />}
     >
       <div className="space-y-4">
         <StochasticRoiBanner />
 
-        <KpiStrip kpis={kpis} />
-
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            <ScenarioTreePanel tree={tree} />
-          </div>
-          <FrontierPanel points={frontier} />
+        <div data-voice-tour="crude-stochastic-kpi-strip">
+          <KpiStrip kpis={kpis} />
         </div>
 
-        <CargoDecisionsPanel cargoes={cargoes} />
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          <div className="xl:col-span-2" data-voice-tour="crude-stochastic-scenario-tree">
+            <ScenarioTreePanel tree={tree} />
+          </div>
+          <div data-voice-tour="crude-stochastic-cvar-frontier">
+            <FrontierPanel points={frontier} />
+          </div>
+        </div>
 
-        <PriceDistributionPanel dists={dists} />
+        <div data-voice-tour="crude-stochastic-cargo-decisions">
+          <CargoDecisionsPanel cargoes={cargoes} />
+        </div>
 
-        <RecourseHeatmapPanel heat={heat} expected={tree.expected} />
+        <div data-voice-tour="crude-stochastic-price-distributions">
+          <PriceDistributionPanel dists={dists} />
+        </div>
 
-        <StressPanel stress={stress} expected={tree.expected} />
+        <div data-voice-tour="crude-stochastic-recourse-heatmap">
+          <RecourseHeatmapPanel heat={heat} expected={tree.expected} />
+        </div>
+
+        <div data-voice-tour="crude-stochastic-stress-callouts">
+          <StressPanel stress={stress} expected={tree.expected} />
+        </div>
       </div>
     </PageScaffold>
   );
